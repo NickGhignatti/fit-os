@@ -13,6 +13,7 @@ import {
   sqlTrainingPlans,
 } from '../data/repositories';
 import { OnnxFoodRecognizer, type FoodRecognizer } from '../data/foodRecognizer';
+import { SupabasePhotoContributions, type PhotoContributions } from '../data/photoContributions';
 import { CacheSharedFileInbox, type SharedFileInbox } from '../data/importFile';
 import type { Store } from '../data/store';
 import type { Community } from '../community/ports';
@@ -44,6 +45,8 @@ export interface Container {
   /** Accounts, the public plan library and "Add a device". Null when no Supabase is configured. */
   readonly community: Community | null;
   readonly foodRecognizer: FoodRecognizer;
+  /** Where shared meal photos go. Null when no Supabase is configured: the app then never asks. */
+  readonly photoContributions: PhotoContributions | null;
   /** Files shared to the installed app from another app. */
   readonly sharedFiles: SharedFileInbox;
 }
@@ -71,6 +74,7 @@ export const createContainer = (config: AppConfig, store: Store): Container => {
   transfer: config.transferEnabled ? new SupabaseTransferGateway(config.supabaseUrl, config.supabaseKey) : null,
   community: config.transferEnabled ? createCommunity(config.supabaseUrl, config.supabaseKey) : null,
   foodRecognizer: new OnnxFoodRecognizer(),
+  photoContributions: config.transferEnabled ? new SupabasePhotoContributions(config.supabaseUrl, config.supabaseKey) : null,
   sharedFiles: new CacheSharedFileInbox(),
 };
 };

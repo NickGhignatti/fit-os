@@ -7,6 +7,7 @@ import { Calendar } from './Calendar';
 import { ACTIVITY_LABEL, PACE_LABEL, SEX_LABEL, formatKg, parseNumber, today } from './format';
 import { Icons, Loading, Modal, PageHeader, type FabAction } from './kit';
 import { LegalLinks } from './Legal';
+import { readPhotoSharing, writePhotoSharing } from './photoSharing';
 import { useImportFileAction, useReceiveAction, useShareFile } from './Transfer';
 
 const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => void; onClose: () => void }) => {
@@ -83,6 +84,32 @@ const DataSection = () => {
   );
 };
 
+/** The switch for sharing meal photos, first asked on the photo screen. Hidden when there is nowhere to send them. */
+const PhotoSharingSection = () => {
+  const { photoContributions } = useContainer();
+  const [sharing, setSharing] = useState(readPhotoSharing);
+  if (!photoContributions) return null;
+  return (
+    <>
+      <h2>Meal photos</h2>
+      <section className="card stack">
+        <label className="row">
+          <input type="checkbox" checked={sharing === 'yes'} onChange={(e) => {
+            const choice = e.target.checked ? 'yes' : 'no';
+            writePhotoSharing(choice);
+            setSharing(choice);
+          }} />
+          Share photos of logged meals to improve recognition
+        </label>
+        <p className="small muted">
+          A small copy of each photo you log, with the foods you confirmed, and no name, account or location. Turning this
+          off stops new photos; ones already sent cannot be told apart from anyone else's, so they stay.
+        </p>
+      </section>
+    </>
+  );
+};
+
 export const ProfileScreen = () => {
   const { repos } = useContainer();
   const date = today();
@@ -120,6 +147,8 @@ export const ProfileScreen = () => {
       <Calendar />
 
       <DataSection />
+
+      <PhotoSharingSection />
 
       <p className="small muted" style={{ marginTop: 24 }}><LegalLinks />.</p>
       <p className="small muted">

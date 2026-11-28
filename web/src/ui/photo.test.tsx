@@ -4,10 +4,14 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { FoodRecognizer } from '../data/foodRecognizer';
+import type { PhotoContributions } from '../data/photoContributions';
 import type { RecogniserModel } from '../domain/photoFoods';
 import { makeDevice, renderApp } from './testing';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 beforeAll(() => {
   // jsdom has no object URLs; the screen only uses them to show the photo back.
@@ -93,5 +97,42 @@ describe('logging a meal from a photo', () => {
     takePhoto();
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't look at the photo");
     expect(screen.getByLabelText('Choose a photo')).toBeInTheDocument();
+  });
+
+  it('asks once whether to share, then sends each logged photo with the foods confirmed in it', async () => {
+    const user = userEvent.setup();
+    const sent: string[][] = [];
+    const photoContributions: PhotoContributions = { send: async (_photo, classIds) => { sent.push([...classIds]); } };
+    const device = { ...makeDevice(), foodRecognizer: recognizer, photoContributions };
+    renderApp('/food/photo?date=2026-10-25&meal=Lunch', device);
+
+    const question = await screen.findByRole('region', { name: 'Help improve recognition' });
+    await user.click(within(question).getByRole('button', { name: 'Yes, share' }));
+    expect(screen.queryByRole('region', { name: 'Help improve recognition' })).not.toBeInTheDocument();
+
+    takePhoto();
+    await screen.findByRole('region', { name: 'Pasta' });
+    await user.click(screen.getByRole('button', { name: 'Remove Tomato sauce' }));
+    await user.click(screen.getByRole('button', { name: 'Log 1 food to Lunch' }));
+    // water has nothing to log, so only what was kept is a label
+    await waitFor(() => expect(sent).toEqual([['pasta']]));
+  });
+
+  it('sends nothing after a no, and does not ask again', async () => {
+    const user = userEvent.setup();
+    const sent: string[][] = [];
+    const photoContributions: PhotoContributions = { send: async (_photo, classIds) => { sent.push([...classIds]); } };
+    const device = { ...makeDevice(), foodRecognizer: recognizer, photoContributions };
+    const first = renderApp('/food/photo?date=2026-10-25&meal=Lunch', device);
+    await user.click(await screen.findByRole('button', { name: 'No thanks' }));
+    takePhoto();
+    await user.click(await screen.findByRole('button', { name: 'Log 3 foods to Lunch' }));
+    await waitFor(async () => expect((await device.repos.foodLog.getDay('2026-10-25')).entries).toHaveLength(3));
+    first.unmount();
+
+    renderApp('/food/photo?date=2026-10-25&meal=Lunch', device);
+    await screen.findByLabelText('Choose a photo');
+    expect(screen.queryByRole('region', { name: 'Help improve recognition' })).not.toBeInTheDocument();
+    expect(sent).toEqual([]);
   });
 });

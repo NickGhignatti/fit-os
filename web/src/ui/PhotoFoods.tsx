@@ -13,6 +13,7 @@ import { observeCalorieDay } from '../domain/useCases';
 import { DEFAULT_MEALS, formatKcal, formatMacros, parseNumber } from './format';
 import { useAsync } from './hooks';
 import { Empty, EnergyCard, Icons, Modal, PageHeader, useDebounced } from './kit';
+import { readPhotoSharing, writePhotoSharing } from './photoSharing';
 import { mealNamesOf } from './Tracker';
 
 type Phase =
@@ -141,11 +142,13 @@ const PlateRow = ({ item, model, onChange, onSwap, onRemove }: {
 export const PhotoFoods = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { repos, foodRecognizer } = useContainer();
+  const { repos, foodRecognizer, photoContributions } = useContainer();
   const date = params.get('date');
   const meal = params.get('meal') ?? '';
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const [preview, setPreview] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [sharing, setSharing] = useState(readPhotoSharing);
   const [items, setItems] = useState<PlateItem[]>([]);
   const [adding, setAdding] = useState(false);
   const profile = useStream((c) => c.repos.profile.observeProfile());
@@ -165,6 +168,7 @@ export const PhotoFoods = () => {
   };
 
   const look = async (photo: File) => {
+    setPhoto(photo);
     setPreview(URL.createObjectURL(photo));
     setPhase({ kind: 'working', progress: null });
     try {
@@ -189,7 +193,15 @@ export const PhotoFoods = () => {
     if (next) setItems((list) => list.map((i) => (i.key === item.key ? next : i)));
   };
 
-  const save = async () => {
+  const share = (model: RecogniserModel) => {
+    // hand-added foods are not among the recogniser's classes; "other" says the photo shows more
+    const classIds = items.map((i) => (i.classIndex === null ? 'other' : model.classes[i.classIndex]!.id));
+    if (!photoContributions || sharing !== 'yes' || !photo || classIds.every((id) => id === 'other')) return;
+    // shortcut: a failed upload (offline, bucket full) is dropped, not retried; queue it if photos run short
+    photoContributions.send(photo, classIds).catch(() => {});
+  };
+
+  const save = async (model: RecogniserModel) => {
     await repos.transaction.run(async () => {
       let logDay = await repos.foodLog.getDay(date);
       for (const part of items.flatMap((i) => i.parts)) {
@@ -197,6 +209,7 @@ export const PhotoFoods = () => {
       }
       await repos.foodLog.saveDay(logDay);
     });
+    share(model);
     navigate(-1);
   };
 
@@ -219,9 +232,26 @@ export const PhotoFoods = () => {
       {preview && <img className="photo-preview" src={preview} alt="Your meal" />}
 
       {(phase.kind === 'pick' || phase.kind === 'failed') && <PhotoTiles again={phase.kind === 'failed'} onFile={onFile} />}
+      {phase.kind === 'pick' && photoContributions && sharing === null && (
+        <section className="card stack" aria-label="Help improve recognition">
+          <div className="title">Help the app recognise more foods?</div>
+          <p className="small muted">
+            When you log a meal from a photo, a small copy of the photo and the foods you confirmed are sent to us, with no
+            name, account or location. We use them only to teach the food recogniser, and never publish them. You can stop
+            at any time in Profile.
+          </p>
+          <div className="actions">
+            <button className="btn secondary" onClick={() => { writePhotoSharing('no'); setSharing('no'); }}>No thanks</button>
+            <button className="btn" onClick={() => { writePhotoSharing('yes'); setSharing('yes'); }}>Yes, share</button>
+          </div>
+        </section>
+      )}
       {phase.kind === 'pick' && (
         <p className="small muted">
-          The photo is looked at on this phone and never sent anywhere. You check every food and weight before anything is logged.
+          {photoContributions && sharing === 'yes'
+            ? 'The photo is looked at on this phone. When you log the meal, a small copy and the foods you confirmed are shared to improve recognition.'
+            : 'The photo is looked at on this phone and never sent anywhere.'}{' '}
+          You check every food and weight before anything is logged.
         </p>
       )}
       {phase.kind === 'working' && (
@@ -247,7 +277,7 @@ export const PhotoFoods = () => {
           <button className="btn secondary plate-add" onClick={() => setAdding(true)}>{Icons.plus} Add a food</button>
           <p className="small muted">Nutrition: CREA tables.</p>
           <div className="actions">
-            <button className="btn" disabled={count === 0} onClick={() => void save()}>
+            <button className="btn" disabled={count === 0} onClick={() => void save(phase.model)}>
               Log {count} {count === 1 ? 'food' : 'foods'}{meal ? ` to ${meal}` : ''}
             </button>
           </div>
