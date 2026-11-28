@@ -45,9 +45,9 @@ python3 tools/food-model/fetch_commons.py ~/.cache/fit-os/food-model          # 
 python3 tools/food-model/train.py ~/.cache/fit-os/food-model
 ```
 
-Commons photos are asked for one request a second, as Wikimedia asks; downloading them takes a while. The
-cached description of the photos (`features-<hash>.npz`) is named after the photos in it, so adding
-photos describes everything again; delete old `features-*.npz` files to free the space.
+Commons photos are asked for one request a second, as Wikimedia asks; downloading them takes a while.
+DINOv2's description of each photo is kept in `descriptions.npz`, by photo, so a run describes only
+the photos it has not seen: the first run takes about an hour and a half, later ones minutes.
 `train.py` prints how often it is right on photos kept aside and stores the same numbers in
 `food-classes.json` under `evaluation`. When the classes or their foods change, raise `version` in
 `train.py` so phones fetch the new model instead of a cached one.

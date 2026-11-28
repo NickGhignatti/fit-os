@@ -69,9 +69,11 @@ class Sources:
         labels = self.labels("mfr")
         folder = self.root / "mfr" / "images"
         folder.mkdir(exist_ok=True)
+        kept = {}
         for path in sorted((self.root / "mfr").glob("*.parquet")):
             if path.name.startswith("test"):
                 continue
+            is_test = path.name.startswith("validation")
             for batch in pq.ParquetFile(path).iter_batches(batch_size=256, columns=["image_id", "image", "objects", "name_label"]):
                 for row in batch.to_pylist():
                     photo = folder / str(row["image_id"])
@@ -79,7 +81,11 @@ class Sources:
                         photo.write_bytes(row["image"]["bytes"])
                     found = sorted({labels[x.strip()] for x in row["name_label"].split(";") if x.strip()})
                     boxes = [[*row["objects"]["bbox"][0], found[0]]] if len(found) == 1 else []
-                    self.items.append((f"mfr/{row['image_id']}", photo, found, boxes, path.name.startswith("validation")))
+                    key = f"mfr/{row['image_id']}"
+                    # every validation photo is also in a train file; keep it for testing only
+                    if is_test or key not in kept:
+                        kept[key] = (key, photo, found, boxes, is_test)
+        self.items.extend(kept.values())
 
     def n5k(self):
         labels = self.labels("n5k")
@@ -172,59 +178,107 @@ class Photos(torch.utils.data.Dataset):
         return len(self.sources.items)
 
     def __getitem__(self, i):
-        _, path, _, boxes, _ = self.sources.items[i]
-        background = len(self.sources.classes)
+        item = self.sources.items[i]
         try:
-            image = Image.open(path)
+            image = Image.open(item[1])
             pixels = to_input(image)
         except Exception:
-            return i, torch.zeros(3, SIZE, SIZE), torch.full((GRID * GRID,), -1), False
-        boxed = [[x, y, w, h, self.sources.index[c]] for x, y, w, h, c in boxes]
-        if not boxed:
-            return i, pixels, torch.full((GRID * GRID,), -1), True
-        return i, pixels, torch.from_numpy(patch_labels(boxed, *image.size, background)), True
+            return i, torch.zeros(3, SIZE, SIZE), torch.full((GRID * GRID,), -1), torch.zeros(2, dtype=torch.int64), False
+        size = torch.tensor(image.size)
+        if not item[3]:
+            return i, pixels, torch.full((GRID * GRID,), -1), size, True
+        labels = patch_labels(class_boxes(self.sources, item), *image.size, len(self.sources.classes))
+        return i, pixels, torch.from_numpy(labels), size, True
 
 
-def describe(sources, cache):
-    """DINOv2 numbers for every photo, worked out once and cached on disk."""
-    if cache.exists():
-        return dict(np.load(cache))
+def class_boxes(sources, item):
+    return [[x, y, w, h, sources.index[c]] for x, y, w, h, c in item[3]]
+
+
+def describe(sources, store_path, chunk=5000):
+    """DINOv2 numbers for every photo, in the order of sources.items.
+
+    They depend on the photo alone, not on the classes, so they are kept on disk by photo and a run
+    describes only the photos it has not seen. The store is saved every `chunk` photos, so a run
+    cut short keeps what it did.
+    """
+    store = dict(np.load(store_path)) if store_path.exists() else None
+    known = set(store["key"]) if store else set()
+    new = list({item[0]: i for i, item in enumerate(sources.items) if item[0] not in known}.values())
+    print(len(new), "photos to describe", flush=True)
+    for start in range(0, len(new), chunk):
+        fresh = describe_photos(sources, new[start:start + chunk])
+        store = fresh if store is None else {name: np.concatenate([store[name], fresh[name]]) for name in fresh}
+        partial = store_path.with_suffix(".partial.npz")
+        np.savez(partial, **store)
+        partial.replace(store_path)
+        print(f"described {min(start + chunk, len(new))} of {len(new)} photos", flush=True)
+    return line_up(sources, store)
+
+
+def describe_photos(sources, rows):
+    """For the photos at `rows` of sources.items: the whole-photo numbers, and for boxed photos up to
+    PATCHES_KEPT patch tokens, half on food and half off, with the grid cell each came from."""
     backbone = Backbone().eval()
     background = len(sources.classes)
-    n = len(sources.items)
-    photo = np.zeros((n, 768), dtype=np.float16)
-    readable = np.zeros(n, dtype=bool)
-    share = np.full(n, np.nan, dtype=np.float32)  # part of the photo inside the food's box
-    kept_tokens, kept_labels, kept_owner = [], [], []
+    position = {item_index: p for p, item_index in enumerate(rows)}
+    photo = np.zeros((len(rows), 768), dtype=np.float16)
+    readable = np.zeros(len(rows), dtype=bool)
+    size = np.zeros((len(rows), 2), dtype=np.int64)
+    tokens, owners, cells = [np.zeros((0, 384), dtype=np.float16)], [np.array([], dtype=str)], [np.array([], dtype=np.int16)]
     rng = np.random.default_rng(7)
-    loader = torch.utils.data.DataLoader(Photos(sources), batch_size=64, num_workers=6)
+    loader = torch.utils.data.DataLoader(torch.utils.data.Subset(Photos(sources), rows), batch_size=64, num_workers=6)
     with torch.inference_mode():
-        for step, (index, pixels, labels, ok) in enumerate(loader):
+        for index, pixels, labels, sizes, ok in loader:
             cls, patches = backbone(pixels)
-            photo[index.numpy()] = torch.cat([cls, patches.mean(1)], 1).numpy()
-            readable[index.numpy()] = ok.numpy()
+            at = [position[i] for i in index.tolist()]
+            photo[at] = torch.cat([cls, patches.mean(1)], 1).numpy()
+            readable[at] = ok.numpy()
+            size[at] = sizes.numpy()
             for row in range(len(index)):
                 if labels[row, 0] < 0:
                     continue
                 lab = labels[row].numpy()
                 food, empty = np.flatnonzero(lab != background), np.flatnonzero(lab == background)
-                share[index[row]] = len(food) / len(lab)
                 pick = np.concatenate([rng.permutation(food)[: PATCHES_KEPT // 2], rng.permutation(empty)[: PATCHES_KEPT // 2]])
-                kept_tokens.append(patches[row, pick].numpy().astype(np.float16))
-                kept_labels.append(lab[pick])
-                kept_owner.append(np.full(len(pick), index[row].item()))
-            if step % 50 == 0:
-                print(f"described {min((step + 1) * 64, n)} of {n} photos", flush=True)
-    data = {
+                tokens.append(patches[row, pick].numpy().astype(np.float16))
+                owners.append(np.full(len(pick), sources.items[index[row]][0]))
+                cells.append(pick.astype(np.int16))
+    return {
+        "key": np.array([sources.items[i][0] for i in rows]),
         "photo": photo,
         "readable": readable,
-        "share": share,
-        "patch": np.concatenate(kept_tokens),
-        "patch_label": np.concatenate(kept_labels),
-        "patch_owner": np.concatenate(kept_owner),
+        "size": size,
+        "patch": np.concatenate(tokens),
+        "patch_key": np.concatenate(owners),
+        "patch_cell": np.concatenate(cells),
     }
-    np.savez(cache, **data)
-    return data
+
+
+def line_up(sources, store):
+    """The stored numbers in the order of sources.items. Patch labels and the part of the photo the
+    food covers come from today's classes and boxes, so editing classes.csv needs no new description."""
+    background = len(sources.classes)
+    row_of = {key: row for row, key in enumerate(store["key"])}
+    rows = np.array([row_of[item[0]] for item in sources.items])
+    grids = {}  # item index -> class shown by each of its patches
+    share = np.full(len(rows), np.nan, dtype=np.float32)  # part of the photo inside the food's box
+    for i, item in enumerate(sources.items):
+        if item[3] and store["readable"][rows[i]]:
+            grids[i] = patch_labels(class_boxes(sources, item), *store["size"][rows[i]], background)
+            share[i] = np.mean(grids[i] != background)
+    item_of = {item[0]: i for i, item in enumerate(sources.items)}
+    owner = np.array([item_of.get(key, -1) for key in store["patch_key"]], dtype=np.int64)
+    kept = np.flatnonzero([o in grids for o in owner])
+    owner, cell = owner[kept], store["patch_cell"][kept]
+    return {
+        "photo": store["photo"][rows],
+        "readable": store["readable"][rows],
+        "share": share,
+        "patch": store["patch"][kept],
+        "patch_label": np.array([grids[o][c] for o, c in zip(owner, cell)], dtype=np.int64),
+        "patch_owner": owner,
+    }
 
 
 def train_head(x, y, outputs, multi_label, epochs):
@@ -409,9 +463,7 @@ if __name__ == "__main__":
     torch.set_num_threads(10)
     sources = Sources(root)
     print(len(sources.items), "photos,", sum(item[4] for item in sources.items), "kept for testing", flush=True)
-    # The cache is named after the photos in it, so adding or removing a source describes again.
-    names = hashlib.md5("\n".join(item[0] for item in sources.items).encode()).hexdigest()[:10]
-    data = describe(sources, root / f"features-{names}.npz")
+    data = describe(sources, root / "descriptions.npz")
     use = data["readable"]
     test = np.array([item[4] for item in sources.items])
     train = use & ~test
