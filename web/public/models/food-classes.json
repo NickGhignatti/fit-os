@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "size": 224,
  "grid": 16,
  "threshold": 0.3,
@@ -78,7 +78,7 @@
      "grams": 125.0
     }
    ],
-   "share": 0.215
+   "share": 0.211
   },
   {
    "id": "beer",
@@ -106,7 +106,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.303
+   "share": 0.312
   },
   {
    "id": "fruit-juice",
@@ -117,7 +117,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.291
+   "share": 0.281
   },
   {
    "id": "smoothie",
@@ -157,7 +157,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.344
+   "share": 0.322
   },
   {
    "id": "plant-milk",
@@ -168,7 +168,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.316
+   "share": 0.334
   },
   {
    "id": "chocolate-drink",
@@ -196,7 +196,7 @@
      "grams": 60.0
     }
    ],
-   "share": 0.516
+   "share": 0.547
   },
   {
    "id": "wholemeal-bread",
@@ -207,7 +207,7 @@
      "grams": 60.0
     }
    ],
-   "share": 0.508
+   "share": 0.516
   },
   {
    "id": "rye-bread",
@@ -240,7 +240,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.547
+   "share": 0.555
   },
   {
    "id": "breadsticks",
@@ -251,7 +251,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.707
+   "share": 0.703
   },
   {
    "id": "rice-cakes",
@@ -262,7 +262,7 @@
      "grams": 15.0
     }
    ],
-   "share": 0.602
+   "share": 0.605
   },
   {
    "id": "flatbread",
@@ -284,7 +284,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.49
+   "share": 0.508
   },
   {
    "id": "piadina",
@@ -381,7 +381,7 @@
      "grams": 25.0
     }
    ],
-   "share": 0.609
+   "share": 0.633
   },
   {
    "id": "butter",
@@ -414,7 +414,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.316
+   "share": 0.344
   },
   {
    "id": "honey",
@@ -436,7 +436,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.391
+   "share": 0.32
   },
   {
    "id": "peanut-butter",
@@ -447,7 +447,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.35
+   "share": 0.137
   },
   {
    "id": "almond-butter",
@@ -458,7 +458,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.609
+   "share": null
   },
   {
    "id": "cream-cheese",
@@ -480,7 +480,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.406
+   "share": 0.391
   },
   {
    "id": "parmesan",
@@ -502,7 +502,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.32
+   "share": 0.352
   },
   {
    "id": "blue-cheese",
@@ -513,7 +513,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.363
+   "share": 0.422
   },
   {
    "id": "mozzarella",
@@ -524,7 +524,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.387
+   "share": 0.369
   },
   {
    "id": "feta",
@@ -572,7 +572,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.553
+   "share": 0.547
   },
   {
    "id": "yogurt",
@@ -605,7 +605,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.219
+   "share": 0.195
   },
   {
    "id": "sour-cream",
@@ -638,7 +638,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.316
+   "share": 0.314
   },
   {
    "id": "sorbet",
@@ -649,7 +649,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.316
+   "share": 0.273
   },
   {
    "id": "egg",
@@ -660,7 +660,7 @@
      "grams": 60.0
     }
    ],
-   "share": 0.408
+   "share": 0.422
   },
   {
    "id": "scrambled-eggs",
@@ -671,7 +671,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.469
+   "share": 0.473
   },
   {
    "id": "egg-whites",
@@ -693,7 +693,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.537
+   "share": 0.559
   },
   {
    "id": "chicken-breast",
@@ -704,7 +704,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.504
+   "share": 0.492
   },
   {
    "id": "chicken-leg",
@@ -715,7 +715,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.473
+   "share": 0.43
   },
   {
    "id": "chicken-wings",
@@ -726,7 +726,7 @@
      "grams": 90.0
     }
    ],
-   "share": 0.711
+   "share": 0.684
   },
   {
    "id": "chicken-nuggets",
@@ -737,7 +737,7 @@
      "grams": 110.0
     }
    ],
-   "share": 0.562
+   "share": 0.611
   },
   {
    "id": "breaded-cutlet",
@@ -767,7 +767,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.471
+   "share": 0.469
   },
   {
    "id": "minced-meat",
@@ -778,7 +778,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.562
+   "share": 0.656
   },
   {
    "id": "hamburger",
@@ -789,7 +789,7 @@
      "grams": 180.0
     }
    ],
-   "share": 0.547
+   "share": 0.562
   },
   {
    "id": "hot-dog",
@@ -815,7 +815,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.5
+   "share": 0.508
   },
   {
    "id": "lamb",
@@ -826,7 +826,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.555
+   "share": 0.547
   },
   {
    "id": "cooked-ham",
@@ -848,7 +848,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.609
+   "share": 0.66
   },
   {
    "id": "mortadella",
@@ -870,7 +870,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.559
+   "share": 0.543
   },
   {
    "id": "salami",
@@ -881,7 +881,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.463
+   "share": 0.469
   },
   {
    "id": "bacon",
@@ -892,7 +892,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.406
+   "share": 0.422
   },
   {
    "id": "sausage",
@@ -914,7 +914,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.453
+   "share": 0.469
   },
   {
    "id": "pate",
@@ -925,7 +925,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.562
+   "share": 0.475
   },
   {
    "id": "kebab",
@@ -948,7 +948,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.527
+   "share": 0.508
   },
   {
    "id": "chili",
@@ -967,7 +967,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.5
+   "share": 0.562
   },
   {
    "id": "salmon",
@@ -978,7 +978,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.562
+   "share": 0.555
   },
   {
    "id": "smoked-salmon",
@@ -1033,7 +1033,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.547
+   "share": 0.516
   },
   {
    "id": "sushi",
@@ -1081,7 +1081,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.561
+   "share": 0.559
   },
   {
    "id": "chicory",
@@ -1111,7 +1111,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.707
+   "share": 0.711
   },
   {
    "id": "caesar-salad",
@@ -1180,7 +1180,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.562
+   "share": 0.494
   },
   {
    "id": "leafy-greens",
@@ -1224,7 +1224,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.473
+   "share": 0.492
   },
   {
    "id": "stewed-tomato",
@@ -1246,7 +1246,7 @@
      "grams": 80.0
     }
    ],
-   "share": 0.352
+   "share": 0.344
   },
   {
    "id": "cooked-carrots",
@@ -1268,7 +1268,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.516
+   "share": 0.547
   },
   {
    "id": "bell-pepper",
@@ -1279,7 +1279,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.482
+   "share": 0.48
   },
   {
    "id": "cooked-pepper",
@@ -1301,7 +1301,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.248
+   "share": 0.24
   },
   {
    "id": "cauliflower",
@@ -1312,7 +1312,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.609
+   "share": 0.656
   },
   {
    "id": "zucchini",
@@ -1334,7 +1334,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.586
+   "share": 0.562
   },
   {
    "id": "ratatouille",
@@ -1357,7 +1357,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.516
+   "share": 0.508
   },
   {
    "id": "eggplant-parmigiana",
@@ -1417,7 +1417,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.537
+   "share": 0.516
   },
   {
    "id": "corn",
@@ -1428,7 +1428,7 @@
      "grams": 80.0
     }
    ],
-   "share": 0.469
+   "share": 0.449
   },
   {
    "id": "mushrooms",
@@ -1439,7 +1439,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.537
+   "share": 0.602
   },
   {
    "id": "onion",
@@ -1450,7 +1450,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.508
+   "share": 0.453
   },
   {
    "id": "leek",
@@ -1461,7 +1461,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.562
+   "share": 0.516
   },
   {
    "id": "fennel",
@@ -1472,7 +1472,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.559
+   "share": 0.561
   },
   {
    "id": "celery",
@@ -1483,7 +1483,7 @@
      "grams": 80.0
     }
    ],
-   "share": 0.473
+   "share": 0.562
   },
   {
    "id": "beetroot",
@@ -1494,7 +1494,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.633
+   "share": 0.609
   },
   {
    "id": "radish",
@@ -1505,7 +1505,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.314
+   "share": 0.316
   },
   {
    "id": "red-cabbage",
@@ -1527,7 +1527,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.736
+   "share": 0.711
   },
   {
    "id": "kohlrabi",
@@ -1571,7 +1571,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.41
+   "share": 0.334
   },
   {
    "id": "avocado",
@@ -1582,7 +1582,7 @@
      "grams": 70.0
     }
    ],
-   "share": 0.547
+   "share": 0.516
   },
   {
    "id": "guacamole",
@@ -1593,7 +1593,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.547
+   "share": 0.488
   },
   {
    "id": "pumpkin",
@@ -1648,7 +1648,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.469
+   "share": 0.463
   },
   {
    "id": "fries",
@@ -1678,7 +1678,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.516
+   "share": 0.539
   },
   {
    "id": "potato-gratin",
@@ -1697,7 +1697,7 @@
      "grams": 15.0
     }
    ],
-   "share": 0.65
+   "share": 0.656
   },
   {
    "id": "potato-salad",
@@ -1712,7 +1712,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.822
+   "share": 0.766
   },
   {
    "id": "crisps",
@@ -1734,7 +1734,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.633
+   "share": 0.656
   },
   {
    "id": "black-olives",
@@ -1756,7 +1756,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.41
+   "share": 0.387
   },
   {
    "id": "hummus",
@@ -1771,7 +1771,7 @@
      "grams": 5.0
     }
    ],
-   "share": 0.391
+   "share": 0.43
   },
   {
    "id": "falafel",
@@ -1803,7 +1803,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.588
+   "share": 0.494
   },
   {
    "id": "chickpeas",
@@ -1814,7 +1814,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.473
+   "share": 0.516
   },
   {
    "id": "beans",
@@ -1825,7 +1825,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.514
+   "share": null
   },
   {
    "id": "quinoa",
@@ -1922,7 +1922,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.443
+   "share": 0.469
   },
   {
    "id": "arancini",
@@ -1960,7 +1960,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.602
+   "share": 0.555
   },
   {
    "id": "porridge",
@@ -1975,7 +1975,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.516
+   "share": 0.494
   },
   {
    "id": "pasta",
@@ -1997,7 +1997,7 @@
      "grams": 180.0
     }
    ],
-   "share": 0.633
+   "share": 0.656
   },
   {
    "id": "egg-pasta",
@@ -2008,7 +2008,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.609
+   "share": 0.633
   },
   {
    "id": "rice-noodles",
@@ -2030,7 +2030,7 @@
      "grams": 175.0
     }
    ],
-   "share": 0.486
+   "share": 0.5
   },
   {
    "id": "gnocchi",
@@ -2041,7 +2041,7 @@
      "grams": 200.0
     }
    ],
-   "share": 0.516
+   "share": 0.537
   },
   {
    "id": "lasagne",
@@ -2129,7 +2129,7 @@
      "grams": 5.0
     }
    ],
-   "share": 0.559
+   "share": 0.508
   },
   {
    "id": "pesto",
@@ -2152,7 +2152,7 @@
      "grams": 5.0
     }
    ],
-   "share": 0.393
+   "share": 0.457
   },
   {
    "id": "carbonara",
@@ -2182,7 +2182,7 @@
      "grams": 250.0
     }
    ],
-   "share": 0.422
+   "share": 0.416
   },
   {
    "id": "pizza-vegetables",
@@ -2197,7 +2197,7 @@
      "grams": 50.0
     }
    ],
-   "share": 0.66
+   "share": 0.658
   },
   {
    "id": "pizza-ham",
@@ -2269,7 +2269,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.254
+   "share": 0.25
   },
   {
    "id": "quiche",
@@ -2307,7 +2307,7 @@
      "grams": 300.0
     }
    ],
-   "share": 0.531
+   "share": 0.516
   },
   {
    "id": "pumpkin-soup",
@@ -2352,7 +2352,7 @@
      "grams": 5.0
     }
    ],
-   "share": 0.451
+   "share": 0.473
   },
   {
    "id": "broth",
@@ -2373,7 +2373,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.602
+   "share": 0.605
   },
   {
    "id": "vegetable-curry",
@@ -2388,7 +2388,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.512
+   "share": 0.516
   },
   {
    "id": "apple",
@@ -2399,7 +2399,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.375
+   "share": 0.352
   },
   {
    "id": "apple-sauce",
@@ -2421,7 +2421,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.43
+   "share": 0.426
   },
   {
    "id": "pear",
@@ -2443,7 +2443,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.391
+   "share": 0.387
   },
   {
    "id": "mandarin",
@@ -2454,7 +2454,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.375
+   "share": 0.391
   },
   {
    "id": "kiwi",
@@ -2465,7 +2465,7 @@
      "grams": 80.0
     }
    ],
-   "share": 0.438
+   "share": 0.434
   },
   {
    "id": "grapes",
@@ -2476,7 +2476,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.516
+   "share": 0.5
   },
   {
    "id": "strawberries",
@@ -2487,7 +2487,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.516
+   "share": 0.508
   },
   {
    "id": "blueberries",
@@ -2520,7 +2520,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.488
+   "share": 0.547
   },
   {
    "id": "berries",
@@ -2535,7 +2535,7 @@
      "grams": 60.0
     }
    ],
-   "share": 0.43
+   "share": 0.41
   },
   {
    "id": "apricot",
@@ -2546,7 +2546,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.387
+   "share": 0.391
   },
   {
    "id": "peach",
@@ -2579,7 +2579,7 @@
      "grams": 120.0
     }
    ],
-   "share": 0.492
+   "share": 0.469
   },
   {
    "id": "mango",
@@ -2590,7 +2590,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.516
+   "share": 0.559
   },
   {
    "id": "pineapple",
@@ -2601,7 +2601,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.537
+   "share": 0.539
   },
   {
    "id": "watermelon",
@@ -2640,7 +2640,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.559
+   "share": 0.516
   },
   {
    "id": "pomegranate",
@@ -2651,7 +2651,7 @@
      "grams": 100.0
     }
    ],
-   "share": 0.473
+   "share": 0.447
   },
   {
    "id": "figs",
@@ -2673,7 +2673,7 @@
      "grams": 150.0
     }
    ],
-   "share": 0.473
+   "share": 0.494
   },
   {
    "id": "dates",
@@ -2695,7 +2695,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.43
+   "share": 0.443
   },
   {
    "id": "fruit-salad",
@@ -2729,7 +2729,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.645
+   "share": 0.652
   },
   {
    "id": "almonds",
@@ -2751,7 +2751,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.516
+   "share": 0.494
   },
   {
    "id": "hazelnuts",
@@ -2762,7 +2762,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.389
+   "share": 0.428
   },
   {
    "id": "cashews",
@@ -2784,7 +2784,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.43
+   "share": 0.426
   },
   {
    "id": "pistachios",
@@ -2806,7 +2806,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.391
+   "share": 0.352
   },
   {
    "id": "pine-nuts",
@@ -2843,7 +2843,7 @@
      "grams": 60.0
     }
    ],
-   "share": 0.562
+   "share": 0.574
   },
   {
    "id": "seeds",
@@ -2890,7 +2890,7 @@
      "grams": 40.0
     }
    ],
-   "share": 0.469
+   "share": 0.471
   },
   {
    "id": "corn-flakes",
@@ -2912,7 +2912,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.316
+   "share": 0.314
   },
   {
    "id": "milk-chocolate",
@@ -2923,7 +2923,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.293
+   "share": 0.309
   },
   {
    "id": "nut-chocolate",
@@ -2934,7 +2934,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.213
+   "share": 0.219
   },
   {
    "id": "chocolate-cake",
@@ -2956,7 +2956,7 @@
      "grams": 80.0
     }
    ],
-   "share": 0.211
+   "share": 0.195
   },
   {
    "id": "fruit-tart",
@@ -3001,7 +3001,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.469
+   "share": 0.449
   },
   {
    "id": "tiramisu",
@@ -3102,7 +3102,7 @@
      "grams": 30.0
     }
    ],
-   "share": 0.229
+   "share": 0.246
   },
   {
    "id": "mayonnaise",
@@ -3124,7 +3124,7 @@
      "grams": 20.0
     }
    ],
-   "share": 0.281
+   "share": 0.297
   },
   {
    "id": "mustard",
@@ -3141,7 +3141,7 @@
      "grams": 10.0
     }
    ],
-   "share": 0.352
+   "share": 0.326
   },
   {
    "id": "soy-sauce",
@@ -3173,13 +3173,13 @@
    "id": "other-sauce",
    "name": "Sauce",
    "foods": [],
-   "share": 0.246
+   "share": 0.219
   },
   {
    "id": "herbs",
    "name": "Herbs",
    "foods": [],
-   "share": 0.391
+   "share": 0.451
   },
   {
    "id": "veggie-burger",
@@ -3197,71 +3197,71 @@
    "id": "other-dish",
    "name": "Other dish",
    "foods": [],
-   "share": 0.352
+   "share": 0.369
   }
  ],
  "evaluation": {
   "mfr": {
    "photos": 3791,
    "single_food_photos": 2397,
-   "top1": 0.822,
-   "top3": 0.947,
-   "precision": 0.71,
-   "recall": 0.662
+   "top1": 0.727,
+   "top3": 0.876,
+   "precision": 0.609,
+   "recall": 0.563
   },
   "n5k": {
    "photos": 357,
    "single_food_photos": 125,
-   "top1": 0.832,
+   "top1": 0.808,
    "top3": 0.912,
    "precision": 0.715,
-   "recall": 0.641
+   "recall": 0.63
   },
   "oi": {
    "photos": 290,
    "single_food_photos": 202,
-   "top1": 0.441,
-   "top3": 0.634,
-   "precision": 0.391,
-   "recall": 0.374
+   "top1": 0.401,
+   "top3": 0.614,
+   "precision": 0.386,
+   "recall": 0.329
   },
   "coco": {
    "photos": 269,
    "single_food_photos": 208,
-   "top1": 0.668,
-   "top3": 0.803,
-   "precision": 0.521,
-   "recall": 0.644
+   "top1": 0.644,
+   "top3": 0.788,
+   "precision": 0.547,
+   "recall": 0.612
   },
   "commons": {
-   "photos": 383,
-   "single_food_photos": 375,
-   "top1": 0.624,
-   "top3": 0.768,
-   "precision": 0.449,
-   "recall": 0.67
+   "photos": 1332,
+   "single_food_photos": 1275,
+   "top1": 0.634,
+   "top3": 0.779,
+   "precision": 0.535,
+   "recall": 0.667
   },
   "all": {
-   "photos": 5090,
-   "single_food_photos": 3307,
-   "top1": 0.767,
-   "top3": 0.897,
-   "precision": 0.663,
-   "recall": 0.643
+   "photos": 6039,
+   "single_food_photos": 4207,
+   "top1": 0.681,
+   "top3": 0.831,
+   "precision": 0.591,
+   "recall": 0.575
   },
   "patches": {
    "patches": 124934,
-   "accuracy": 0.723
+   "accuracy": 0.7
   },
   "weights": {
-   "foods": 452,
-   "median_error_usual_portion": 0.759,
-   "median_error_scaled": 0.628
+   "foods": 440,
+   "median_error_usual_portion": 0.778,
+   "median_error_scaled": 0.634
   },
   "quantized": {
    "photos": 500,
-   "top1_full": 0.798,
-   "top1_8bit": 0.796
+   "top1_full": 0.742,
+   "top1_8bit": 0.734
   }
  }
 }
