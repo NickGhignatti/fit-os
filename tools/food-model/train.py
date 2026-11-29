@@ -13,10 +13,17 @@ fetch_datasets.py, describe each once with DINOv2 (cached), train the heads, mea
 kept aside, then write web/public/models/food-recognizer.onnx and food-classes.json.
 
 Usage: python3 tools/food-model/train.py ~/.cache/fit-os/food-model
+       python3 tools/food-model/train.py ~/.cache/fit-os/food-model --public-set OUT
+
+With --public-set it stops after describing and writes to OUT the public photos' descriptions and
+labels (descriptions.npz, public-items.json). A folder holding those two instead of the photos is
+enough to train: the weekly retraining (.github/workflows/retrain-food-model.yml) works that way,
+adding the meal photos people shared (fetch_contributions.py).
 """
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -27,7 +34,6 @@ import torch
 from PIL import Image
 from transformers import Dinov2Model
 
-VERSION = 4  # raise it with every new model, so phones replace their cached copy
 HERE = Path(__file__).parent
 WEB = HERE.parent.parent / "web" / "public" / "models"
 SIZE = 224
@@ -38,6 +44,7 @@ STD = [0.229, 0.224, 0.225]
 N5K_VISIBLE_SHARE = 0.1  # an ingredient counts as visible from 10% of the plate's weight
 N5K_VISIBLE_GRAMS = 10
 THRESHOLD = 0.3  # a food is listed from this likelihood up; the most likely one is always listed
+PUBLIC_ITEMS = "public-items.json"
 
 
 def held_out(key):
@@ -55,11 +62,32 @@ class Sources:
         self.items = []
         self.commons_rows = []  # attribution of the Commons photos learned from
         self.n5k_grams = {}  # weighed grams of each of our foods on a Nutrition5k plate
-        self.mfr()
-        self.n5k()
-        self.open_images()
-        self.coco()
-        self.commons()
+        if (root / PUBLIC_ITEMS).exists():
+            self.public_set()
+        else:
+            self.mfr()
+            self.n5k()
+            self.open_images()
+            self.coco()
+            self.commons()
+        self.contributions()
+
+    def public_set(self):
+        """The public photos as --public-set listed them, without the photos: descriptions.npz describes them."""
+        saved = json.load(open(self.root / PUBLIC_ITEMS))
+        for key, found, boxes, is_test in saved["items"]:
+            found = [c for c in found if c in self.index]
+            if found:
+                self.items.append((key, None, found, [b for b in boxes if b[4] in self.index], is_test))
+        self.commons_rows, self.n5k_grams = saved["commons_rows"], saved["n5k_grams"]
+
+    def contributions(self):
+        """Meal photos people chose to share, named "<uuid>.<class>.<class>.jpg" by the app; see fetch_contributions.py."""
+        for photo in sorted((self.root / "contributions").glob("*.jpg")):
+            uuid, *labels = photo.stem.split(".")
+            found = sorted({c for c in labels if c in self.index})  # "other": a food added by hand
+            if found:
+                self.items.append((f"contributions/{photo.name}", photo, found, [], held_out(uuid)))
 
     def labels(self, column):
         return {label: c["id"] for c in self.classes for label in filter(None, c[column].split("|"))}
@@ -304,8 +332,13 @@ def evaluate(sources, data, photo_head, patch_head, use):
     with torch.no_grad():
         probs = torch.sigmoid(photo_head(torch.from_numpy(data["photo"].astype(np.float32)))).numpy()
     report = {}
-    for source in ["mfr", "n5k", "oi", "coco", "commons", "all"]:
-        rows = [i for i, item in enumerate(sources.items) if use[i] and item[4] and (source == "all" or item[0].startswith(source + "/"))]
+    def counted(key, source):
+        if source == "public":  # the same photos every week, so models can be compared
+            return not key.startswith("contributions/")
+        return source == "all" or key.startswith(source + "/")
+
+    for source in ["mfr", "n5k", "oi", "coco", "commons", "contributions", "public", "all"]:
+        rows = [i for i, item in enumerate(sources.items) if use[i] and item[4] and counted(item[0], source)]
         if not rows:
             continue
         top1 = top3 = single = hits = guesses = truths = 0
@@ -349,12 +382,14 @@ class Recogniser(torch.nn.Module):
 
 
 def check_quantized(sources, photo_head, path, photos=500):
-    """Top-1 of the shipped 8-bit model against the full one, on held-out single-food MyFoodRepo photos."""
+    """Top-1 of the shipped 8-bit model against the full one, on held-out single-food photos at hand; None without any."""
     import onnxruntime
 
     session = onnxruntime.InferenceSession(str(path))
     backbone = Backbone().eval()
-    picked = [item for item in sources.items if item[0].startswith("mfr/") and item[4] and len(item[2]) == 1][:photos]
+    picked = [item for item in sources.items if item[1] and item[4] and len(item[2]) == 1][:photos]
+    if not picked:
+        return None
     full = small = 0
     with torch.no_grad():
         for _, photo, found, _, _ in picked:
@@ -384,8 +419,11 @@ def check_weights(sources, model, shares, photos=300):
     """
     How far the suggested grams are from the weighed ones on held-out Nutrition5k plates, for the
     foods that were found: with each food's usual portion, and scaled by the photo as the app does.
+    None without the photos at hand.
     """
-    picked = [item for item in sources.items if item[0].startswith("n5k/") and item[4]][:photos]
+    picked = [item for item in sources.items if item[0].startswith("n5k/") and item[1] and item[4]][:photos]
+    if not picked:
+        return None
     usual_error, scaled_error = [], []
     with torch.no_grad():
         for key, photo, _, _, _ in picked:
@@ -453,17 +491,41 @@ def export(sources, data, photo_head, patch_head, report, use):
         # The usual part of a photo this food covers when it is alone in it; null when unknown.
         "share": share,
     } for c, share in zip(sources.classes, shares)]
-    meta = {"version": VERSION, "size": SIZE, "grid": GRID, "threshold": THRESHOLD, "classes": classes, "evaluation": report}
+    shipped = WEB / "food-classes.json"
+    # a new version makes phones replace their cached copy
+    version = json.load(open(shipped))["version"] + 1 if shipped.exists() else 1
+    contributions = sum(item[0].startswith("contributions/") for item in sources.items)
+    meta = {"version": version, "contributions": contributions, "size": SIZE, "grid": GRID, "threshold": THRESHOLD, "classes": classes, "evaluation": report}
     json.dump(meta, open(WEB / "food-classes.json", "w"), indent=1, ensure_ascii=False)
     write_licence(sources)
 
 
+def save_public_set(sources, root, out):
+    """
+    Writes to [out] what retraining without the public photos needs, and what may be published:
+    the public photos' descriptions and labels. Never a shared meal photo's.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    public = [item for item in sources.items if not item[0].startswith("contributions/")]
+    saved = {"items": [[key, found, boxes, is_test] for key, _, found, boxes, is_test in public],
+             "commons_rows": sources.commons_rows, "n5k_grams": sources.n5k_grams}
+    json.dump(saved, open(out / PUBLIC_ITEMS, "w"))
+    store = np.load(root / "descriptions.npz")
+    keys = {item[0] for item in public}
+    photos = np.array([key in keys for key in store["key"]])
+    patches = np.array([key in keys for key in store["patch_key"]])
+    np.savez(out / "descriptions.npz", **{name: store[name][patches if name.startswith("patch") else photos] for name in store.files})
+
+
 if __name__ == "__main__":
     root = Path(sys.argv[1]).expanduser()
-    torch.set_num_threads(10)
+    torch.set_num_threads(min(10, os.cpu_count()))
     sources = Sources(root)
     print(len(sources.items), "photos,", sum(item[4] for item in sources.items), "kept for testing", flush=True)
     data = describe(sources, root / "descriptions.npz")
+    if sys.argv[2:3] == ["--public-set"]:
+        save_public_set(sources, root, Path(sys.argv[3]).expanduser())
+        sys.exit()
     use = data["readable"]
     test = np.array([item[4] for item in sources.items])
     train = use & ~test

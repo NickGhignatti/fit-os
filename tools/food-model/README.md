@@ -1,8 +1,8 @@
 # Photo food recogniser
 
 Builds the model behind "Photo of a meal": `web/public/models/food-recognizer.onnx` and
-`web/public/models/food-classes.json`. The app runs it on the phone with ONNX Runtime Web; photos
-never leave the device.
+`web/public/models/food-classes.json`. The app runs it on the phone with ONNX Runtime Web. Photos
+leave the device only when the person chose to share meal photos, to teach the model (below).
 
 ## How it works
 
@@ -35,7 +35,7 @@ are credited in the app's Terms of Service.
 
 ## Rebuilding
 
-Needs Python 3.12 with `torch torchvision transformers onnx onnxruntime pyarrow pillow numpy`, about
+Needs Python 3.12 with the packages in `requirements.txt`, about
 10 GB of disk and an hour on a laptop processor (no graphics card needed).
 
 ```sh
@@ -49,5 +49,36 @@ Commons photos are asked for one request a second, as Wikimedia asks; downloadin
 DINOv2's description of each photo is kept in `descriptions.npz`, by photo, so a run describes only
 the photos it has not seen: the first run takes about an hour and a half, later ones minutes.
 `train.py` prints how often it is right on photos kept aside and stores the same numbers in
-`food-classes.json` under `evaluation`. When the classes or their foods change, raise `version` in
-`train.py` so phones fetch the new model instead of a cached one.
+`food-classes.json` under `evaluation`; `public` counts only the public sets, the same photos every
+time, so two models can be compared. Each export raises `version` by one, so phones fetch the new
+model instead of a cached one.
+
+## Weekly retraining with shared meal photos
+
+People who say yes on the photo screen send a small copy of each photo they log, named
+`<uuid>.<food>.<food>.jpg` after the foods they confirmed, to a private Supabase Storage bucket
+(`supabase/migrations/20261128000000_photo_contributions.sql`). Every Monday
+`.github/workflows/retrain-food-model.yml`:
+
+1. fetches the photos at least seven days old (`fetch_contributions.py`). The week is for
+   looking through new ones in the Supabase dashboard (Storage, `photo-contributions`) and deleting
+   any that should not be there;
+2. stops when there are fewer than 50 new photos since the shipped model;
+3. downloads the public photos' descriptions from the `food-model-data` release, so it needs
+   neither the 10 GB of photos nor an hour of describing;
+4. trains as above and commits the model only if `public` top-1 is no more than 0.5 points lower.
+
+Shared photos stay on the runner: they are never cached, uploaded as artifacts or printed.
+
+| Repository secret | What |
+| --- | --- |
+| `SUPABASE_URL` | the project URL, `https://<project>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | a secret key (Project Settings, API Keys); the app's public key cannot read the bucket |
+
+When the public sets or `classes.csv` change, rebuild the release, or the weekly run keeps the old
+labels:
+
+```sh
+python3 tools/food-model/train.py ~/.cache/fit-os/food-model --public-set ~/.cache/fit-os/food-model/public-set
+gh release upload food-model-data ~/.cache/fit-os/food-model/public-set/* --clobber
+```

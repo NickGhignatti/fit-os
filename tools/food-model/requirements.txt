@@ -1,0 +1,8 @@
+# What train.py and fetch_contributions.py run on; torch from https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu
+transformers==5.20.2
+onnx==1.23.2
+onnxruntime==1.31.0
+pyarrow==26.0.0
+pillow==13.0.0
+numpy==2.5.4
