@@ -57,23 +57,36 @@ model instead of a cached one.
 
 People who say yes on the photo screen send a small copy of each photo they log, named
 `<uuid>.<food>.<food>.jpg` after the foods they confirmed, to a private Supabase Storage bucket
-(`supabase/migrations/20261128000000_photo_contributions.sql`). Every Monday
-`.github/workflows/retrain-food-model.yml`:
+(`supabase/migrations/20261128000000_photo_contributions.sql`). The bucket is only a waiting room:
+Supabase's free plan holds 1 GB, so the photos are kept in the private GitHub repository
+`fit-os-photos`. Every Monday `.github/workflows/retrain-food-model.yml`:
 
-1. fetches the photos at least seven days old (`fetch_contributions.py`). The week is for
-   looking through new ones in the Supabase dashboard (Storage, `photo-contributions`) and deleting
-   any that should not be there;
+1. moves the photos at least seven days old from the bucket to `fit-os-photos`
+   (`fetch_contributions.py`). The week is for looking through new ones in the Supabase dashboard
+   (Storage, `photo-contributions`) and deleting any that should not be there. Each run's photos
+   are one branch, `photos/<date and time>`, of one commit; branches older than three years are
+   deleted, as the privacy policy promises;
 2. stops when there are fewer than 50 new photos since the shipped model;
 3. downloads the public photos' descriptions from the `food-model-data` release, so it needs
    neither the 10 GB of photos nor an hour of describing;
 4. trains as above and commits the model only if `public` top-1 is no more than 0.5 points lower.
 
-Shared photos stay on the runner: they are never cached, uploaded as artifacts or printed.
+Shared photos are never cached, uploaded as artifacts or printed.
+
+To delete one photo from the archive, push its branch again without it:
+
+```sh
+git clone --bare git@github.com:NickGhignatti/fit-os-photos.git && cd fit-os-photos.git
+branch=photos/2026-11-30T0300 photo=<uuid>.pizza.jpg
+tree=$(git ls-tree $branch | grep -vF "$photo" | git mktree)
+git push --force origin "$(git commit-tree $tree -m 'shared meal photos'):refs/heads/$branch"
+```
 
 | Repository secret | What |
 | --- | --- |
 | `SUPABASE_URL` | the project URL, `https://<project>.supabase.co` |
 | `SUPABASE_SECRET_KEY` | a secret key (Project Settings, API Keys); the app's public key cannot read the bucket |
+| `PHOTOS_DEPLOY_KEY` | the private half of a read-write deploy key of `fit-os-photos` |
 
 When the public sets or `classes.csv` change, rebuild the release, or the weekly run keeps the old
 labels:

@@ -1,8 +1,9 @@
 # Every week, teaches the photo food recogniser the meal photos people chose to share, and ships
 # the new model when it is no worse on the public test photos. See tools/food-model/README.md.
 #
-# The shared photos are private: they are fetched with a repository secret, used on the runner and
-# never cached, uploaded or printed. Only the trained model files are committed.
+# The shared photos are private: they move from Supabase to the private fit-os-photos repository
+# with repository secrets, and are never cached, uploaded as artifacts or printed. Only the trained
+# model files are committed here.
 name: Retrain food recogniser
 
 on:
@@ -29,7 +30,12 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: python3 tools/food-model/fetch_contributions.py "$ROOT"
+          PHOTOS_DEPLOY_KEY: ${{ secrets.PHOTOS_DEPLOY_KEY }} # read-write deploy key of fit-os-photos
+        run: |
+          mkdir -p ~/.ssh
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$PHOTOS_DEPLOY_KEY" > ~/.ssh/photos)
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/photos -o IdentitiesOnly=yes" python3 tools/food-model/fetch_contributions.py "$ROOT"
 
       - name: Enough new photos?
         id: enough
