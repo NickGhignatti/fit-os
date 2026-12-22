@@ -22,11 +22,10 @@ afterEach(cleanup);
 
 const dialog = (name: string | RegExp) => screen.findByRole('dialog', { name });
 
-/** The daily-targets form, once what it shows has loaded (it opens on "Loading" first). */
+/** The daily-targets form, once loaded. The "Loading" dialog is another element, so look for the field before the dialog. */
 const targetsForm = async () => {
-  const form = await dialog('Daily targets');
-  await within(form).findByLabelText('Calories (kcal)');
-  return form;
+  await screen.findByLabelText('Calories (kcal)');
+  return dialog('Daily targets');
 };
 
 /** Opens a ⋮ menu or a + and picks an entry, like a user would. */
