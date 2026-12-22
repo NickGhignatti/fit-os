@@ -77,7 +77,7 @@ describe('creating a plan with an AI', () => {
     await paste(user, dialog, chatAnswer('[{"reps": 1, "seconds": 0}]'));
     await user.click(within(dialog).getByRole('button', { name: 'Review plan' }));
     const alert = await within(dialog).findByRole('alert');
-    expect(alert).toHaveTextContent('Monday › Wall sit › set 1 › seconds: Number must be greater than 0');
+    expect(alert).toHaveTextContent('Monday › Wall sit › set 1 › seconds: Too small: expected number to be >0');
 
     await user.click(within(dialog).getByRole('button', { name: 'Copy for the AI' }));
     const reply = await navigator.clipboard.readText();
@@ -146,6 +146,6 @@ describe('importing a plan file that has problems', () => {
     await user.upload(await screen.findByLabelText('File to import'), file);
 
     const dialog = await screen.findByRole('dialog', { name: "Can't import this file" });
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Monday › Squat › set 1 › reps: Number must be greater than 0');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Monday › Squat › set 1 › reps: Too small: expected number to be >0');
   });
 });

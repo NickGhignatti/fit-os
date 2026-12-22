@@ -1,10 +1,10 @@
-import type { ZodIssue } from 'zod';
+import type { z } from 'zod';
 import { WEEKDAYS } from '../domain/plan';
 
 /**
  * Turns what the validator says about an imported item into lines a person, or the AI that wrote
  * the file, can act on: where in the plan, then what is wrong.
- *   "Monday › Plank › set 2 › seconds: Number must be greater than 0"
+ *   "Monday › Plank › set 2 › seconds: Too small: expected number to be >0"
  * The same labels name the fields an import ignored, so both read alike.
  */
 
@@ -46,9 +46,9 @@ export const labelOf = (path: Path, root: unknown): string => {
 const capped = (lines: readonly string[]): string[] =>
   lines.length <= MAX_LINES ? [...lines] : [...lines.slice(0, MAX_LINES - 1), `…and ${lines.length - MAX_LINES + 1} more`];
 
-export const describeIssues = (issues: readonly ZodIssue[], root: unknown): string[] =>
+export const describeIssues = (issues: readonly z.core.$ZodIssue[], root: unknown): string[] =>
   capped(issues.map((issue) => {
-    const where = labelOf(issue.path, root);
+    const where = labelOf(issue.path as Path, root);
     return where ? `${where}: ${issue.message}` : issue.message;
   }));
 

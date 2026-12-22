@@ -113,8 +113,8 @@ describe('what the importer says back', () => {
     }));
     expect(result.status).toBe('invalid');
     const problems = result.status === 'invalid' ? result.problems : [];
-    expect(problems).toContain('Monday › Plank › set 2 › seconds: Number must be greater than 0');
-    expect(problems.some((p) => p.startsWith('day "monday"'))).toBe(true);
+    expect(problems).toContain('Monday › Plank › set 2 › seconds: Too small: expected number to be >0');
+    expect(problems).toContain('days: Unrecognized key: "monday"');
     expect(fixPrompt(problems)).toContain('- Monday › Plank › set 2 › seconds');
   });
 

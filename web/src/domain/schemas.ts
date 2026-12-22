@@ -13,7 +13,7 @@ import type { Workout } from './workout';
  * Each schema is checked against its domain type, so the two cannot drift apart. Strings and
  * lists are bounded so a hostile file cannot fill the device.
  */
-type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
+type Schema<T> = z.ZodType<T, unknown>;
 
 const text = (max: number) => z.string().max(max);
 const id = z.string().min(1).max(64);
@@ -37,8 +37,8 @@ const recurrence = z.enum(['daily', 'weekly']);
 const planDayKey = z.enum(['0', '1', '2', '3', '4', '5', '6', '7']);
 
 /** Plan days arrive as JSON object keys, so they are strings "0".."7". */
-const byDay = <T extends z.ZodTypeAny>(item: T) =>
-  z.record(planDayKey, z.array(item).max(100)).transform((r) => r as Record<number, z.infer<T>[]>);
+const byDay = <T extends z.ZodType>(item: T) =>
+  z.partialRecord(planDayKey, z.array(item).max(100)).transform((r) => r as Record<number, z.infer<T>[]>);
 
 /** Seconds of rest after a set; files from before rest times existed have none. */
 const rest = z.number().int().nonnegative().max(3_600).nullable().default(null);
@@ -112,7 +112,7 @@ export const authoredTrainingPlanSchema: Schema<TrainingPlan> = z
     const days = Object.keys(plan.sessions).map(Number);
     if (plan.recurrence === 'daily' ? days.some((d) => d !== 0) : days.includes(0)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['sessions'],
         message: plan.recurrence === 'daily'
           ? 'a daily plan has only day "0"; use "weekly" with days "1"-"7" for a session per weekday'

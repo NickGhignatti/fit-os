@@ -785,7 +785,8 @@ describe('swiping a set', () => {
   /** Drags a row sideways, as a finger would, and lets go. */
   const swipe = (row: HTMLElement, dx: number) => {
     const body = row.querySelector('.swipe-body')!;
-    // jsdom has no PointerEvent: a mouse event under the pointer event's name carries the coordinates.
+    body.setPointerCapture = () => {}; // jsdom refuses to capture a pointer that only exists in this test
+    // A mouse event under the pointer event's name carries the coordinates.
     const touch = (type: string, x: number) => fireEvent(body, new MouseEvent(type, { bubbles: true, clientX: x, clientY: 100 }));
     touch('pointerdown', 200);
     touch('pointermove', 200 + dx);

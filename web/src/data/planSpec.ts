@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { authoredTrainingPlanSchema } from '../domain/schemas';
 import { SPEC_PATHS } from './planSpecPaths';
 
@@ -25,7 +24,13 @@ const authoredFileSchema = z.object({
 
 /** The JSON Schema of an importable training-plan file, every definition inlined so it reads top to bottom. */
 export const trainingPlanJsonSchema = (): Record<string, unknown> => ({
-  ...zodToJsonSchema(authoredFileSchema, { $refStrategy: 'none', effectStrategy: 'input', target: 'jsonSchema7' }),
+  ...z.toJSONSchema(authoredFileSchema, {
+    io: 'input',
+    reused: 'inline',
+    target: 'draft-7',
+    // The importer drops unknown fields, but a plan should not be written with them.
+    override: ({ jsonSchema }) => { if (jsonSchema.properties) jsonSchema.additionalProperties = false; },
+  }),
   title: 'fit-os training plan',
   description: 'A training plan to import into the fit-os app. Days are keys of data.sessions; each exercise lists its sets one by one.',
 });
