@@ -10,6 +10,7 @@ import { doneSetsOf, totalSetsOf } from '../domain/workout';
 import { DEFAULT_MEALS, dateTitle, formatKcal, formatKg, parseNumber, shortDayName, today } from './format';
 import { useToast } from './hooks';
 import { EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon, ProgressRing } from './kit';
+import { SessionMuscles } from './MuscleMap';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
 import { mealNamesOf } from './Tracker';
@@ -155,6 +156,7 @@ export const Today = () => {
                 </div>
                 <div className="session-names">{session.exercises.map((e) => e.name).join(' · ')}</div>
               </div>
+              <SessionMuscles exercises={session.exercises} />
               <button className="play" aria-label={`Start ${session.title}`}
                 onClick={() => void startPlannedSession(repos, date, session.planId).then(() => navigate(day))}>
                 <PlayIcon />
@@ -169,6 +171,7 @@ export const Today = () => {
                 <div className="session-meta">{doneSetsOf(w)} of {totalSetsOf(w)} sets done</div>
                 <div className="session-bar"><span style={{ width: `${percentOf({ done: doneSetsOf(w), total: totalSetsOf(w) })}%` }} /></div>
               </div>
+              <SessionMuscles exercises={w.exercises} />
               <Link className="play" aria-label={`Continue ${w.title}`} to={day}><PlayIcon /></Link>
             </div>
           ))}

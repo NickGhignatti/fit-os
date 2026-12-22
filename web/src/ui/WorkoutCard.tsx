@@ -16,6 +16,7 @@ import {
 import { formatKg, formatRest, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Icons, Modal, PlayIcon, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
+import { SessionMuscles } from './MuscleMap';
 import { NewBestPrompt } from './Progress';
 import { BETWEEN_EXERCISES, RestTimer, SessionClock, restFor, useRest } from './Timers';
 import { ShareButton } from './Transfer';
@@ -389,6 +390,7 @@ export const PendingSessionCard = ({ session, date }: { session: PendingSession;
           ))}
         </ul>
       </div>
+      <SessionMuscles exercises={session.exercises} />
       <button className="play" aria-label="Start workout" onClick={() => void startPlannedSession(repos, date, session.planId)}>
         <PlayIcon />
       </button>

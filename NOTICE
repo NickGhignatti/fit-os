@@ -52,11 +52,19 @@ The heads were trained on:
 The model runs in the browser with ONNX Runtime Web (Microsoft, MIT License).
 
 
+DRAWING OF THE BODY: web/src/ui/bodyPaths.ts
+
+  Source:  react-native-body-highlighter, https://github.com/HichamELBSI/react-native-body-highlighter
+           commit 446e6c004d131795fb4f7d0c5532446a59f63eca
+  Licence: MIT, Copyright (c) 2022 ELABBASSI Hicham, text in LICENSES/MIT-body-highlighter.txt
+  Changes: coordinates rounded, and the shapes regrouped by the muscles this app uses.
+
+
 SOFTWARE LIBRARIES
 
 The app is built with open-source libraries, listed in web/package.json and, with their exact
-versions, in web/package-lock.json. Among them: React, React Router, Zod, zod-to-json-schema,
-Dexie, PowerSync with wa-sqlite, Supabase Auth, ONNX Runtime Web, ZXing and qrcode.
+versions, in web/package-lock.json. Among them: React, React Router, Zod, Dexie, PowerSync
+with wa-sqlite, Supabase Auth, ONNX Runtime Web, ZXing and qrcode.
 
 Each library stays under its own licence, whose text ships with it (node_modules/<name>/LICENSE).
 The libraries the app ships are under the MIT, Apache 2.0, BSD 3-Clause, ISC or 0BSD licences.

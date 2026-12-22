@@ -9,6 +9,7 @@ import { CommunityButton } from './Community';
 import { ExerciseBrowser } from './Exercises';
 import { WEEKDAYS, dateTitle, setSummary, shortDayName, today } from './format';
 import { Carousel, Empty, Fab, Icons, Loading, Modal, PageHeader, PlayIcon, Segmented } from './kit';
+import { SessionMuscles } from './MuscleMap';
 import { PlanRows, TRAINING_TEXTS, usePlanCreation } from './Plans';
 import { ProgressTab } from './Progress';
 import { useCreateWithAiAction } from './AiPlan';
@@ -71,6 +72,7 @@ const WeekCarousel = ({ weeks, date }: { weeks: readonly TrainingWeek[]; date: L
                 <div className={`eyebrow ${d === date ? 'next' : ''}`}>{status} · {dateTitle(d).split(' ').slice(1).join(' ')}</div>
                 <Link className="meal-name card-link" to={`/day/${d}`}>{WEEKDAYS[weekdayOf(d) - 1]}</Link>
               </div>
+              <SessionMuscles exercises={entries.flatMap(({ week }) => sessionOn(week.plan, d))} />
               <div className="meal-kcal">
                 <b>{done ? '✓' : `${percent(sets.done, sets.total)}%`}</b>
                 <span className="small muted">{sets.done}/{sets.total} sets</span>

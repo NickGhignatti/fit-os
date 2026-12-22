@@ -1,0 +1,144 @@
+import type { ExerciseInfo, Muscle } from './catalog';
+import { addDays, mondayOnOrBefore, type LocalDate } from './plan';
+import { beatsBest, bestOf, exerciseKey, isBetter, type ProgressEntry } from './progress';
+import { actualSecondsOf, plannedSecondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type SetPlan, type Workout } from './workout';
+
+/** What past workouts say about training. Everything is worked out from the logged sets; nothing extra is stored. */
+
+/** Earlier than any workout: the start of "the whole history". */
+export const FIRST_DAY: LocalDate = '0000-01-01';
+
+type Named = Pick<Exercise, 'name' | 'catalogId'>;
+const keyOf = (e: Named): string => exerciseKey(e.name, e.catalogId);
+
+/** What a done set really was: what was logged, else what was planned. */
+const performed = (s: ExerciseSet) => ({
+  reps: s.actualReps ?? s.plannedReps,
+  weight: s.actualWeight ?? s.plannedWeight,
+  seconds: actualSecondsOf(s) ?? plannedSecondsOf(s),
+});
+
+/**
+ * A set as a measurement: a timed set by how long it was held, a loaded one by its weight, any
+ * other by its reps. Null when no rep was done.
+ */
+export const resultOfSet = (date: LocalDate, exercise: Exercise, set: ExerciseSet): ProgressEntry | null => {
+  const { reps, weight, seconds } = performed(set);
+  if (reps <= 0) return null;
+  const measured = seconds !== null ? { metric: 'hold' as const, value: seconds, reps: null }
+    : weight !== null && weight > 0 ? { metric: 'weight' as const, value: weight, reps }
+    : { metric: 'reps' as const, value: reps, reps: null };
+  return { id: set.id, exerciseKey: keyOf(exercise), exerciseName: exercise.name, catalogId: exercise.catalogId, ...measured, date, note: set.note };
+};
+
+/** The best done set of each exercise in each workout, per kind of measurement. */
+export const resultsOf = (workouts: readonly Workout[]): ProgressEntry[] =>
+  workouts.flatMap((w) => {
+    const best = new Map<string, ProgressEntry>();
+    for (const e of w.exercises) {
+      for (const s of e.sets) {
+        const result = s.done ? resultOfSet(w.date, e, s) : null;
+        if (!result) continue;
+        const key = `${result.metric} ${result.exerciseKey}`;
+        const previous = best.get(key);
+        if (!previous || isBetter(result, previous)) best.set(key, result);
+      }
+    }
+    return [...best.values()];
+  });
+
+/** A measurement and where it comes from: logged by hand, or read from a workout's sets (then it can't be edited here). */
+export interface TrackedEntry extends ProgressEntry {
+  readonly fromWorkout: boolean;
+}
+
+const sameResult = (e: ProgressEntry): string => [e.exerciseKey, e.metric, e.date, e.value, e.reps].join(' ');
+
+/** What was logged by hand together with what workouts show, leaving out results already logged. */
+export const withResults = (logged: readonly ProgressEntry[], results: readonly ProgressEntry[]): TrackedEntry[] => {
+  const known = new Set(logged.map(sameResult));
+  return [
+    ...logged.map((e) => ({ ...e, fromWorkout: false })),
+    ...results.filter((r) => !known.has(sameResult(r))).map((r) => ({ ...r, fromWorkout: true })),
+  ];
+};
+
+/** Whether [candidate] beats every earlier result and every other set of its own session. */
+export const isNewBest = (candidate: ProgressEntry, earlier: readonly ProgressEntry[], sameSession: readonly ProgressEntry[]): boolean =>
+  bestOf(earlier, candidate.metric) !== undefined && beatsBest(candidate, [...earlier, ...sameSession]);
+
+export interface LastTime {
+  readonly date: LocalDate;
+  readonly sets: readonly { readonly reps: number; readonly weight: number | null; readonly seconds: number | null }[];
+}
+
+/** The done sets of [exercise] on the latest day before [before] that has any. */
+export const lastTimeOf = (workouts: readonly Workout[], exercise: Named, before: LocalDate): LastTime | null => {
+  const key = keyOf(exercise);
+  return workouts.reduce<LastTime | null>((last, w) => {
+    if (w.date >= before || (last && w.date <= last.date)) return last;
+    const sets = w.exercises.filter((e) => keyOf(e) === key).flatMap((e) => e.sets.filter((s) => s.done).map(performed));
+    return sets.length > 0 ? { date: w.date, sets } : last;
+  }, null);
+};
+
+/** Fills in the weights a plan leaves open with last time's, set by set; weights the plan gives stay. */
+export const withLastWeights = (plans: readonly ExercisePlan[], workouts: readonly Workout[], date: LocalDate): ExercisePlan[] =>
+  plans.map((plan) => {
+    if (plan.sets.every((s) => s.weight !== null)) return plan;
+    const last = lastTimeOf(workouts, plan, date)?.sets;
+    if (!last) return plan;
+    return { ...plan, sets: plan.sets.map((s, i): SetPlan => ({ ...s, weight: s.weight ?? (last[i] ?? last.at(-1)!).weight })) };
+  });
+
+/** Kilograms moved by the done sets: weight times reps. */
+export const volumeOf = (workout: Workout): number =>
+  workout.exercises.flatMap((e) => e.sets).filter((s) => s.done).reduce((kg, s) => {
+    const { reps, weight } = performed(s);
+    return kg + reps * (weight ?? 0);
+  }, 0);
+
+/** Weeks in a row with training, up to this one. The current week counts once trained, and breaks nothing before. */
+export const weekStreak = (dates: readonly LocalDate[], today: LocalDate): number => {
+  const weeks = new Set(dates.map(mondayOnOrBefore));
+  let week = mondayOnOrBefore(today);
+  if (!weeks.has(week)) week = addDays(week, -7);
+  let streak = 0;
+  for (; weeks.has(week); week = addDays(week, -7)) streak += 1;
+  return streak;
+};
+
+export interface TrainingStats {
+  readonly sessions: number;
+  readonly thisMonth: number;
+  /** Weeks in a row with training. */
+  readonly streak: number;
+  /** Kilograms lifted in total. */
+  readonly volume: number;
+}
+
+/** Totals over workouts with at least one done set. */
+export const trainingStats = (workouts: readonly Workout[], today: LocalDate): TrainingStats => {
+  const trained = workouts.filter((w) => w.exercises.some((e) => e.sets.some((s) => s.done)));
+  return {
+    sessions: trained.length,
+    thisMonth: trained.filter((w) => w.date.slice(0, 7) === today.slice(0, 7)).length,
+    streak: weekStreak(trained.map((w) => w.date), today),
+    volume: trained.reduce((kg, w) => kg + volumeOf(w), 0),
+  };
+};
+
+export type MuscleLookup = ReadonlyMap<string, Pick<ExerciseInfo, 'primaryMuscles' | 'secondaryMuscles'>>;
+
+/** Done sets per muscle: one for each main muscle, half for the others. Exercises missing from the library are left out. */
+export const setsPerMuscle = (workouts: readonly Workout[], library: MuscleLookup): Map<Muscle, number> => {
+  const sets = new Map<Muscle, number>();
+  const add = (muscle: Muscle, n: number) => { if (n > 0) sets.set(muscle, (sets.get(muscle) ?? 0) + n); };
+  for (const e of workouts.flatMap((w) => w.exercises)) {
+    const info = e.catalogId === null ? undefined : library.get(e.catalogId);
+    const done = e.sets.filter((s) => s.done).length;
+    info?.primaryMuscles.forEach((m) => add(m, done));
+    info?.secondaryMuscles.forEach((m) => add(m, done / 2));
+  }
+  return sets;
+};

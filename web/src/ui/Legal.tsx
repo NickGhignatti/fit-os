@@ -255,8 +255,8 @@ export const TermsOfService = () => (
     <h2>8. Third-party data</h2>
     <p>
       Food data comes from the CREA food composition tables (Italy) and from Open Food Facts, made available under the
-      Open Database Licence; exercise descriptions and photos come from free-exercise-db (public domain). Such data may
-      be incomplete or wrong; check labels and instructions yourself.
+      Open Database Licence; exercise descriptions and photos come from free-exercise-db (public domain); the drawing of
+      the body comes from react-native-body-highlighter by Hicham El Abbassi (MIT Licence). Such data may be incomplete or wrong; check labels and instructions yourself.
     </p>
     <p>
       The photo food recogniser runs on your device and is built on DINOv2 (Meta, Apache License 2.0), run by ONNX

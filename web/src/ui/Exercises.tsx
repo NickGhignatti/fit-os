@@ -14,6 +14,7 @@ import {
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestPicker, useDebounced } from './kit';
+import { MuscleMap, levelsOf } from './MuscleMap';
 import { ExerciseProgressSection } from './Progress';
 
 /** Makes up an exercise, or edits one. Only the name is needed; it is kept on this device. */
@@ -119,6 +120,8 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
       </div>
       {showFilters && (
         <div className="filter-panel" role="region" aria-label="Filter exercises">
+          <MuscleMap label="Tap a muscle to see its exercises" levels={new Map(filter.muscle ? [[filter.muscle, 1]] : [])}
+            onPick={(muscle) => setFilter({ ...filter, muscle: filter.muscle === muscle ? null : muscle })} />
           {pills<Muscle>('Muscle', MUSCLES, MUSCLE_LABEL, filter.muscle, (muscle) => setFilter({ ...filter, muscle }))}
           {pills<Equipment>('Equipment', EQUIPMENT, EQUIPMENT_LABEL, filter.equipment, (equipment) => setFilter({ ...filter, equipment }))}
         </div>
@@ -150,6 +153,7 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
         {rows.slice(0, 100).map((e) => {
           const body = (
             <>
+              {e.imageUrls[0] && <img className="exercise-card-photo" src={e.imageUrls[0]} alt="" loading="lazy" />}
               <span className="grow">
                 <span className="exercise-card-name">{e.name}</span>
                 <span className="exercise-card-muscles">{e.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ') || CATEGORY_LABEL[e.category]}</span>
@@ -302,10 +306,15 @@ export const ExerciseDetail = () => {
             {exercise.equipment && <span className="chip">{EQUIPMENT_LABEL[exercise.equipment]}</span>}
           </p>
           {exercise.primaryMuscles.length > 0 && (
-            <p><span className="small muted">Main muscles</span><br />{exercise.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
-          )}
-          {exercise.secondaryMuscles.length > 0 && (
-            <p><span className="small muted">Also works</span><br />{exercise.secondaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
+            <section className="card" aria-label="Muscles">
+              <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />
+              <div className="muscle-legend">
+                <p><span className="small muted"><i className="swatch" />Main muscles</span><br />{exercise.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
+                {exercise.secondaryMuscles.length > 0 && (
+                  <p><span className="small muted"><i className="swatch light" />Also works</span><br />{exercise.secondaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
+                )}
+              </div>
+            </section>
           )}
           {exercise.instructions.length > 0 && (
             exercise.custom ? (

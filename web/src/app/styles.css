@@ -748,6 +748,21 @@ svg.chart { width: 100%; height: auto; }
   background: var(--ink); color: var(--ink-inverse); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 
+/* ---- Muscle map ------------------------------------------------------------------------- */
+/* A body from the front and the back: grey at rest, greener the more a muscle works (--level). */
+.muscle-map { --rest: var(--border); --worked: var(--accent); display: flex; justify-content: center; gap: 6%; }
+.muscle-map svg { flex: 1; min-width: 0; max-width: 170px; height: auto; }
+.muscle-map path { fill: color-mix(in oklab, var(--worked) var(--level), var(--rest)); transition: fill 0.25s ease; }
+.muscle-map .body { opacity: 0.6; }
+.muscle-map.pickable { margin-bottom: 14px; }
+.muscle-map.pickable .muscle { cursor: pointer; }
+.session-muscles { flex: none; width: 76px; }
+.session .muscle-map { --rest: #4a5057; --worked: #8fe3a9; }
+.muscle-legend { display: flex; gap: 24px; margin-top: 14px; }
+.muscle-legend p { flex: 1; margin: 0; }
+.swatch { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent); }
+.swatch.light { background: color-mix(in oklab, var(--accent) 40%, var(--border)); }
+
 /* ---- Exercise browser ------------------------------------------------------------------- */
 /* A live search box with the filter switch beside it. Filters live in a panel that folds away;
    the ones in use stay visible as chips, each removable, with one link to clear them all. */
@@ -789,6 +804,7 @@ svg.chart { width: 100%; height: auto; }
 }
 .exercise-card:active { transform: scale(0.98); }
 .exercise-card .grow { display: flex; flex-direction: column; gap: 3px; }
+.exercise-card-photo { flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--track); object-fit: cover; }
 .exercise-card-name { font-weight: 700; font-size: 16px; }
 .exercise-card-muscles { font-size: 13px; color: var(--ink-secondary); }
 .exercise-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
