@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { deletePlannedExercise, renamePlan, setPlannedLoad, setPlannedRests, updatePlannedExercise } from '../domain/edit';
 import { daysOf } from '../domain/plan';
 import { sessionOnDay, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
-import { restAfterOf, restOf } from '../domain/workout';
-import { dayName, formatRest, parseNumber, setSummary } from './format';
+import { isWorkingSet, restAfterOf, restOf } from '../domain/workout';
+import { dayName, describeProgression, formatRest, parseNumber, setSummary } from './format';
 import { Modal, RestPicker, restChoices } from './kit';
 
 /** The one value [pick] reads from every exercise, or null when they differ. */
@@ -12,10 +12,11 @@ const common = (exercises: readonly PlannedExercise[], pick: (e: PlannedExercise
   return first !== undefined && others.every((v) => v === first) ? first : null;
 };
 
-/** The load of every set of the exercise as text: empty for bodyweight, null when the sets differ. */
+/** The load of every working set of the exercise as text: empty for bodyweight, null when the sets differ. */
 const loadText = (e: PlannedExercise): string | null => {
-  const [first] = e.sets;
-  if (!first || !e.sets.every((s) => s.weight === first.weight)) return null;
+  const sets = e.sets.filter(isWorkingSet);
+  const [first] = sets;
+  if (!first || !sets.every((s) => s.weight === first.weight)) return null;
   return first.weight === null ? '' : String(first.weight);
 };
 
@@ -45,15 +46,13 @@ const RestSelect = ({ label, value, onChange }: { label: string; value: number; 
 
 const ExerciseReview = ({ exercise, onChange }: { exercise: PlannedExercise; onChange: (edit: (plan: TrainingPlan) => TrainingPlan) => void }) => {
   const details = (rests: { restSeconds?: number; restAfterSeconds?: number }) =>
-    onChange((plan) => updatePlannedExercise(plan, exercise.id, {
-      name: exercise.name, notes: exercise.notes, restSeconds: exercise.restSeconds, restAfterSeconds: exercise.restAfterSeconds, ...rests,
-    }));
+    onChange((plan) => updatePlannedExercise(plan, exercise.id, rests));
   return (
     <section className="review-exercise stack" aria-label={exercise.name}>
       <div className="row between">
         <div className="grow">
           <div className="title">{exercise.name}</div>
-          <div className="small muted">{setSummary(exercise.sets)}</div>
+          <div className="small muted">{setSummary(exercise.sets)}{exercise.progression ? ` · ${describeProgression(exercise.progression)}` : ''}{exercise.supersetWithNext ? ' · superset with the next' : ''}</div>
         </div>
         <button type="button" className="link danger-text" aria-label={`Remove ${exercise.name}`}
           onClick={() => onChange((plan) => deletePlannedExercise(plan, exercise.id))}>Remove</button>

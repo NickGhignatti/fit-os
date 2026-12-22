@@ -17,9 +17,9 @@ import type {
   WorkoutRepository,
 } from './repositories';
 import { combine } from './stream';
-import { FIRST_DAY, resultsOf, withLastWeights, withResults, type TrackedEntry } from './trainingHistory';
+import { FIRST_DAY, nextSession, resultsOf, withResults, type TrackedEntry } from './trainingHistory';
 import { pendingSessionOn, sessionOn, type PendingSession, type TrainingPlan } from './trainingPlan';
-import { doneSetsOf, markedDone, plannedSecondsOf, secondsOf, setFollowing, toggledDone, totalSetsOf, started, stopped, stopwatchOf, withClock, workoutToPlan, ZERO, type ExerciseSet, type SetPlan, type Workout } from './workout';
+import { doneSetsOf, isWorkingSet, kindOf, markedDone, plannedSecondsOf, secondsOf, setFollowing, toggledDone, totalSetsOf, started, stopped, stopwatchOf, withClock, workoutToPlan, ZERO, type ExerciseSet, type SetPlan, type Workout } from './workout';
 
 // ---- Observing --------------------------------------------------------------
 
@@ -212,8 +212,9 @@ export const setStopwatch = (deps: WorkoutDeps, workoutId: string, action: 'star
 export const logSet = (deps: WorkoutDeps, workoutId: string, set: ExerciseSet, now = Date.now()): Promise<boolean> =>
   editWorkout(deps, workoutId, (w) => withClock(updateSet(w, set.done ? markedDone(set) : set), now));
 
-const lastOf = (sets: readonly { reps: number; weight: number | null; seconds?: number | null }[]): SetPlan | null => {
-  const last = sets.at(-1);
+/** The set to repeat: the last working one, or a warm-up when there is nothing else. */
+const lastOf = (sets: readonly SetPlan[]): SetPlan | null => {
+  const last = sets.filter(isWorkingSet).at(-1) ?? sets.at(-1);
   return last ? { reps: last.reps, weight: last.weight, seconds: secondsOf(last) } : null;
 };
 
@@ -221,7 +222,7 @@ const lastOf = (sets: readonly { reps: number; weight: number | null; seconds?: 
 export const addSetLikeLast = (deps: WorkoutDeps, workoutId: string, exerciseId: string): Promise<boolean> =>
   editWorkout(deps, workoutId, (w) => {
     const sets = w.exercises.find((e) => e.id === exerciseId)?.sets ?? [];
-    return addSet(w, exerciseId, setFollowing(lastOf(sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s) })))));
+    return addSet(w, exerciseId, setFollowing(lastOf(sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s), kind: kindOf(s) })))));
   });
 
 /** Appends a set to a plan's exercise that repeats the last one. */
@@ -251,7 +252,7 @@ export const observeProgress = (
 /**
  * Returns the id of the day's workout from plan [planId], creating it if needed (so a double tap
  * never starts it twice), or null when the plan is gone or has nothing planned that day.
- * Weights the plan leaves open start from the last time the exercise was done.
+ * Weights the plan leaves open, and exercises with a progression, build on the last time they were done.
  */
 export const startPlannedSession = (
   deps: WorkoutDeps & { trainingPlans: TrainingPlanRepository },
@@ -268,7 +269,7 @@ export const startPlannedSession = (
     const session = pendingSessionOn(plan, date, dayWorkouts);
     if (!session) return null;
     const history = await deps.workouts.getWorkoutsBetween(addDays(date, -LAST_TIME_DAYS), addDays(date, -1));
-    const exercises = withLastWeights(session.exercises, history, date);
+    const exercises = nextSession(session.exercises, history, date);
     const workout = { ...newWorkout(date, session.title, exercises, plan.id), runningSince: now };
     await deps.workouts.save(workout);
     return workout.id;

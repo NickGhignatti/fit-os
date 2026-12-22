@@ -1,7 +1,7 @@
 import type { ExerciseInfo, Muscle } from './catalog';
 import { addDays, mondayOnOrBefore, type LocalDate } from './plan';
 import { beatsBest, bestOf, exerciseKey, isBetter, type ProgressEntry } from './progress';
-import { actualSecondsOf, plannedSecondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type SetPlan, type Workout } from './workout';
+import { actualSecondsOf, isWorkingSet, kindOf, plannedSecondsOf, secondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type SetPlan, type Workout } from './workout';
 
 /** What past workouts say about training. Everything is worked out from the logged sets; nothing extra is stored. */
 
@@ -20,11 +20,11 @@ const performed = (s: ExerciseSet) => ({
 
 /**
  * A set as a measurement: a timed set by how long it was held, a loaded one by its weight, any
- * other by its reps. Null when no rep was done.
+ * other by its reps. Null when no rep was done, and for warm-ups.
  */
 export const resultOfSet = (date: LocalDate, exercise: Exercise, set: ExerciseSet): ProgressEntry | null => {
   const { reps, weight, seconds } = performed(set);
-  if (reps <= 0) return null;
+  if (reps <= 0 || kindOf(set) === 'warmup') return null;
   const measured = seconds !== null ? { metric: 'hold' as const, value: seconds, reps: null }
     : weight !== null && weight > 0 ? { metric: 'weight' as const, value: weight, reps }
     : { metric: 'reps' as const, value: reps, reps: null };
@@ -72,28 +72,49 @@ export interface LastTime {
   readonly sets: readonly { readonly reps: number; readonly weight: number | null; readonly seconds: number | null }[];
 }
 
-/** The done sets of [exercise] on the latest day before [before] that has any. */
+/** The working sets done of [exercise] on the latest day before [before] that has any. */
 export const lastTimeOf = (workouts: readonly Workout[], exercise: Named, before: LocalDate): LastTime | null => {
   const key = keyOf(exercise);
   return workouts.reduce<LastTime | null>((last, w) => {
     if (w.date >= before || (last && w.date <= last.date)) return last;
-    const sets = w.exercises.filter((e) => keyOf(e) === key).flatMap((e) => e.sets.filter((s) => s.done).map(performed));
+    const sets = w.exercises.filter((e) => keyOf(e) === key).flatMap((e) => e.sets.filter((s) => s.done && isWorkingSet(s)).map(performed));
     return sets.length > 0 ? { date: w.date, sets } : last;
   }, null);
 };
 
-/** Fills in the weights a plan leaves open with last time's, set by set; weights the plan gives stay. */
-export const withLastWeights = (plans: readonly ExercisePlan[], workouts: readonly Workout[], date: LocalDate): ExercisePlan[] =>
+/**
+ * The working sets of [plan] for its next session, after the [last] one. The plan's weights are
+ * where a progression starts; from then on each session builds on what was really lifted.
+ */
+const progressed = (plan: ExercisePlan, last: LastTime['sets']): readonly SetPlan[] => {
+  const working = plan.sets.filter(isWorkingSet);
+  const lastOf = (i: number) => last[i] ?? last.at(-1)!;
+  const { progression } = plan;
+  if (!progression || working.some((s) => secondsOf(s) !== null)) {
+    return working.map((s, i) => ({ ...s, weight: s.weight ?? lastOf(i).weight }));
+  }
+  const { stepKg, topReps } = progression;
+  const goal = (s: SetPlan) => Math.max(topReps ?? 0, s.reps);
+  if (last.length >= working.length && working.every((s, i) => lastOf(i).reps >= goal(s))) {
+    return working.map((s, i) => ({ ...s, weight: (lastOf(i).weight ?? 0) + stepKg }));
+  }
+  return working.map((s, i) => ({
+    ...s, weight: lastOf(i).weight, reps: topReps === null ? s.reps : Math.min(goal(s), Math.max(s.reps, lastOf(i).reps + 1)),
+  }));
+};
+
+/** A plan's exercises for the session of [date]: open weights filled in from last time, progressions applied. */
+export const nextSession = (plans: readonly ExercisePlan[], workouts: readonly Workout[], date: LocalDate): ExercisePlan[] =>
   plans.map((plan) => {
-    if (plan.sets.every((s) => s.weight !== null)) return plan;
-    const last = lastTimeOf(workouts, plan, date)?.sets;
+    const last = lastTimeOf(workouts, plan, date);
     if (!last) return plan;
-    return { ...plan, sets: plan.sets.map((s, i): SetPlan => ({ ...s, weight: s.weight ?? (last[i] ?? last.at(-1)!).weight })) };
+    const working = [...progressed(plan, last.sets)];
+    return { ...plan, sets: plan.sets.map((s) => (isWorkingSet(s) ? working.shift()! : s)) };
   });
 
-/** Kilograms moved by the done sets: weight times reps. */
+/** Kilograms moved by the done sets, warm-ups aside: weight times reps. */
 export const volumeOf = (workout: Workout): number =>
-  workout.exercises.flatMap((e) => e.sets).filter((s) => s.done).reduce((kg, s) => {
+  workout.exercises.flatMap((e) => e.sets).filter((s) => s.done && kindOf(s) !== 'warmup').reduce((kg, s) => {
     const { reps, weight } = performed(s);
     return kg + reps * (weight ?? 0);
   }, 0);
@@ -130,13 +151,13 @@ export const trainingStats = (workouts: readonly Workout[], today: LocalDate): T
 
 export type MuscleLookup = ReadonlyMap<string, Pick<ExerciseInfo, 'primaryMuscles' | 'secondaryMuscles'>>;
 
-/** Done sets per muscle: one for each main muscle, half for the others. Exercises missing from the library are left out. */
+/** Working sets done per muscle: one for each main muscle, half for the others. Exercises missing from the library are left out. */
 export const setsPerMuscle = (workouts: readonly Workout[], library: MuscleLookup): Map<Muscle, number> => {
   const sets = new Map<Muscle, number>();
   const add = (muscle: Muscle, n: number) => { if (n > 0) sets.set(muscle, (sets.get(muscle) ?? 0) + n); };
   for (const e of workouts.flatMap((w) => w.exercises)) {
     const info = e.catalogId === null ? undefined : library.get(e.catalogId);
-    const done = e.sets.filter((s) => s.done).length;
+    const done = e.sets.filter((s) => s.done && isWorkingSet(s)).length;
     info?.primaryMuscles.forEach((m) => add(m, done));
     info?.secondaryMuscles.forEach((m) => add(m, done / 2));
   }

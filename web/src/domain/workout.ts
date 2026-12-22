@@ -1,5 +1,13 @@
 import type { LocalDate } from './plan';
 
+/** A set that is not a working set: a warm-up counts for nothing, a drop follows the set before without rest. */
+export const SET_KINDS = ['warmup', 'drop'] as const;
+export type SetKind = (typeof SET_KINDS)[number];
+
+/** Null for a working set, and for sets saved before kinds existed. */
+export const kindOf = (s: { readonly kind?: SetKind | null }): SetKind | null => s.kind ?? null;
+export const isWorkingSet = (s: { readonly kind?: SetKind | null }): boolean => kindOf(s) === null;
+
 /** One set: what was planned and, once done, what was actually performed. */
 export interface ExerciseSet {
   readonly id: string;
@@ -15,6 +23,10 @@ export interface ExerciseSet {
    */
   readonly plannedSeconds?: number | null;
   readonly actualSeconds?: number | null;
+  /** Read it through [kindOf]. */
+  readonly kind?: SetKind | null;
+  /** Reps in reserve: how many more were possible. Null or absent when not logged. */
+  readonly rir?: number | null;
   readonly done: boolean;
   /** A word on how the set went; empty when there is none. */
   readonly note: string;
@@ -31,6 +43,8 @@ export interface Exercise {
   readonly restSeconds: number | null;
   /** Seconds to rest once the exercise is done, before the next; null the usual [DEFAULT_REST_AFTER]. */
   readonly restAfterSeconds: number | null;
+  /** Done in turns with the exercise after it, resting only after both. */
+  readonly supersetWithNext?: boolean;
 }
 
 /** The rest between sets when an exercise doesn't say: a minute and a half. */
@@ -156,6 +170,17 @@ export interface SetPlan {
    * set. Optional because sets saved before timed sets existed have none: read it through [secondsOf].
    */
   readonly seconds?: number | null;
+  /** Read it through [kindOf]. */
+  readonly kind?: SetKind | null;
+}
+
+/**
+ * How a plan gets harder. Once every working set reaches its reps, the next session adds [stepKg].
+ * With [topReps], reps first grow one at a time up to it, then the load goes up and they start over.
+ */
+export interface Progression {
+  readonly stepKg: number;
+  readonly topReps: number | null;
 }
 
 /** Seconds of a planned set; sets saved before timed sets existed have none stored. */
@@ -168,6 +193,9 @@ export interface ExercisePlan {
   readonly catalogId: string | null;
   readonly restSeconds?: number | null;
   readonly restAfterSeconds?: number | null;
+  /** See [Exercise.supersetWithNext]. */
+  readonly supersetWithNext?: boolean;
+  readonly progression?: Progression | null;
 }
 
 export const setPlan = (reps: number, weight: number | null, seconds: number | null = null): SetPlan => {
@@ -185,10 +213,11 @@ export const setFollowing = (last: SetPlan | null): SetPlan => last ?? setPlan(D
 export const exerciseToPlan = (e: Exercise): ExercisePlan => ({
   name: e.name,
   notes: e.notes,
-  sets: e.sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s) })),
+  sets: e.sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s), kind: kindOf(s) })),
   catalogId: e.catalogId,
   restSeconds: e.restSeconds ?? null,
   restAfterSeconds: e.restAfterSeconds ?? null,
+  supersetWithNext: e.supersetWithNext ?? false,
 });
 
 /** What a workout asks for, without any logged results. */

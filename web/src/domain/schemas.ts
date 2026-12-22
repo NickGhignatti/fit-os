@@ -6,7 +6,7 @@ import type { FoodItem } from './nutrition';
 import { BODY_MEASURES, MAX_MEALS, type BodyMeasure, type Profile, type WeightEntry } from './profile';
 import { METRICS, type ProgressEntry } from './progress';
 import type { TrainingPlan } from './trainingPlan';
-import type { Workout } from './workout';
+import { SET_KINDS, type Workout } from './workout';
 
 /**
  * Validation for everything that comes from outside the app: a received transfer, a backup file.
@@ -45,6 +45,14 @@ const rest = z.number().int().nonnegative().max(3_600).nullable().default(null);
 /** Seconds each rep of a timed set lasts; files from before timed sets existed have none. */
 const seconds = z.number().int().positive().max(86_400).nullable().default(null);
 
+const kind = z.enum(SET_KINDS).nullable().default(null);
+const superset = z.boolean().default(false);
+const progression = z.object({
+  stepKg: z.number().finite().positive().max(100).describe('Kilograms added to every working set once the goal is reached, e.g. 2.5.'),
+  topReps: z.number().int().positive().max(1_000).nullable().default(null)
+    .describe('With a rep range, its top: reps grow one per session from the planned reps to this, then the load goes up. null to add load as soon as the planned reps are done.'),
+}).nullable().default(null);
+
 /**
  * The fields of a planned set and exercise, shared by the stored and the authored plan below so
  * that both check every value the same way. The descriptions travel into the published JSON
@@ -57,6 +65,7 @@ const setFields = {
   seconds: seconds.describe(
     'Seconds each rep lasts, for timed sets only: a 45 s plank is reps 1, seconds 45; five 5 s isometric pushes are reps 5, seconds 5. null for ordinary sets.',
   ),
+  kind: kind.describe('"warmup" for a warm-up set, "drop" for a drop set done right after the set before without rest. null for a working set.'),
 };
 const exerciseFields = {
   name: text(120).min(1).describe('The exercise name. A name that matches an exercise of the app catalogue exactly links its photos and instructions.'),
@@ -64,6 +73,8 @@ const exerciseFields = {
   catalogId: text(120).nullable().describe('Id of the exercise in the app catalogue, or null. Leave null when unsure: the app links exact catalogue names itself.'),
   restSeconds: rest.describe('Seconds of rest after each set. null for the app default (90 s).'),
   restAfterSeconds: rest.describe('Seconds of rest after the exercise, before the next one. null for the app default (120 s).'),
+  supersetWithNext: superset.describe('true to alternate this exercise with the next one in the list, resting only after both.'),
+  progression: progression.describe('How the app raises the load by itself from one session to the next. null to keep the plan as written.'),
 };
 
 const plannedSet = z.object({ id, ...setFields });
@@ -140,6 +151,8 @@ const exerciseSet = z.object({
   actualWeight: weight,
   plannedSeconds: seconds,
   actualSeconds: seconds,
+  kind,
+  rir: z.number().int().min(0).max(10).nullable().default(null),
   done: z.boolean(),
   note: text(500).default(''),
 });
@@ -152,7 +165,7 @@ export const workoutSchema: Schema<Workout> = z.object({
   elapsedMs: z.number().int().nonnegative().default(0),
   runningSince: z.number().int().nonnegative().nullable().default(null),
   exercises: z
-    .array(z.object({ id, name: text(120), notes: text(2_000), sets: z.array(exerciseSet).max(100), catalogId: text(120).nullable(), restSeconds: rest, restAfterSeconds: rest }))
+    .array(z.object({ id, name: text(120), notes: text(2_000), sets: z.array(exerciseSet).max(100), catalogId: text(120).nullable(), restSeconds: rest, restAfterSeconds: rest, supersetWithNext: superset }))
     .max(100),
 });
 

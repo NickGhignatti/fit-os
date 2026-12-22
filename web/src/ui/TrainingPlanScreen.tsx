@@ -5,10 +5,11 @@ import { deletePlannedExercise, deletePlannedSet, updatePlannedExercise, updateP
 import { daysOf } from '../domain/plan';
 import { sessionOnDay, type PlannedExercise, type PlannedSet, type TrainingPlan } from '../domain/trainingPlan';
 import { addPlannedSetLikeLast } from '../domain/useCases';
-import { secondsOf, type SetPlan } from '../domain/workout';
-import { dayName, formatKg, parseNumber, shortDayName, setSummary, setWork } from './format';
+import { kindOf, secondsOf, type SetPlan } from '../domain/workout';
+import { KIND_LABEL, dayName, describeProgression, formatKg, parseNumber, shortDayName, setSummary, setWork } from './format';
 import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader } from './kit';
 import { PlanMenu, TRAINING_TEXTS, usePlanDay } from './Plans';
+import { SetKindPicker } from './SetFields';
 import { ShareButton } from './Transfer';
 import { ExerciseDialog, restLine } from './WorkoutCard';
 
@@ -18,6 +19,7 @@ const PlannedSetDialog = ({ number, set, onSave, onDelete, onClose }: {
   const [reps, setReps] = useState(String(set.reps));
   const [seconds, setSeconds] = useState(secondsOf(set) === null ? '' : String(secondsOf(set)));
   const [weight, setWeight] = useState(set.weight === null ? '' : String(set.weight));
+  const [kind, setKind] = useState(kindOf(set));
   const r = parseNumber(reps);
   const sec = parseNumber(seconds);
   const w = parseNumber(weight);
@@ -27,12 +29,13 @@ const PlannedSetDialog = ({ number, set, onSave, onDelete, onClose }: {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    onSave({ reps: r, weight: w, seconds: sec });
+    onSave({ reps: r, weight: w, seconds: sec, kind });
     onClose();
   };
   return (
     <Modal title={`Set ${number}`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
+        <SetKindPicker value={kind} onChange={setKind} />
         <div className="row">
           <label className="stack grow"><span className="small muted">Reps</span>
             <input className="field" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} /></label>
@@ -84,7 +87,7 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
         </Empty>
       )}
 
-      {session.map((exercise) => (
+      {session.map((exercise, index) => (
         <section key={exercise.id} className="card" aria-label={exercise.name}>
           <div className="row between">
             <div className="grow">
@@ -95,6 +98,12 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
                 {exercise.notes ? `${exercise.notes} · ` : ''}{setSummary(exercise.sets)}
                 {restLine(exercise) ? ` · Rest ${restLine(exercise)}` : ''}
               </div>
+              {(exercise.progression || (exercise.supersetWithNext && index < session.length - 1)) && (
+                <div className="chips" style={{ marginTop: 6 }}>
+                  {exercise.progression && <span className="chip done">{describeProgression(exercise.progression)}</span>}
+                  {exercise.supersetWithNext && index < session.length - 1 && <span className="chip">Superset with {session[index + 1]!.name}</span>}
+                </div>
+              )}
             </div>
             <ActionMenu label={`${exercise.name} options`} actions={[
               { label: 'Add set', onSelect: () => void addPlannedSetLikeLast(repos, plan.id, exercise.id) },
@@ -102,10 +111,10 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
               { label: 'Delete', danger: true, onSelect: () => setDialog({ kind: 'delete', exercise }) },
             ]} />
           </div>
-          {exercise.sets.map((set, index) => (
-            <button key={set.id} className="list-item" onClick={() => setDialog({ kind: 'set', set, number: index + 1 })}>
-              <span className="grow"><span className="title">Set {index + 1}</span>{' '}
-                <span className="muted">{setWork(set)}{set.weight !== null ? ` × ${formatKg(set.weight)}` : ''}</span></span>
+          {exercise.sets.map((set, setIndex) => (
+            <button key={set.id} className="list-item" onClick={() => setDialog({ kind: 'set', set, number: setIndex + 1 })}>
+              <span className="grow"><span className="title">Set {setIndex + 1}</span>{' '}
+                <span className="muted">{setWork(set)}{set.weight !== null ? ` × ${formatKg(set.weight)}` : ''}</span>{kindOf(set) && <> <span className="chip">{KIND_LABEL[kindOf(set)!]}</span></>}</span>
               <span className="muted">›</span>
             </button>
           ))}
@@ -115,7 +124,7 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
       <Fab label="Add to this workout" actions={[{ label: 'Add exercise', icon: Icons.workout, onSelect: () => navigate(`/exercises/pick?plan=${plan.id}&day=${day}`) }]} />
 
       {dialog?.kind === 'edit' && (
-        <ExerciseDialog exercise={dialog.exercise} onClose={() => setDialog(null)}
+        <ExerciseDialog planned exercise={dialog.exercise} onClose={() => setDialog(null)}
           onSave={(details) => save(updatePlannedExercise(plan, dialog.exercise.id, details))} />
       )}
       {dialog?.kind === 'delete' && (

@@ -108,7 +108,7 @@ describe('timed sets', () => {
 
   it('carry their seconds into a plan made from the workout', () => {
     const exercise = { id: 'e', name: 'Plank', notes: '', catalogId: null, restSeconds: null, restAfterSeconds: null, sets: [hold()] };
-    expect(exerciseToPlan(exercise).sets).toEqual([{ reps: 1, weight: null, seconds: 45 }]);
+    expect(exerciseToPlan(exercise).sets).toEqual([{ reps: 1, weight: null, seconds: 45, kind: null }]);
   });
 });
 

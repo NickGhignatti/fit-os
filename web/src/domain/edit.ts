@@ -3,7 +3,7 @@ import { newId } from './id';
 import type { Portion } from './nutrition';
 import type { LocalDate, PlanDay, Recurrence } from './plan';
 import type { PlannedExercise, PlannedSet, TrainingPlan } from './trainingPlan';
-import { secondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type SetPlan, type Workout } from './workout';
+import { isWorkingSet, kindOf, secondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type Progression, type SetPlan, type Workout } from './workout';
 
 /**
  * Edits are pure functions: they take an aggregate and return the changed one, never mutating.
@@ -20,6 +20,8 @@ const setFromPlan = (s: SetPlan): ExerciseSet => ({
   actualWeight: null,
   plannedSeconds: secondsOf(s),
   actualSeconds: null,
+  kind: kindOf(s),
+  rir: null,
   done: false,
   note: '',
 });
@@ -31,6 +33,7 @@ const exerciseFromPlan = (p: ExercisePlan): Exercise => ({
   catalogId: p.catalogId,
   restSeconds: p.restSeconds ?? null,
   restAfterSeconds: p.restAfterSeconds ?? null,
+  supersetWithNext: p.supersetWithNext ?? false,
   sets: p.sets.map(setFromPlan),
 });
 
@@ -61,6 +64,7 @@ export interface ExerciseDetails {
   readonly notes: string;
   readonly restSeconds: number | null;
   readonly restAfterSeconds: number | null;
+  readonly supersetWithNext: boolean;
 }
 
 export const updateExercise = (w: Workout, id: string, details: ExerciseDetails): Workout =>
@@ -88,7 +92,7 @@ export const deleteSet = (w: Workout, setId: string): Workout => ({
 
 // ---- Training plans ---------------------------------------------------------
 
-const plannedSetFrom = (s: SetPlan): PlannedSet => ({ id: newId(), reps: s.reps, weight: s.weight, seconds: secondsOf(s) });
+const plannedSetFrom = (s: SetPlan): PlannedSet => ({ id: newId(), reps: s.reps, weight: s.weight, seconds: secondsOf(s), kind: kindOf(s) });
 
 const plannedExerciseFrom = (p: ExercisePlan): PlannedExercise => ({
   id: newId(),
@@ -97,6 +101,8 @@ const plannedExerciseFrom = (p: ExercisePlan): PlannedExercise => ({
   catalogId: p.catalogId,
   restSeconds: p.restSeconds ?? null,
   restAfterSeconds: p.restAfterSeconds ?? null,
+  supersetWithNext: p.supersetWithNext ?? false,
+  progression: p.progression ?? null,
   sets: p.sets.map(plannedSetFrom),
 });
 
@@ -126,7 +132,11 @@ export const addPlannedExercise = (plan: TrainingPlan, day: PlanDay, exercise: E
   sessions: { ...plan.sessions, [day]: [...(plan.sessions[day] ?? []), plannedExerciseFrom(exercise)] },
 });
 
-export const updatePlannedExercise = (plan: TrainingPlan, id: string, details: ExerciseDetails): TrainingPlan =>
+/** What a plan's exercise can change; a progression belongs to plans only. */
+export type PlannedDetails = ExerciseDetails & { readonly progression: Progression | null };
+
+/** Changes the given details; what is left out stays as it is. */
+export const updatePlannedExercise = (plan: TrainingPlan, id: string, details: Partial<PlannedDetails>): TrainingPlan =>
   mapSessions(plan, (list) => list.map((e) => (e.id === id ? { ...e, ...details } : e)));
 
 export const deletePlannedExercise = (plan: TrainingPlan, id: string): TrainingPlan =>
@@ -139,13 +149,13 @@ export const addPlannedSet = (plan: TrainingPlan, exerciseId: string, set: SetPl
 
 export const updatePlannedSet = (plan: TrainingPlan, setId: string, set: SetPlan): TrainingPlan =>
   mapSessions(plan, (list) =>
-    list.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, reps: set.reps, weight: set.weight, seconds: secondsOf(set) } : s)) })),
+    list.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, reps: set.reps, weight: set.weight, seconds: secondsOf(set), kind: kindOf(set) } : s)) })),
   );
 
-/** Gives every set of the exercise the same load; null for bodyweight. */
+/** Gives every working set of the exercise the same load; null for bodyweight. Warm-ups and drops keep theirs. */
 export const setPlannedLoad = (plan: TrainingPlan, exerciseId: string, weight: number | null): TrainingPlan =>
   mapSessions(plan, (list) =>
-    list.map((e) => (e.id === exerciseId ? { ...e, sets: e.sets.map((s) => ({ ...s, weight })) } : e)),
+    list.map((e) => (e.id === exerciseId ? { ...e, sets: e.sets.map((s) => (isWorkingSet(s) ? { ...s, weight } : s)) } : e)),
   );
 
 /** The rests to give every exercise of the plan; what is left out stays as it is. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgressEntry } from './progress';
-import { isNewBest, lastTimeOf, resultsOf, setsPerMuscle, trainingStats, volumeOf, weekStreak, withLastWeights, withResults } from './trainingHistory';
-import type { Exercise, ExerciseSet, Workout } from './workout';
+import { isNewBest, lastTimeOf, nextSession, resultsOf, setsPerMuscle, trainingStats, volumeOf, weekStreak, withResults } from './trainingHistory';
+import type { Exercise, ExercisePlan, ExerciseSet, Progression, Workout } from './workout';
 
 let ids = 0;
 const set = (reps: number, weight: number | null, over: Partial<ExerciseSet> = {}): ExerciseSet => ({
@@ -70,8 +70,45 @@ describe('last time', () => {
   });
   it('fills in weights the plan leaves open, and only those', () => {
     const plan = { name: 'Squat', notes: '', catalogId: 'squat', restSeconds: null, restAfterSeconds: null };
-    const [filled] = withLastWeights([{ ...plan, sets: [{ reps: 5, weight: null }, { reps: 5, weight: 60 }, { reps: 5, weight: null }] }], history, '2026-10-15');
+    const [filled] = nextSession([{ ...plan, sets: [{ reps: 5, weight: null }, { reps: 5, weight: 60 }, { reps: 5, weight: null }] }], history, '2026-10-15');
     expect(filled!.sets.map((s) => s.weight)).toEqual([105, 60, 105]);
+  });
+});
+
+describe('warm-ups and drops', () => {
+  const session = workout('2026-10-01', exercise('Squat', [
+    set(5, 200, { kind: 'warmup' }), set(5, 100), set(8, 60, { kind: 'drop' }),
+  ], 'squat'));
+  it('leaves warm-ups out of records, volume and sets, and counts a drop as part of its set', () => {
+    expect(resultsOf([session]).map((r) => r.value)).toEqual([100]);
+    expect(volumeOf(session)).toBe(980);
+    expect([...setsPerMuscle([session], new Map([['squat', { primaryMuscles: ['quadriceps'], secondaryMuscles: [] }]] as const))]).toEqual([['quadriceps', 1]]);
+    expect(lastTimeOf([session], { name: 'Squat', catalogId: 'squat' }, '2026-10-02')?.sets).toEqual([{ reps: 5, weight: 100, seconds: null }]);
+  });
+});
+
+describe('progression', () => {
+  /** The working sets of the next session, after one where [done] was lifted. */
+  const next = (progression: Progression, done: [reps: number, weight: number | null][], reps = 5) => {
+    const plan: ExercisePlan = { name: 'Squat', notes: '', catalogId: null, progression, sets: [{ reps: 3, weight: 40, kind: 'warmup' }, { reps, weight: 100 }, { reps, weight: 100 }] };
+    const past = workout('2026-10-01', exercise('Squat', done.map(([r, w]) => set(r, w))));
+    const [result] = nextSession([plan], [past], '2026-10-08');
+    expect(result!.sets[0]).toEqual({ reps: 3, weight: 40, kind: 'warmup' });
+    return result!.sets.slice(1).map((s) => [s.reps, s.weight]);
+  };
+  it('adds the step once every set reached its reps', () => {
+    expect(next({ stepKg: 2.5, topReps: null }, [[5, 110], [6, 110]])).toEqual([[5, 112.5], [5, 112.5]]);
+  });
+  it('repeats the load after a missed rep or a missing set', () => {
+    expect(next({ stepKg: 2.5, topReps: null }, [[5, 110], [4, 110]])).toEqual([[5, 110], [5, 110]]);
+    expect(next({ stepKg: 2.5, topReps: null }, [[5, 110]])).toEqual([[5, 110], [5, 110]]);
+  });
+  it('climbs a rep range before the load, then starts the range over', () => {
+    expect(next({ stepKg: 5, topReps: 12 }, [[10, 60], [8, 60]], 8)).toEqual([[11, 60], [9, 60]]);
+    expect(next({ stepKg: 5, topReps: 12 }, [[12, 60], [12, 60]], 8)).toEqual([[8, 65], [8, 65]]);
+  });
+  it('starts loading a bodyweight exercise', () => {
+    expect(next({ stepKg: 2.5, topReps: null }, [[5, null], [5, null]])).toEqual([[5, 2.5], [5, 2.5]]);
   });
 });
 

@@ -3,6 +3,7 @@ import type { Nutrients } from '../domain/nutrition';
 import { WEEKDAYS, addDays, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
 import type { ActivityLevel, GoalPace, Sex } from '../domain/profile';
 import { oneRepMax, type ProgressEntry, type Metric } from '../domain/progress';
+import { SET_KINDS, isWorkingSet, kindOf, type Progression, type SetKind } from '../domain/workout';
 
 /** Today in the device's timezone, "2026-10-17". */
 export const today = (now: Date = new Date()): LocalDate => {
@@ -35,8 +36,19 @@ export const setWork = (s: { readonly reps: number; readonly seconds?: number | 
   return s.reps === 1 ? formatSeconds(seconds) : `${s.reps} × ${formatSeconds(seconds)}`;
 };
 
-/** "3 × 10", "3 × 10 × 60 kg", "3 × 45 s", "4 × (5 × 5 s)", or a list when the sets differ. */
-export const setSummary = (sets: readonly { reps: number; weight: number | null; seconds?: number | null }[]): string => {
+export const KIND_LABEL: Record<SetKind, string> = { warmup: 'Warm-up', drop: 'Drop set' };
+
+/**
+ * "3 × 10", "3 × 10 × 60 kg", "3 × 45 s", "4 × (5 × 5 s)", or a list when the sets differ. Warm-ups
+ * and drops are only counted: "3 × 10 × 60 kg + 2 warm-up".
+ */
+export const setSummary = (all: readonly { reps: number; weight: number | null; seconds?: number | null; kind?: SetKind | null }[]): string => {
+  const extras = SET_KINDS.map((kind) => ({ kind, n: all.filter((s) => kindOf(s) === kind).length })).filter((e) => e.n > 0)
+    .map((e) => ` + ${e.n} ${e.kind === 'warmup' ? 'warm-up' : 'drop'}`).join('');
+  return workSummary(all.filter(isWorkingSet)) + extras;
+};
+
+const workSummary = (sets: readonly { reps: number; weight: number | null; seconds?: number | null }[]): string => {
   const [first] = sets;
   if (!first) return 'no sets';
   const same = sets.every((s) => s.reps === first.reps && s.weight === first.weight && (s.seconds ?? null) === (first.seconds ?? null));
@@ -54,6 +66,10 @@ export const formatRest = (seconds: number): string => {
   const m = Math.floor(seconds / 60), s = seconds % 60;
   return m === 0 ? `${s}s` : s === 0 ? `${m}m` : `${m}m ${s}s`;
 };
+
+/** "+2.5 kg when every set is done", "up to 12 reps, then +2.5 kg". */
+export const describeProgression = (p: Progression): string =>
+  p.topReps === null ? `+${formatKg(p.stepKg)} when every set is done` : `up to ${p.topReps} reps, then +${formatKg(p.stepKg)}`;
 
 /** A countdown on a clock face: "1:05". */
 export const clockTime = (ms: number): string => {

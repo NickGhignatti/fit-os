@@ -325,6 +325,11 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 /* An exercise still to do in a session; it is swiped away, either way, once done. */
 .exercise-block { padding-top: 14px; }
 .exercise-rest { font-size: 12px; color: var(--ink-tertiary); }
+.exercise-block.superset { margin-left: -10px; padding-left: 10px; border-left: 3px solid var(--accent); }
+.rir { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.rir > .small { flex: 1; }
+.rir-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-muted); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.rir-btn.on { background: var(--accent); color: var(--on-accent); }
 .last-time { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--on-accent-container); }
 .last-time svg { flex: none; width: 14px; height: 14px; }
 .new-best { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; background: var(--accent-container); color: var(--on-accent-container); }

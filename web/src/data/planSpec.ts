@@ -35,7 +35,7 @@ export const trainingPlanJsonSchema = (): Record<string, unknown> => ({
   description: 'A training plan to import into the fit-os app. Days are keys of data.sessions; each exercise lists its sets one by one.',
 });
 
-/** A complete plan that uses every feature once: catalogue names, a load, timed holds, per-side reps, rests. */
+/** A complete plan that uses every feature once: catalogue names, a load, timed holds, per-side reps, rests, a superset, a warm-up, a drop set, a progression. */
 export const EXAMPLE = {
   kind: 'training_plan',
   data: {
@@ -47,6 +47,7 @@ export const EXAMPLE = {
           notes: 'Full range. Add load when all sets reach 8 reps.',
           restSeconds: 150,
           sets: [{ reps: 6 }, { reps: 6 }, { reps: 6, weight: 5 }],
+          supersetWithNext: true,
         },
         { name: 'Plank', notes: 'Ribs down, glutes tight.', sets: [{ reps: 1, seconds: 45 }, { reps: 1, seconds: 45 }] },
       ],
@@ -55,7 +56,8 @@ export const EXAMPLE = {
           name: 'Bulgarian split squat',
           notes: 'Reps are per leg. 3 s down, up fast.',
           restSeconds: 120,
-          sets: [{ reps: 8, weight: 10 }, { reps: 8, weight: 10 }, { reps: 8, weight: 10 }],
+          sets: [{ reps: 8, weight: 5, kind: 'warmup' }, { reps: 8, weight: 10 }, { reps: 8, weight: 10 }, { reps: 10, weight: 5, kind: 'drop' }],
+          progression: { stepKg: 2.5, topReps: 12 },
         },
         {
           name: 'Overcoming isometric squat',
@@ -77,7 +79,10 @@ const RULES = [
   'Timed sets use seconds, the duration of each rep: a 45 s plank is {"reps": 1, "seconds": 45}; five 5 s isometric pushes are {"reps": 5, "seconds": 5}. Never put seconds in reps.',
   'For exercises done per leg or per arm, give the reps for one side and say "per leg" in notes.',
   'restSeconds is the rest after each set, restAfterSeconds the rest before the next exercise, both in seconds. Leave them out for the defaults (90 s and 120 s).',
-  'Put coaching cues, tempo and how to progress in notes: the athlete reads them while training.',
+  'kind marks sets that are not working sets: "warmup", or "drop" for a drop set done right after the set before. Leave it out for working sets.',
+  'supersetWithNext: true alternates an exercise with the next one in the list. Leave it out otherwise.',
+  'progression lets the app raise the load by itself: {"stepKg": 2.5} adds 2.5 kg once every working set is done; {"stepKg": 2.5, "topReps": 12} first climbs from the planned reps to 12. Use it only when the athlete wants the load to grow.',
+  'Put coaching cues and tempo in notes: the athlete reads them while training.',
   'Exercise names that match the app catalogue exactly (for example "Pullups", "Plank", "Plyo Push-up", "Hurdle Hops") are linked to photos and instructions. Any other name is fine too.',
   'Use only the fields in the schema. Ids are not needed: the app creates them.',
   'Limits: plan name up to 80 characters, exercise name up to 120, notes up to 2000; up to 100 exercises per day and 100 sets per exercise.',

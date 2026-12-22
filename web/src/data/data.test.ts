@@ -345,8 +345,8 @@ describe('backup', () => {
     if (!parsed.ok) throw new Error(parsed.error);
 
     await restoreBackup(db, parsed.backup);
-    expect(await db.direct.list(Tables.trainingPlans)).toEqual(await source.direct.list(Tables.trainingPlans));
-    expect(await db.direct.list(Tables.workouts)).toEqual(await source.direct.list(Tables.workouts));
+    expect(await db.direct.list(Tables.trainingPlans)).toMatchObject(await source.direct.list(Tables.trainingPlans));
+    expect(await db.direct.list(Tables.workouts)).toMatchObject(await source.direct.list(Tables.workouts));
     expect(await db.direct.count('custom_foods')).toBe(1);
     expect(await db.direct.count('favorite_foods')).toBe(1);
     expect(await db.direct.list(Tables.weightEntries)).toEqual(await source.direct.list(Tables.weightEntries));

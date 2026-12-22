@@ -1,23 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
-import { deleteExercise, deleteSet, renameWorkout, updateExercise, type ExerciseDetails } from '../domain/edit';
+import { deleteExercise, deleteSet, renameWorkout, updateExercise, updateSet, type ExerciseDetails, type PlannedDetails } from '../domain/edit';
 import { addDays, type LocalDate } from '../domain/plan';
 import type { ProgressEntry } from '../domain/progress';
-import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf } from '../domain/trainingHistory';
+import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf, type LastTime } from '../domain/trainingHistory';
+import { afterSet, supersetOf } from '../domain/sessionFlow';
 import type { PendingSession } from '../domain/trainingPlan';
 import {
   LAST_TIME_DAYS, addSetLikeLast, copyWorkoutTo, logSet, saveWorkoutAsPlan, startPlannedSession, toggleSetDone,
 } from '../domain/useCases';
 import {
-  actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, isExerciseDone, markedDone, plannedSecondsOf, restAfterOf, restOf,
-  totalSetsOf, type Exercise, type ExerciseSet, type Workout,
+  actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, exerciseToPlan, isExerciseDone, isWorkingSet, kindOf, markedDone, plannedSecondsOf,
+  restAfterOf, restOf, totalSetsOf, type Exercise, type ExerciseSet, type Progression, type Workout,
 } from '../domain/workout';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Icons, Modal, PlayIcon, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NewBestPrompt } from './Progress';
+import { ProgressionFields, RirPicker, SetKindPicker, parseProgression, progressionText } from './SetFields';
 import { BETWEEN_EXERCISES, RestTimer, SessionClock, restFor, useRest } from './Timers';
 import { ShareButton } from './Transfer';
 
@@ -49,6 +51,8 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
   const [actualSeconds, setActualSeconds] = useState(numberText(actualSecondsOf(set)));
   const [note, setNote] = useState(set.note ?? '');
   const [done, setDone] = useState(set.done);
+  const [kind, setKind] = useState(kindOf(set));
+  const [rir, setRir] = useState(set.rir ?? null);
 
   const reps = parseNumber(plannedReps);
   const optionalInt = (text: string) => { const n = parseNumber(text); return n === null ? null : Math.round(n); };
@@ -59,7 +63,7 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
     e.preventDefault();
     if (!valid) return;
     onSave({
-      ...set, done, note: note.trim(),
+      ...set, done, kind, rir, note: note.trim(),
       plannedReps: reps, plannedWeight: parseNumber(plannedWeight), plannedSeconds: optionalInt(plannedSeconds),
       actualReps: optionalInt(actualReps), actualWeight: parseNumber(actualWeight), actualSeconds: optionalInt(actualSeconds),
     });
@@ -72,10 +76,12 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
   return (
     <Modal title={`Set ${number}`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
+        <SetKindPicker value={kind} onChange={setKind} />
         <p className="small muted">Planned</p>
         <div className="row">{field('Reps', plannedReps, setPlannedReps)}{field('Seconds', plannedSeconds, setPlannedSeconds)}{field('kg', plannedWeight, setPlannedWeight)}</div>
         <p className="small muted">Actually done</p>
         <div className="row">{field('Reps', actualReps, setActualReps)}{field('Seconds', actualSeconds, setActualSeconds)}{field('kg', actualWeight, setActualWeight)}</div>
+        <RirPicker value={rir} onChange={setRir} />
         <p className="small muted">Seconds are for timed sets: a 45 s hold is 1 rep of 45 seconds. Leave them empty otherwise.</p>
         <label className="stack"><span className="small muted">Note</span>
           <textarea className="field" rows={2} maxLength={500} value={note} placeholder="How did it go? Grip, tempo, a niggle…"
@@ -90,10 +96,16 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
   );
 };
 
-export const ExerciseDialog = ({ exercise, onSave, onClose }: {
-  exercise: { name: string; notes: string; restSeconds?: number | null; restAfterSeconds?: number | null };
-  onSave: (details: ExerciseDetails) => void; onClose: () => void;
+/** Edits an exercise of a workout or, with [planned], of a plan, which can also have a progression. */
+export const ExerciseDialog = ({ exercise, planned = false, onSave, onClose }: {
+  exercise: {
+    name: string; notes: string; restSeconds?: number | null; restAfterSeconds?: number | null; supersetWithNext?: boolean; progression?: Progression | null;
+  };
+  planned?: boolean; onSave: (details: PlannedDetails) => void; onClose: () => void;
 }) => {
+  const [superset, setSuperset] = useState(exercise.supersetWithNext ?? false);
+  const [progression, setProgression] = useState(progressionText(exercise.progression));
+  const parsedProgression = parseProgression(progression);
   const [name, setName] = useState(exercise.name);
   const [notes, setNotes] = useState(exercise.notes);
   const [rest, setRest] = useState(restOf(exercise));
@@ -102,7 +114,9 @@ export const ExerciseDialog = ({ exercise, onSave, onClose }: {
     <Modal title="Edit exercise" onClose={onClose}>
       <form className="stack" onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) { onSave({ name: name.trim(), notes: notes.trim(), restSeconds: rest, restAfterSeconds: restAfter }); onClose(); }
+        if (!name.trim() || parsedProgression === undefined) return;
+        onSave({ name: name.trim(), notes: notes.trim(), restSeconds: rest, restAfterSeconds: restAfter, supersetWithNext: superset, progression: parsedProgression });
+        onClose();
       }}>
         <label className="stack"><span className="small muted">Exercise</span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -110,9 +124,11 @@ export const ExerciseDialog = ({ exercise, onSave, onClose }: {
           <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
         <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
+        <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> Superset with the next exercise</label>
+        {planned && <ProgressionFields value={progression} onChange={setProgression} />}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim()}>Save</button>
+          <button type="submit" className="btn" disabled={!name.trim() || parsedProgression === undefined}>Save</button>
         </div>
       </form>
     </Modal>
@@ -132,7 +148,7 @@ export const restLine = (e: { readonly restSeconds?: number | null; readonly res
 const SetRow = ({ set, number, onToggle, onEdit }: { set: ExerciseSet; number: number; onToggle: () => void; onEdit: () => void }) => (
   <div className={`set-row ${set.done ? 'done' : ''}`}>
     <button className="set-main" onClick={onEdit}>
-      <span className="set-label">Set {number}</span>{' '}
+      <span className="set-label">{kindOf(set) === 'warmup' ? 'Warm up' : kindOf(set) === 'drop' ? 'Drop' : `Set ${number}`}</span>{' '}
       <span className="set-vals">
         <span className="set-val">
           {plannedSecondsOf(set) === null ? <><b>{set.plannedReps}</b> reps</> : <b>{setWork({ reps: set.plannedReps, seconds: plannedSecondsOf(set) })}</b>}
@@ -144,6 +160,7 @@ const SetRow = ({ set, number, onToggle, onEdit }: { set: ExerciseSet; number: n
             {set.actualWeight !== null ? ` × ${formatKg(set.actualWeight)}` : ''}
           </span>
         )}
+        {set.done && set.rir != null && <span className="chip">{set.rir} left</span>}
       </span>{' '}
       <span className={`set-note ${set.note ? '' : 'blank'}`}>{set.note || 'Add a note'}</span>
     </button>
@@ -151,7 +168,16 @@ const SetRow = ({ set, number, onToggle, onEdit }: { set: ExerciseSet; number: n
   </div>
 );
 
-/** The exercise just finished, offering the rest before the next one. */
+/** How the first working set goes beyond last time: "+2.5 kg", "+1 rep"; empty when it does not. */
+const stepUp = (exercise: Exercise, last: LastTime): string => {
+  const [now, before] = [exercise.sets.find(isWorkingSet), last.sets[0]];
+  if (!now || !before || plannedSecondsOf(now) !== before.seconds) return '';
+  const kg = (now.plannedWeight ?? 0) - (before.weight ?? 0);
+  const reps = now.plannedReps - before.reps;
+  return kg > 0 ? `+${formatKg(kg)}` : kg === 0 && reps > 0 ? `+${reps} ${reps === 1 ? 'rep' : 'reps'}` : '';
+};
+
+/** What to do next: the exercise after the one just finished, with its rest, or with 0 seconds the other half of a superset. */
 interface Offer {
   readonly done: string;
   readonly next: string;
@@ -201,14 +227,6 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
     if (isNewBest(candidate, [...logged, ...earlier], others.filter(sameExercise))) setNewBest(candidate);
   };
 
-  /** An exercise just got its last set: offer the rest before the next one, if any is left. */
-  const finished = (exercise: Exercise) => {
-    const next = left.find((e) => e.id !== exercise.id);
-    const seconds = restAfterOf(exercise);
-    if (rest && rest.at !== BETWEEN_EXERCISES) setRest(null);
-    setOffer(next && seconds > 0 ? { done: exercise.name, next: next.name, seconds } : null);
-  };
-
   const toggle = async (exercise: Exercise, set: ExerciseSet) => {
     await toggleSetDone(repos, workout.id, set);
     if (set.done) {
@@ -216,11 +234,18 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
       return;
     }
     void checkForBest(exercise, markedDone(set));
-    if (exercise.sets.every((s) => s.done || s.id === set.id)) {
-      finished(exercise);
-    } else if (restOf(exercise) > 0) {
+    const ticked = updateSet(workout, markedDone(set));
+    const then = afterSet(ticked, set.id);
+    if (then?.kind === 'rest') {
       setOffer(null);
-      setRest(restFor(set.id, restOf(exercise)));
+      // A finished exercise leaves the list, so its rest shows on top.
+      const at = exercise.sets.every((s) => s.done || s.id === set.id) ? BETWEEN_EXERCISES : set.id;
+      if (then.seconds > 0) setRest(restFor(at, then.seconds));
+    } else if (then) {
+      if (rest && (then.kind === 'go_on' || rest.at !== BETWEEN_EXERCISES)) setRest(null);
+      const next = then.next?.id === exercise.id ? null : then.next;
+      const seconds = then.kind === 'finished' ? then.seconds : 0;
+      setOffer(next && (then.kind === 'go_on' || seconds > 0) ? { done: exercise.name, next: next.name, seconds } : null);
     }
   };
 
@@ -242,7 +267,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
    * again on request. The rest after a set sits where that set was, above the next one.
    */
   const openSets = (exercise: Exercise) => {
-    const resting = rest !== null && exercise.sets.some((s) => s.id === rest.at);
+    const rested = rest === null ? undefined : exercise.sets.find((s) => s.id === rest.at);
     const done = exercise.sets.filter((s) => s.done).length;
     const showing = shownDone.has(exercise.id);
     return (
@@ -252,7 +277,8 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
             {Icons.check}{done} {done === 1 ? 'set' : 'sets'} done · {showing ? 'hide' : 'show'}
           </button>
         )}
-        {resting && <RestTimer key={rest.at} rest={rest} label="Rest" onChange={setRest} />}
+        {rest && rested && <RestTimer key={rest.at} rest={rest} label="Rest" onChange={setRest} />}
+        {rested && isWorkingSet(rested) && <RirPicker value={rested.rir ?? null} onChange={(rir) => void logSet(repos, workout.id, { ...rested, rir })} />}
         {exercise.sets.map((set, index) => (set.done && !showing ? null : swipeable(exercise, set, index)))}
       </>
     );
@@ -281,13 +307,13 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
         ) : offer && (
           <div className="rest-offer" role="status">
             <div className="grow">
-              <div className="rest-label">{offer.done} done</div>
+              <div className="rest-label">{offer.seconds > 0 ? `${offer.done} done` : 'Superset, no rest'}</div>
               <div className="rest-next">Next: {offer.next}</div>
             </div>
-            <button className="btn small" onClick={() => { setRest(restFor(BETWEEN_EXERCISES, offer.seconds)); setOffer(null); }}>
+            {offer.seconds > 0 && <button className="btn small" onClick={() => { setRest(restFor(BETWEEN_EXERCISES, offer.seconds)); setOffer(null); }}>
               Rest {formatRest(offer.seconds)}
-            </button>
-            <button className="icon-btn small-icon" aria-label="No rest" onClick={() => setOffer(null)}>×</button>
+            </button>}
+            <button className="icon-btn small-icon" aria-label={offer.seconds > 0 ? 'No rest' : 'Close'} onClick={() => setOffer(null)}>×</button>
           </div>
         )}
       </div>
@@ -307,18 +333,20 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
       {left.length === 0 && workout.exercises.length > 0 && <p className="all-done">Every exercise is done. Well trained.</p>}
       {left.map((exercise) => {
         const lastTime = lastTimeOf(past, exercise, workout.date);
+        const superset = supersetOf(workout.exercises, workout.exercises.indexOf(exercise));
         return (
-        <div key={exercise.id} className="exercise-block" role="group" aria-label={exercise.name}>
+        <div key={exercise.id} className={`exercise-block ${superset.length > 1 ? 'superset' : ''}`} role="group" aria-label={exercise.name}>
           <div className="row between">
             <div className="grow">
+              {superset.length > 1 && <div className="eyebrow">Superset with {superset.filter((e) => e.id !== exercise.id).map((e) => e.name).join(', ')}</div>}
               {exercise.catalogId
                 ? <Link className="title" to={`/exercises/${encodeURIComponent(exercise.catalogId)}`}>{exercise.name}</Link>
                 : <span className="title">{exercise.name}</span>}
               <div className="small muted">
-                {doneSets(exercise)}/{exercise.sets.length} sets · {setSummary(exercise.sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s) })))}
+                {doneSets(exercise)}/{exercise.sets.length} sets · {setSummary(exerciseToPlan(exercise).sets)}
               </div>
               {restLine(exercise) && <div className="exercise-rest">Rest {restLine(exercise)}</div>}
-              {lastTime && <div className="last-time">{Icons.record}<span>{relativeDay(lastTime.date)}: {setSummary(lastTime.sets)}</span></div>}
+              {lastTime && <div className="last-time">{Icons.record}<span>{relativeDay(lastTime.date)}: {setSummary(lastTime.sets)}</span>{stepUp(exercise, lastTime) && <span className="badge">{stepUp(exercise, lastTime)}</span>}</div>}
               {exercise.notes && <div className="exercise-notes">{exercise.notes}</div>}
             </div>
             <ActionMenu label={`${exercise.name} options`} actions={[
@@ -341,7 +369,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
           {done.length === 0 ? <p className="muted">None left here: they're all back in the list.</p> : done.map((exercise) => (
             <section key={exercise.id} className="completed-exercise" aria-label={exercise.name}>
               <div className="title">{exercise.name}</div>
-              <div className="small muted">{setSummary(exercise.sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s) })))}</div>
+              <div className="small muted">{setSummary(exerciseToPlan(exercise).sets)}</div>
               {setRows(exercise)}
             </section>
           ))}
@@ -364,7 +392,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
           onSubmit={(date) => void copyWorkoutTo(repos, workout.id, date).then(() => toast(`Copied to ${relativeDay(date)}`))} />
       )}
       {dialog?.kind === 'editExercise' && (
-        <ExerciseDialog exercise={dialog.exercise} onClose={close} onSave={(details) => save(updateExercise(workout, dialog.exercise.id, details))} />
+        <ExerciseDialog exercise={dialog.exercise} onClose={close} onSave={({ progression: _, ...details }) => save(updateExercise(workout, dialog.exercise.id, details satisfies ExerciseDetails))} />
       )}
       {dialog?.kind === 'deleteExercise' && (
         <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={close}

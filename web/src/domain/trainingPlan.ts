@@ -1,5 +1,5 @@
 import { addDays, daysOf, planDayOn, type LocalDate, type PlanDay, type Recurrence } from './plan';
-import { secondsOf, type ExercisePlan, type SetPlan, type Workout } from './workout';
+import { kindOf, secondsOf, type ExercisePlan, type Progression, type SetKind, type SetPlan, type Workout } from './workout';
 
 /** An exercise stored in a plan; unlike [ExercisePlan] it has ids, so it can be edited in place. */
 export interface PlannedSet {
@@ -9,6 +9,8 @@ export interface PlannedSet {
   readonly weight: number | null;
   /** Seconds each rep lasts for a timed set; see [SetPlan.seconds]. Read it through [secondsOf]. */
   readonly seconds?: number | null;
+  /** Read it through [kindOf]. */
+  readonly kind?: SetKind | null;
 }
 
 export interface PlannedExercise {
@@ -22,6 +24,9 @@ export interface PlannedExercise {
   readonly restSeconds: number | null;
   /** Seconds to rest after the exercise; see [Exercise.restAfterSeconds]. */
   readonly restAfterSeconds: number | null;
+  /** See [Exercise.supersetWithNext]. */
+  readonly supersetWithNext?: boolean;
+  readonly progression?: Progression | null;
 }
 
 /** A workout routine: one session repeated every day, or a session per weekday. */
@@ -55,7 +60,7 @@ export const nextSessionFrom = (plan: TrainingPlan, date: LocalDate): readonly P
 export const trainingDays = (plan: TrainingPlan): PlanDay[] =>
   daysOf(plan.recurrence).filter((d) => sessionOnDay(plan, d).length > 0);
 
-const setToPlan = (s: PlannedSet): SetPlan => ({ reps: s.reps, weight: s.weight, seconds: secondsOf(s) });
+const setToPlan = (s: PlannedSet): SetPlan => ({ reps: s.reps, weight: s.weight, seconds: secondsOf(s), kind: kindOf(s) });
 
 export const plannedToPlan = (e: PlannedExercise): ExercisePlan => ({
   name: e.name,
@@ -64,6 +69,8 @@ export const plannedToPlan = (e: PlannedExercise): ExercisePlan => ({
   catalogId: e.catalogId,
   restSeconds: e.restSeconds ?? null,
   restAfterSeconds: e.restAfterSeconds ?? null,
+  supersetWithNext: e.supersetWithNext ?? false,
+  progression: e.progression ?? null,
 });
 
 /** A session the active plan asks for, not yet turned into a workout that can be logged. */
