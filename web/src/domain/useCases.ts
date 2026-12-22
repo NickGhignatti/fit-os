@@ -10,12 +10,14 @@ import type {
   DietPlanRepository,
   FoodLogRepository,
   ProfileRepository,
+  ProgressRepository,
   Stream,
   TrainingPlanRepository,
   TransactionRunner,
   WorkoutRepository,
 } from './repositories';
 import { combine } from './stream';
+import { FIRST_DAY, resultsOf, withLastWeights, withResults, type TrackedEntry } from './trainingHistory';
 import { pendingSessionOn, sessionOn, type PendingSession, type TrainingPlan } from './trainingPlan';
 import { doneSetsOf, markedDone, plannedSecondsOf, secondsOf, setFollowing, toggledDone, totalSetsOf, started, stopped, stopwatchOf, withClock, workoutToPlan, ZERO, type ExerciseSet, type SetPlan, type Workout } from './workout';
 
@@ -236,9 +238,20 @@ export const addPlannedSetLikeLast = (
     return true;
   });
 
+/** How far back "last time" looks; an older session says little about today's weights. */
+export const LAST_TIME_DAYS = 365;
+
+/** Every measurement up to [today]: those logged by hand, and the best sets of each workout. */
+export const observeProgress = (
+  repos: { progress: ProgressRepository; workouts: WorkoutRepository }, today: LocalDate,
+): Stream<TrackedEntry[]> =>
+  combine([repos.progress.observeAll(), repos.workouts.observeWorkoutsBetween(FIRST_DAY, today)],
+    (logged, workouts) => withResults(logged, resultsOf(workouts)));
+
 /**
  * Returns the id of the day's workout from plan [planId], creating it if needed (so a double tap
  * never starts it twice), or null when the plan is gone or has nothing planned that day.
+ * Weights the plan leaves open start from the last time the exercise was done.
  */
 export const startPlannedSession = (
   deps: WorkoutDeps & { trainingPlans: TrainingPlanRepository },
@@ -254,7 +267,9 @@ export const startPlannedSession = (
     if (existing) return existing.id;
     const session = pendingSessionOn(plan, date, dayWorkouts);
     if (!session) return null;
-    const workout = { ...newWorkout(date, session.title, session.exercises, plan.id), runningSince: now };
+    const history = await deps.workouts.getWorkoutsBetween(addDays(date, -LAST_TIME_DAYS), addDays(date, -1));
+    const exercises = withLastWeights(session.exercises, history, date);
+    const workout = { ...newWorkout(date, session.title, exercises, plan.id), runningSince: now };
     await deps.workouts.save(workout);
     return workout.id;
   });

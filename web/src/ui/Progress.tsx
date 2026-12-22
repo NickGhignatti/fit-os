@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { progressCsv } from '../data/progressExport';
 import { newId } from '../domain/id';
+import type { TrackedEntry } from '../domain/trainingHistory';
+import { observeProgress } from '../domain/useCases';
 import {
   METRICS, bestOf, exerciseKey, groupByExercise, newestFirst, oldestFirst, oneRepMax,
   type ExerciseProgress, type Metric, type ProgressEntry,
@@ -12,6 +14,7 @@ import {
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, useDebounced, type FabAction } from './kit';
+import { TrainingOverview } from './TrainingOverview';
 import { CSV_FILE, useShareFile } from './Transfer';
 
 /**
@@ -197,7 +200,7 @@ const TrendChart = ({ entries, metric }: { entries: readonly ProgressEntry[]; me
   );
 };
 
-const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: ProgressEntry; isBest: boolean; onEdit: () => void; onDelete: () => void }) => (
+const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: TrackedEntry; isBest: boolean; onEdit: () => void; onDelete: () => void }) => (
   <div className="list-item" style={{ cursor: 'default' }}>
     <div className="grow">
       <div className="title">{describeEntry(entry)} {isBest && <span className="badge">Best</span>}</div>
@@ -205,22 +208,24 @@ const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: ProgressEntry; i
         {[entry.date, impliedOneRepMax(entry), entry.note].filter(Boolean).join(' · ')}
       </div>
     </div>
-    <ActionMenu label={`Options for ${describeEntry(entry)} on ${entry.date}`} actions={[
-      { label: 'Edit', onSelect: onEdit },
-      { label: 'Delete', danger: true, onSelect: onDelete },
-    ]} />
+    {entry.fromWorkout ? <Link className="small" to={`/day/${entry.date}`} aria-label={`Workout of ${entry.date}`}>Workout</Link> : (
+      <ActionMenu label={`Options for ${describeEntry(entry)} on ${entry.date}`} actions={[
+        { label: 'Edit', onSelect: onEdit },
+        { label: 'Delete', danger: true, onSelect: onDelete },
+      ]} />
+    )}
   </div>
 );
 
 /** All entries of one exercise, grouped by what was measured. */
-const MetricSections = ({ entries }: { entries: readonly ProgressEntry[] }) => {
+const MetricSections = ({ entries }: { entries: readonly TrackedEntry[] }) => {
   const { repos } = useContainer();
   const [editing, setEditing] = useState<ProgressEntry | null>(null);
   const [deleting, setDeleting] = useState<ProgressEntry | null>(null);
   return (
     <>
       {METRICS.filter((m) => entries.some((e) => e.metric === m)).map((metric) => {
-        const ofMetric = newestFirst(entries.filter((e) => e.metric === metric));
+        const ofMetric = [...entries.filter((e) => e.metric === metric)].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
         const best = bestOf(entries, metric)!;
         return (
           <section key={metric} className="card" aria-label={METRIC_LABEL[metric]}>
@@ -254,15 +259,17 @@ const useExportAction = (title: string, entries: readonly ProgressEntry[]): FabA
 
 /** The "Progress" tab of Workouts: every exercise with something logged, with its bests. */
 export const ProgressTab = () => {
-  const entries = useStream((c) => c.repos.progress.observeAll());
+  const entries = useStream((c) => observeProgress(c.repos, today()));
   const [adding, setAdding] = useState(false);
   const exportAll = useExportAction(`Progress ${today()}`, entries ?? []);
   if (!entries) return <Loading />;
   const groups = groupByExercise(entries);
   return (
     <>
+      <TrainingOverview />
+      {groups.length > 0 && <h2>Records</h2>}
       {groups.length === 0 ? (
-        <Empty>Nothing tracked yet.<br />Log lifts, jumps, holds and runs to see how you improve.</Empty>
+        <Empty>Nothing tracked yet.<br />Your workouts show up here by themselves. You can also log lifts, jumps, holds and runs.</Empty>
       ) : (
         <section className="card" aria-label="Progress">
           {groups.map((g: ExerciseProgress) => (
@@ -288,8 +295,9 @@ export const ProgressScreen = () => {
   const { key = '' } = useParams();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const entries = useStream((c) => c.repos.progress.observeFor(key), [key]);
-  const latest = entries?.[0];
+  const all = useStream((c) => observeProgress(c.repos, today()));
+  const entries = all?.filter((e) => e.exerciseKey === key);
+  const latest = entries && newestFirst(entries)[0];
   const exportThis = useExportAction(`${latest?.exerciseName ?? 'Exercise'} progress ${today()}`, entries ?? []);
   if (!entries) return <Loading />;
   if (!latest) {
@@ -308,7 +316,8 @@ export const ProgressScreen = () => {
 
 /** Shown on an exercise's page: its bests, and a way to log more. */
 export const ExerciseProgressSection = ({ name, catalogId }: { name: string; catalogId: string }) => {
-  const entries = useStream((c) => c.repos.progress.observeFor(catalogId), [catalogId]);
+  const all = useStream((c) => observeProgress(c.repos, today()));
+  const entries = all?.filter((e) => e.exerciseKey === catalogId);
   const [adding, setAdding] = useState(false);
   if (!entries) return null;
   const bests = METRICS.flatMap((m) => bestOf(entries, m) ?? []);
@@ -333,18 +342,14 @@ export const ExerciseProgressSection = ({ name, catalogId }: { name: string; cat
   );
 };
 
-/** "New best!" after completing a set that beats the best logged so far. */
-export const NewBestPrompt = ({ entry, onClose }: { entry: ProgressEntry; onClose: () => void }) => {
-  const { repos } = useContainer();
-  const toast = useToast();
-  return (
-    <div className="card" role="status" style={{ background: 'var(--accent-container)', borderColor: 'transparent' }}>
+/** "New best!" after a set that beats every one before. Nothing to save: Progress reads it from the workout. */
+export const NewBestPrompt = ({ entry, onClose }: { entry: ProgressEntry; onClose: () => void }) => (
+  <div className="card new-best" role="status">
+    <div className="grow">
       <div className="title">New best!</div>
       <div>{entry.exerciseName}: {describeEntry(entry)}{impliedOneRepMax(entry) ? ` (${impliedOneRepMax(entry)})` : ''}</div>
-      <div className="actions" style={{ justifyContent: 'flex-start' }}>
-        <button className="btn done" onClick={() => void repos.progress.save(entry).then(() => { toast('Saved to progress'); onClose(); })}>Save to progress</button>
-        <button className="btn secondary" onClick={onClose}>Not now</button>
-      </div>
+      <Link className="small" to={`/progress/${encodeURIComponent(entry.exerciseKey)}`}>See your progress</Link>
     </div>
-  );
-};
+    <button className="icon-btn small-icon" aria-label="Dismiss new best" onClick={onClose}>×</button>
+  </div>
+);

@@ -156,11 +156,13 @@ export const Today = () => {
                 </div>
                 <div className="session-names">{session.exercises.map((e) => e.name).join(' · ')}</div>
               </div>
-              <SessionMuscles exercises={session.exercises} />
-              <button className="play" aria-label={`Start ${session.title}`}
-                onClick={() => void startPlannedSession(repos, date, session.planId).then(() => navigate(day))}>
-                <PlayIcon />
-              </button>
+              <div className="session-side">
+                <SessionMuscles exercises={session.exercises} />
+                <button className="play" aria-label={`Start ${session.title}`}
+                  onClick={() => void startPlannedSession(repos, date, session.planId).then(() => navigate(day))}>
+                  <PlayIcon />
+                </button>
+              </div>
             </div>
           ))}
           {unfinished.map((w) => (
@@ -171,8 +173,10 @@ export const Today = () => {
                 <div className="session-meta">{doneSetsOf(w)} of {totalSetsOf(w)} sets done</div>
                 <div className="session-bar"><span style={{ width: `${percentOf({ done: doneSetsOf(w), total: totalSetsOf(w) })}%` }} /></div>
               </div>
-              <SessionMuscles exercises={w.exercises} />
-              <Link className="play" aria-label={`Continue ${w.title}`} to={day}><PlayIcon /></Link>
+              <div className="session-side">
+                <SessionMuscles exercises={w.exercises} />
+                <Link className="play" aria-label={`Continue ${w.title}`} to={day}><PlayIcon /></Link>
+              </div>
             </div>
           ))}
         </section>

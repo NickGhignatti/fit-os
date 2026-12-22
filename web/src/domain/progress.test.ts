@@ -145,10 +145,10 @@ describe('storage', () => {
 
     expect((await repo.getFor('squat')).map((e) => e.id)).toEqual(['b', 'a']);
     const seen = new Promise<ProgressEntry[]>((resolve) => {
-      const stop = repo.observeFor('bench').subscribe((v) => { if (v.length === 0) { stop(); resolve(v); } });
+      const stop = repo.observeAll().subscribe((v) => { if (v.length === 2) { stop(); resolve(v); } });
     });
     await repo.delete('c');
-    expect(await seen).toEqual([]);
+    expect((await seen).map((e) => e.id)).toEqual(['b', 'a']);
   });
 
   it('go through a backup under their old key, and a backup written before they existed still loads', async () => {

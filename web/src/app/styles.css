@@ -325,6 +325,10 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 /* An exercise still to do in a session; it is swiped away, either way, once done. */
 .exercise-block { padding-top: 14px; }
 .exercise-rest { font-size: 12px; color: var(--ink-tertiary); }
+.last-time { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--on-accent-container); }
+.last-time svg { flex: none; width: 14px; height: 14px; }
+.new-best { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; background: var(--accent-container); color: var(--on-accent-container); }
+.new-best a { color: inherit; }
 .exercise-notes { margin-top: 2px; font-size: 13px; color: var(--ink-secondary); }
 .swipe { position: relative; margin: 0 -16px; overflow: hidden; }
 .swipe-under {
@@ -756,12 +760,28 @@ svg.chart { width: 100%; height: auto; }
 .muscle-map .body { opacity: 0.6; }
 .muscle-map.pickable { margin-bottom: 14px; }
 .muscle-map.pickable .muscle { cursor: pointer; }
-.session-muscles { flex: none; width: 76px; }
+.session-muscles { flex: none; width: 56px; }
+.session-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .session .muscle-map { --rest: #4a5057; --worked: #8fe3a9; }
 .muscle-legend { display: flex; gap: 24px; margin-top: 14px; }
 .muscle-legend p { flex: 1; margin: 0; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent); }
 .swatch.light { background: color-mix(in oklab, var(--accent) 40%, var(--border)); }
+
+/* ---- Training overview ------------------------------------------------------------------ */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.stat { display: flex; flex-direction: column; margin: 0; padding: 16px; }
+.stat small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--ink-secondary); }
+.activity { display: block; width: 100%; height: auto; margin-top: 12px; }
+.activity text { font-size: 9px; fill: var(--ink-secondary); }
+.activity .step-0 { fill: var(--track); }
+.activity .step-1 { fill: color-mix(in oklab, var(--accent) 35%, var(--track)); }
+.activity .step-2 { fill: color-mix(in oklab, var(--accent) 65%, var(--track)); }
+.activity .step-3 { fill: var(--accent); }
+.muscle-sets { list-style: none; margin: 16px 0 12px; padding: 0; font-size: 14px; }
+.muscle-sets li { display: grid; grid-template-columns: 96px 1fr 36px; align-items: center; gap: 10px; padding: 5px 0; }
+.muscle-sets .progress > span { border-radius: 999px; }
+.muscle-sets b { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---- Exercise browser ------------------------------------------------------------------- */
 /* A live search box with the filter switch beside it. Filters live in a panel that folds away;

@@ -67,6 +67,10 @@ export class SqlWorkoutRepository implements WorkoutRepository {
     return this.onDate(this.store.docs, date);
   }
 
+  getWorkoutsBetween(from: LocalDate, to: LocalDate): Promise<Workout[]> {
+    return this.between(this.store.docs, from, to);
+  }
+
   getWorkout(id: string): Promise<Workout | undefined> {
     return this.store.docs.get(Tables.workouts, id);
   }
@@ -303,10 +307,6 @@ export class SqlProgress implements ProgressRepository {
 
   observeAll(): Stream<ProgressEntry[]> {
     return this.store.live([Tables.progress.name], async (docs) => newestFirst(await docs.list(Tables.progress)));
-  }
-
-  observeFor(exerciseKey: string): Stream<ProgressEntry[]> {
-    return this.store.live([Tables.progress.name], (docs) => this.of(docs, exerciseKey));
   }
 
   getFor(exerciseKey: string): Promise<ProgressEntry[]> {

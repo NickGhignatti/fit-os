@@ -3,8 +3,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { newTrainingPlan } from '../domain/edit';
+import { newTrainingPlan, newWorkout } from '../domain/edit';
+import { addDays } from '../domain/plan';
 import { exerciseKey, type ProgressEntry } from '../domain/progress';
+import { today } from './format';
 import { makeDevice, renderApp } from './testing';
 import { Tables } from '../data/schema';
 
@@ -202,7 +204,7 @@ describe('during a workout', () => {
     await user.click(await screen.findByRole('button', { name: 'Set 1 not done' }));
   };
 
-  it('offers to save a set that beats the best so far, and saves it', async () => {
+  it('celebrates a set that beats the best so far, which then shows in progress', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     await device.repos.progress.save(entry({ id: 'old', value: 100, reps: 5 }));
@@ -213,14 +215,27 @@ describe('during a workout', () => {
     const prompt = await screen.findByText('New best!');
     expect(prompt.parentElement).toHaveTextContent('Squat: 105 kg × 5');
     expect(prompt.parentElement).toHaveTextContent('≈ 122.5 kg 1RM');
-    expect(await device.store.direct.count('records')).toBe(1); // not saved until asked
 
-    await user.click(screen.getByRole('button', { name: 'Save to progress' }));
-    expect(await screen.findByText('Saved to progress')).toBeInTheDocument();
-    expect(screen.queryByText('New best!')).not.toBeInTheDocument();
-    const saved = await device.store.direct.list(Tables.progress);
-    expect(saved).toHaveLength(2);
-    expect(saved.find((r) => r.id !== 'old')).toMatchObject({ value: 105, reps: 5, exerciseKey: exerciseKey('Squat', null) });
+    await user.click(screen.getByRole('link', { name: 'See your progress' }));
+    const weight = await screen.findByRole('region', { name: 'Weight' });
+    expect(weight).toHaveTextContent(/best105 kg × 5/);
+    expect(within(weight).getByRole('img', { name: 'Weight trend over 2 entries' })).toBeInTheDocument();
+    expect(within(weight).getByRole('link', { name: /^Workout of/ })).toBeInTheDocument(); // edited in the workout, not here
+    expect(await device.store.direct.count('records')).toBe(1);
+  });
+
+  it('compares with earlier workouts too, and shows what was done last time', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const past = newWorkout('2026-01-05', 'Legs', [{ name: 'Squat', notes: '', catalogId: null, sets: [{ reps: 5, weight: 100 }] }]);
+    await device.repos.workouts.save({ ...past, date: addDays(today(), -7), exercises: past.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: true })) })) });
+    await device.repos.trainingPlans.save(planWith(105));
+    renderApp('/', device);
+    await user.click(await screen.findByRole('button', { name: /^Start / }));
+    expect(await screen.findByText(/: 1 × 5 × 100 kg/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Set 1 not done' }));
+    expect((await screen.findByText('New best!')).parentElement).toHaveTextContent('Squat: 105 kg × 5');
+    expect(screen.getByText(/525 kg lifted/)).toBeInTheDocument();
   });
 
   it('stays quiet when the set is not a new best, or when there was nothing to beat', async () => {
@@ -251,7 +266,7 @@ describe('during a workout', () => {
     await device.repos.trainingPlans.save(planWith(105));
     renderApp('/', device);
     await startAndTick(user);
-    await user.click(await screen.findByRole('button', { name: 'Not now' }));
+    await user.click(await screen.findByRole('button', { name: 'Dismiss new best' }));
     expect(screen.queryByText('New best!')).not.toBeInTheDocument();
     expect(await device.store.direct.count('records')).toBe(1);
 

@@ -2,19 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
 import { deleteExercise, deleteSet, renameWorkout, updateExercise, type ExerciseDetails } from '../domain/edit';
-import { newId } from '../domain/id';
-import type { LocalDate } from '../domain/plan';
-import { beatsBest, exerciseKey, type ProgressEntry } from '../domain/progress';
+import { addDays, type LocalDate } from '../domain/plan';
+import type { ProgressEntry } from '../domain/progress';
+import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf } from '../domain/trainingHistory';
 import type { PendingSession } from '../domain/trainingPlan';
 import {
-  addSetLikeLast, copyWorkoutTo, logSet, saveWorkoutAsPlan, startPlannedSession, toggleSetDone,
+  LAST_TIME_DAYS, addSetLikeLast, copyWorkoutTo, logSet, saveWorkoutAsPlan, startPlannedSession, toggleSetDone,
 } from '../domain/useCases';
 import {
   actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, isExerciseDone, markedDone, plannedSecondsOf, restAfterOf, restOf,
   totalSetsOf, type Exercise, type ExerciseSet, type Workout,
 } from '../domain/workout';
-import { formatKg, formatRest, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
-import { useToast } from './hooks';
+import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
+import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Icons, Modal, PlayIcon, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NewBestPrompt } from './Progress';
@@ -183,22 +183,22 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
   const done = workout.exercises.filter(isExerciseDone);
   const left = workout.exercises.filter((e) => !isExerciseDone(e));
 
-  /**
-   * After a set is done: if it beats the best logged for its exercise, offer to save it to progress.
-   * A timed set is measured by how long it was held, a loaded one by its weight, any other by reps.
-   */
+  const history = useAsync(
+    () => repos.workouts.getWorkoutsBetween(addDays(workout.date, -LAST_TIME_DAYS), addDays(workout.date, -1)), [repos, workout.date]);
+  const past = history.state === 'ready' ? history.value : [];
+  const volume = volumeOf(workout);
+
+  /** After a set is done: celebrate it if it beats everything logged or lifted before for its exercise. */
   const checkForBest = async (exercise: Exercise, set: ExerciseSet) => {
-    const reps = set.actualReps ?? set.plannedReps;
-    const weight = set.actualWeight ?? set.plannedWeight;
-    const seconds = actualSecondsOf(set) ?? plannedSecondsOf(set);
-    const measured = seconds !== null ? { metric: 'hold' as const, value: seconds, reps: null }
-      : weight !== null && weight > 0 ? { metric: 'weight' as const, value: weight, reps }
-      : { metric: 'reps' as const, value: reps, reps: null };
-    const candidate: ProgressEntry = {
-      id: newId(), exerciseKey: exerciseKey(exercise.name, exercise.catalogId), exerciseName: exercise.name, catalogId: exercise.catalogId,
-      ...measured, date: workout.date, note: '',
-    };
-    if (reps > 0 && beatsBest(candidate, await repos.progress.getFor(candidate.exerciseKey))) setNewBest(candidate);
+    const candidate = resultOfSet(workout.date, exercise, set);
+    if (!candidate) return;
+    const sameExercise = (e: ProgressEntry) => e.exerciseKey === candidate.exerciseKey;
+    const [logged, workouts] = await Promise.all([
+      repos.progress.getFor(candidate.exerciseKey), repos.workouts.getWorkoutsBetween(FIRST_DAY, workout.date),
+    ]);
+    const earlier = resultsOf(workouts.filter((w) => w.id !== workout.id)).filter(sameExercise);
+    const others = workout.exercises.flatMap((e) => e.sets.flatMap((s) => (s.done && s.id !== set.id ? resultOfSet(workout.date, e, s) ?? [] : [])));
+    if (isNewBest(candidate, [...logged, ...earlier], others.filter(sameExercise))) setNewBest(candidate);
   };
 
   /** An exercise just got its last set: offer the rest before the next one, if any is left. */
@@ -263,9 +263,8 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
       <div className="row between">
         <div className="grow">
           <div className="title">{workout.title}</div>
-          <div className="small muted">{doneSetsOf(workout)}/{totalSetsOf(workout)} sets done</div>
-        </div>
-        <ShareButton kind="workout" data={workout} title={workout.title} />
+          <div className="small muted">{doneSetsOf(workout)}/{totalSetsOf(workout)} sets done{volume > 0 && <span> · {formatVolume(volume)} lifted</span>}</div>
+        </div>        <ShareButton kind="workout" data={workout} title={workout.title} />
         <ActionMenu actions={[
           { label: 'Rename', onSelect: () => setDialog({ kind: 'rename' }) },
           { label: 'Save as daily workout', onSelect: () => setDialog({ kind: 'saveAsPlan' }) },
@@ -306,7 +305,9 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
       )}
 
       {left.length === 0 && workout.exercises.length > 0 && <p className="all-done">Every exercise is done. Well trained.</p>}
-      {left.map((exercise) => (
+      {left.map((exercise) => {
+        const lastTime = lastTimeOf(past, exercise, workout.date);
+        return (
         <div key={exercise.id} className="exercise-block" role="group" aria-label={exercise.name}>
           <div className="row between">
             <div className="grow">
@@ -317,6 +318,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
                 {doneSets(exercise)}/{exercise.sets.length} sets · {setSummary(exercise.sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s) })))}
               </div>
               {restLine(exercise) && <div className="exercise-rest">Rest {restLine(exercise)}</div>}
+              {lastTime && <div className="last-time">{Icons.record}<span>{relativeDay(lastTime.date)}: {setSummary(lastTime.sets)}</span></div>}
               {exercise.notes && <div className="exercise-notes">{exercise.notes}</div>}
             </div>
             <ActionMenu label={`${exercise.name} options`} actions={[
@@ -328,7 +330,8 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
           {exercise.sets.length === 0 && <p className="small muted">No sets. Use ⋮ › Add set.</p>}
           {openSets(exercise)}
         </div>
-      ))}
+        );
+      })}
       {left.length > 0 && <p className="swipe-hint">Swipe a set sideways when it's done.</p>}
 
       {newBest && <NewBestPrompt entry={newBest} onClose={() => setNewBest(null)} />}
@@ -390,10 +393,12 @@ export const PendingSessionCard = ({ session, date }: { session: PendingSession;
           ))}
         </ul>
       </div>
-      <SessionMuscles exercises={session.exercises} />
-      <button className="play" aria-label="Start workout" onClick={() => void startPlannedSession(repos, date, session.planId)}>
-        <PlayIcon />
-      </button>
+      <div className="session-side">
+        <SessionMuscles exercises={session.exercises} />
+        <button className="play" aria-label="Start workout" onClick={() => void startPlannedSession(repos, date, session.planId)}>
+          <PlayIcon />
+        </button>
+      </div>
     </section>
   );
 };

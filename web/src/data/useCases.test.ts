@@ -96,6 +96,18 @@ describe('starting a planned session', () => {
     expect(w?.exercises[0]?.sets[0]).toMatchObject({ plannedReps: 1, plannedSeconds: 45, actualSeconds: null });
   });
 
+  it('starts from last time’s weight where the plan gives none', async () => {
+    const r = repos();
+    const open = { name: 'Squat', notes: '', catalogId: null, sets: [{ reps: 5, weight: null }] };
+    const plan = { ...addPlannedExercise(newTrainingPlan('Strength', 'weekly'), 1, open), isActive: true };
+    await r.trainingPlans.save(plan);
+    const past = newWorkout('2026-10-05', 'Strength', [{ ...open, sets: [{ reps: 5, weight: 80 }] }]);
+    await r.workouts.save({ ...past, exercises: past.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: true })) })) });
+    await startPlannedSession(r, MONDAY, plan.id);
+    const [w] = await r.workouts.getWorkouts(MONDAY);
+    expect(w?.exercises[0]?.sets[0]).toMatchObject({ plannedReps: 5, plannedWeight: 80, done: false });
+  });
+
   it('does nothing on a rest day or for a plan that is gone', async () => {
     const r = repos();
     expect(await startPlannedSession(r, MONDAY, 'missing')).toBeNull();

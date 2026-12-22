@@ -23,6 +23,8 @@ export interface WorkoutRepository {
   /** Every workout from [from] to [to], both included. */
   observeWorkoutsBetween(from: LocalDate, to: LocalDate): Stream<Workout[]>;
   getWorkouts(date: LocalDate): Promise<Workout[]>;
+  /** Every workout from [from] to [to], both included. */
+  getWorkoutsBetween(from: LocalDate, to: LocalDate): Promise<Workout[]>;
   getWorkout(id: string): Promise<Workout | undefined>;
   /** Creates the workout, or replaces the stored one with the same id. */
   save(workout: Workout): Promise<void>;
@@ -100,7 +102,6 @@ export interface ProgressRepository {
   /** Every entry, newest first. */
   observeAll(): Stream<ProgressEntry[]>;
   /** The entries of one exercise, newest first. */
-  observeFor(exerciseKey: string): Stream<ProgressEntry[]>;
   getFor(exerciseKey: string): Promise<ProgressEntry[]>;
   /** Creates the entry, or replaces the stored one with the same id. */
   save(record: ProgressEntry): Promise<void>;
