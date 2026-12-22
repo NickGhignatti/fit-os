@@ -1,0 +1,12 @@
+[tools]
+node = "24.24.0"
+
+[tasks.setup]
+description = "Install the web app's dependencies"
+dir = "web"
+run = "npm ci"
+
+[tasks.dev]
+description = "Run the app locally"
+dir = "web"
+run = "npm run dev"

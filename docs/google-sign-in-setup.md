@@ -9,15 +9,11 @@ values below go in the repository: the Google client secret lives only in the Su
    closest to you). Keep the database password somewhere safe; the app never needs it.
 2. **Project Settings → API Keys**: copy the **Project URL** and the **publishable** key
    (`sb_publishable_…`). Never use the secret key in the app.
-3. In the repository root, create `.env` (git ignores it) from `web/.env.example`:
+3. Put both at the top of `web/vite.config.ts`. If `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are
+   set as build variables in Cloudflare, change them there too: they win over the file.
 
-   ```
-   SUPABASE_URL=https://<project-ref>.supabase.co
-   SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
-   ```
-
-   Every build after this (`npm run deploy` in `web/`) has sending, accounts and the community on.
-   Without `.env` the app still works, with those features hidden.
+   Every build after this has sending, accounts and the community on. To try another project on one
+   computer only, use a `.env` instead (see `web/.env.example`).
 
 ## 1. Create the tables (Supabase)
 
@@ -31,6 +27,8 @@ order:
    account, encrypted, deleted once taken or after 30 minutes).
 4. `20261025000100_backfill_profiles.sql`: a public profile for accounts that signed in before
    step 2 (without it they show "@…" and cannot save a handle). Harmless to run again.
+5. `20261116000000_abuse_limits.sql`: limits on transfers, plan reports and the size of the library.
+6. `20261128000000_photo_contributions.sql`: the private bucket for meal photos people share.
 
 ## 2. Google Cloud: the consent screen and the client
 

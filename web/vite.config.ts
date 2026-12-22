@@ -30,8 +30,12 @@ const planSpec = (): Plugin => ({
   },
 });
 
+// Public by design: every visitor gets these with the site, and the database rules limit what the key can do.
+const SUPABASE_URL = 'https://naxfitxqaznrjargntkq.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_t8bgKH5N_IX50XhUMbeQ0g_s50R3olE';
+
 /**
- * Configuration comes from the repo-root `.env` (git-ignored). Only the public values below
+ * Build variables or a repo-root `.env` (git-ignored) override the values above. Only the public values below
  * reach the app, each named explicitly: a prefix shortcut such as envPrefix: 'SUPABASE_' would
  * also ship SUPABASE_SECRET_KEY to every visitor. The USDA key is public too: the browser sends it.
  */
@@ -39,9 +43,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '..', '');
   return {
     define: {
-      __SUPABASE_URL__: JSON.stringify(env.SUPABASE_URL ?? ''),
+      __SUPABASE_URL__: JSON.stringify(env.SUPABASE_URL ?? SUPABASE_URL),
       __USDA_API_KEY__: JSON.stringify(env.USDA_API_KEY ?? ''),
-      __SUPABASE_KEY__: JSON.stringify(env.SUPABASE_PUBLISHABLE_KEY ?? ''),
+      __SUPABASE_KEY__: JSON.stringify(env.SUPABASE_PUBLISHABLE_KEY ?? SUPABASE_PUBLISHABLE_KEY),
       __CHANGELOG__: JSON.stringify(readChangelog(__dirname)),
     },
     plugins: [
