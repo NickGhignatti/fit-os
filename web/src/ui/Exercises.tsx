@@ -24,9 +24,20 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
   const { repos } = useContainer();
   const [name, setName] = useState(exercise?.name ?? initialName);
   const [muscle, setMuscle] = useState<Muscle | ''>(exercise?.muscle ?? '');
+  const [helping, setHelping] = useState<readonly Muscle[]>(exercise?.secondaryMuscles ?? []);
   const [equipment, setEquipment] = useState<Equipment | ''>(exercise?.equipment ?? '');
   const [notes, setNotes] = useState(exercise?.notes ?? '');
   const valid = name.trim() !== '';
+
+  const chooseMain = (m: Muscle | '') => { setMuscle(m); setHelping(helping.filter((h) => h !== m)); };
+  const removeHelping = (m: Muscle) => setHelping(helping.filter((h) => h !== m));
+  /** The first muscle tapped is the main one, the next ones help; tapping one again takes it off. */
+  const tap = (m: Muscle) => {
+    if (m === muscle) setMuscle('');
+    else if (helping.includes(m)) removeHelping(m);
+    else if (muscle === '') setMuscle(m);
+    else setHelping([...helping, m]);
+  };
 
   const save = async () => {
     if (!valid) return;
@@ -34,6 +45,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
       id: exercise?.id ?? customExerciseId(newId()),
       name: name.trim(),
       muscle: muscle || null,
+      secondaryMuscles: helping,
       equipment: equipment || null,
       notes: notes.trim(),
     };
@@ -48,11 +60,26 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
         <p className="small muted">Saved on this device, so you can pick it again next time.</p>
         <label className="stack"><span className="small muted">Name</span>
           <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} /></label>
+        <p className="small muted">Tap the muscles it works: the main one first, then those that help. Tap again to remove.</p>
+        <MuscleMap label="Tap the muscles this exercise works" onPick={tap}
+          levels={levelsOf([{ primaryMuscles: muscle ? [muscle] : [], secondaryMuscles: helping }])} />
         <label className="stack"><span className="small muted">Main muscle (optional)</span>
-          <select className="field" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle | '')}>
+          <select className="field" value={muscle} onChange={(e) => chooseMain(e.target.value as Muscle | '')}>
             <option value="">Not set</option>
             {MUSCLES.map((m) => <option key={m} value={m}>{MUSCLE_LABEL[m]}</option>)}
           </select></label>
+        <label className="stack"><span className="small muted">Also works (optional)</span>
+          <select className="field" value="" onChange={(e) => setHelping([...helping, e.target.value as Muscle])}>
+            <option value="" disabled>Add a muscle</option>
+            {MUSCLES.filter((m) => m !== muscle && !helping.includes(m)).map((m) => <option key={m} value={m}>{MUSCLE_LABEL[m]}</option>)}
+          </select></label>
+        {helping.length > 0 && (
+          <div className="active-filters" role="group" aria-label="Muscles that help">
+            {helping.map((m) => (
+              <button key={m} type="button" className="filter-chip" aria-label={`Remove ${MUSCLE_LABEL[m]}`} onClick={() => removeHelping(m)}>{MUSCLE_LABEL[m]}{Icons.close}</button>
+            ))}
+          </div>
+        )}
         <label className="stack"><span className="small muted">Equipment (optional)</span>
           <select className="field" value={equipment} onChange={(e) => setEquipment(e.target.value as Equipment | '')}>
             <option value="">Not set</option>

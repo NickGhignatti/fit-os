@@ -115,7 +115,7 @@ describe('plans leaving the device', () => {
 describe('backups', () => {
   it('carry the exercises, and a backup from before they existed still loads', async () => {
     const source = testStore();
-    const e = mine({ name: 'Backed up' });
+    const e = mine({ name: 'Backed up', secondaryMuscles: ['glutes'] });
     await new SqlCustomExercises(source).save(e);
     const file = JSON.stringify(await exportBackup(source));
     const parsed = parseBackup(file);

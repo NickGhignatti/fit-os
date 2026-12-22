@@ -56,6 +56,8 @@ export interface CustomExercise {
   readonly id: string;
   readonly name: string;
   readonly muscle: Muscle | null;
+  /** Muscles that help; absent on exercises saved before they could be chosen. */
+  readonly secondaryMuscles?: readonly Muscle[];
   readonly equipment: Equipment | null;
   readonly notes: string;
 }
@@ -74,7 +76,7 @@ export const customToInfo = (e: CustomExercise): ExerciseInfo => ({
   level: 'beginner',
   equipment: e.equipment,
   primaryMuscles: e.muscle ? [e.muscle] : [],
-  secondaryMuscles: [],
+  secondaryMuscles: e.secondaryMuscles ?? [],
   instructions: e.notes.trim() ? [e.notes.trim()] : [],
   imageUrls: [],
   custom: true,

@@ -218,6 +218,7 @@ export const customExerciseSchema: Schema<CustomExercise> = z.object({
   id: z.string().regex(/^custom:.{1,64}$/),
   name: text(120).min(1),
   muscle: z.enum(MUSCLES).nullable(),
+  secondaryMuscles: z.array(z.enum(MUSCLES)).max(MUSCLES.length).default([]),
   equipment: z.enum(EQUIPMENT).nullable(),
   notes: text(2_000),
 });

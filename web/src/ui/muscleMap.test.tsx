@@ -26,6 +26,27 @@ describe('the muscle map', () => {
     expect(levelOf(map, 'quadriceps')).toBe('0%');
   });
 
+  it('sets the muscles of an exercise you make up: the main one first, then those that help', async () => {
+    const user = userEvent.setup();
+    const { device } = renderApp('/workouts?tab=library');
+    await user.click(await screen.findByRole('button', { name: 'Add your own exercise' }));
+    const form = await screen.findByRole('dialog', { name: 'New exercise' });
+    await user.type(within(form).getByLabelText('Name'), 'Sled push');
+    const map = within(form).getByRole('img', { name: 'Tap the muscles this exercise works' });
+    const tap = (m: Muscle) => user.click(map.querySelector(`[data-muscle="${m}"]`)!);
+    await tap('quadriceps');
+    await tap('glutes');
+    await tap('calves');
+    await tap('calves'); // off again
+    expect(within(form).getByLabelText('Main muscle (optional)')).toHaveValue('quadriceps');
+    await user.selectOptions(within(form).getByLabelText('Also works (optional)'), 'Hamstrings');
+    expect([levelOf(map, 'quadriceps'), levelOf(map, 'glutes'), levelOf(map, 'calves')]).toEqual(['100%', '40%', '0%']);
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await device.repos.customExercises.getAll()).toEqual([
+      expect.objectContaining({ name: 'Sled push', muscle: 'quadriceps', secondaryMuscles: ['glutes', 'hamstrings'] }),
+    ]));
+  });
+
   it('filters the library by the muscle tapped, and tapping it again clears it', async () => {
     const user = userEvent.setup();
     renderApp('/workouts?tab=library');
