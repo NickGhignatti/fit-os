@@ -14,7 +14,6 @@ import {
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, useDebounced, type FabAction } from './kit';
-import { TrainingOverview } from './TrainingOverview';
 import { CSV_FILE, useShareFile } from './Transfer';
 
 /**
@@ -266,8 +265,6 @@ export const ProgressTab = () => {
   const groups = groupByExercise(entries);
   return (
     <>
-      <TrainingOverview />
-      {groups.length > 0 && <h2>Records</h2>}
       {groups.length === 0 ? (
         <Empty>Nothing tracked yet.<br />Your workouts show up here by themselves. You can also log lifts, jumps, holds and runs.</Empty>
       ) : (

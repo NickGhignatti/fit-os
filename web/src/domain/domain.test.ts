@@ -10,12 +10,10 @@ import {
   actualSecondsOf,
   deviatesFromPlan,
   exerciseToPlan,
-  isCompleted,
   markedDone,
   plannedSecondsOf,
   setFollowing,
   setPlan,
-  summarize,
   elapsedOn,
   started,
   stopped,
@@ -139,16 +137,6 @@ describe('the session stopwatch', () => {
     const all = withClock({ ...half, exercises: workout(null, [markedDone(set()), markedDone(set())]).exercises }, 61_000);
     expect(all).toMatchObject({ elapsedMs: 60_000, runningSince: null });
     expect(withClock({ ...all, exercises: half.exercises }, 70_000)).toMatchObject({ elapsedMs: 60_000, runningSince: null }); // a stopped watch stays put
-  });
-});
-
-describe('day summaries', () => {
-  it('completes only when every set is done', () => {
-    const w = workout(null, [markedDone(set()), set()]);
-    expect(summarize('2026-10-14', [w])).toEqual({ date: '2026-10-14', totalSets: 2, doneSets: 1 });
-    expect(isCompleted(summarize('2026-10-14', [w]))).toBe(false);
-    expect(isCompleted(summarize('2026-10-14', [workout(null, [markedDone(set())])]))).toBe(true);
-    expect(isCompleted(summarize('2026-10-14', []))).toBe(false);
   });
 });
 

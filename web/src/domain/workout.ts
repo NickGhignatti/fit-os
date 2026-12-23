@@ -146,21 +146,6 @@ export const doneSets = (e: Exercise): number => e.sets.filter((s) => s.done).le
 export const totalSetsOf = (w: Workout): number => w.exercises.reduce((n, e) => n + e.sets.length, 0);
 export const doneSetsOf = (w: Workout): number => w.exercises.reduce((n, e) => n + doneSets(e), 0);
 
-/** Completion totals for one calendar day. */
-export interface DaySummary {
-  readonly date: LocalDate;
-  readonly totalSets: number;
-  readonly doneSets: number;
-}
-
-export const isCompleted = (d: DaySummary): boolean => d.totalSets > 0 && d.doneSets === d.totalSets;
-
-export const summarize = (date: LocalDate, workouts: readonly Workout[]): DaySummary => ({
-  date,
-  totalSets: workouts.reduce((n, w) => n + totalSetsOf(w), 0),
-  doneSets: workouts.reduce((n, w) => n + doneSetsOf(w), 0),
-});
-
 /** A storage-independent description of an exercise to perform, without logged results. */
 export interface SetPlan {
   readonly reps: number;

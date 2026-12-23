@@ -21,7 +21,7 @@ import type {
 import { newestFirst, type ProgressEntry } from '../domain/progress';
 import { rank } from '../domain/textSearch';
 import type { TrainingPlan } from '../domain/trainingPlan';
-import type { DaySummary, Workout } from '../domain/workout';
+import type { Workout } from '../domain/workout';
 import { gtinForms } from './catalog';
 import { Tables, type DocTable } from './schema';
 import type { Docs, Store } from './store';
@@ -42,21 +42,6 @@ export class SqlWorkoutRepository implements WorkoutRepository {
 
   observeWorkouts(date: LocalDate): Stream<Workout[]> {
     return this.store.live(['workouts'], (docs) => this.onDate(docs, date));
-  }
-
-  observeDaySummaries(from: LocalDate, to: LocalDate): Stream<DaySummary[]> {
-    return this.store.live(['workouts'], async (docs) => {
-      const byDate = new Map<LocalDate, DaySummary>();
-      for (const w of await this.between(docs, from, to)) {
-        const previous = byDate.get(w.date) ?? { date: w.date, totalSets: 0, doneSets: 0 };
-        byDate.set(w.date, {
-          date: w.date,
-          totalSets: previous.totalSets + w.exercises.reduce((n, e) => n + e.sets.length, 0),
-          doneSets: previous.doneSets + w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0),
-        });
-      }
-      return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-    });
   }
 
   observeWorkoutsBetween(from: LocalDate, to: LocalDate): Stream<Workout[]> {

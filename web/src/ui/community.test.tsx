@@ -372,7 +372,7 @@ describe('the order of the profile page', () => {
     renderApp('/profile', makeDevice(null, new FakeCommunity()));
     await screen.findByRole('region', { name: 'Account' });
     expect(screen.getByRole('button', { name: 'Set up profile' }).compareDocumentPosition(screen.getByRole('region', { name: 'Account' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(sections()).toEqual(['Account', 'Calendar', 'Your data']);
+    expect(sections()).toEqual(['Account', 'Stats', 'Your data']);
     // the legal links close the page, after the data section
     const links = screen.getAllByRole('link', { name: 'Privacy Policy' });
     expect(links.at(-1)!.compareDocumentPosition(screen.getByRole('heading', { name: 'Your data' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
@@ -381,7 +381,7 @@ describe('the order of the profile page', () => {
   it('starts with the details when the build has no accounts, and still shows the legal links', async () => {
     renderApp('/profile', makeDevice());
     await screen.findByRole('button', { name: 'Set up profile' });
-    expect(sections()).toEqual(['Calendar', 'Your data']);
+    expect(sections()).toEqual(['Stats', 'Your data']);
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
   });

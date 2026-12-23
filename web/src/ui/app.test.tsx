@@ -429,15 +429,6 @@ describe('the profile', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: 'Body fat' })).toHaveTextContent('18.5%'));
     expect(screen.getByRole('region', { name: 'Muscle mass' })).toHaveTextContent('62 kg');
   });
-
-  it('shows the calendar for the month and opens a day', async () => {
-    const user = userEvent.setup();
-    renderApp('/profile');
-    const calendar = await screen.findByRole('region', { name: 'Calendar' });
-    await user.click(within(calendar).getAllByRole('button', { name: /^15/ })[0]!);
-    expect(await screen.findByRole('button', { name: 'Previous day' })).toBeInTheDocument();
-    expect(screen.getByText(/Nothing planned for this day/)).toBeInTheDocument();
-  });
 });
 
 describe('moving a plan to another device', () => {

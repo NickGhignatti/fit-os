@@ -134,8 +134,6 @@ export interface TrainingStats {
   readonly thisMonth: number;
   /** Weeks in a row with training. */
   readonly streak: number;
-  /** Kilograms lifted in total. */
-  readonly volume: number;
 }
 
 /** Totals over workouts with at least one done set. */
@@ -145,7 +143,6 @@ export const trainingStats = (workouts: readonly Workout[], today: LocalDate): T
     sessions: trained.length,
     thisMonth: trained.filter((w) => w.date.slice(0, 7) === today.slice(0, 7)).length,
     streak: weekStreak(trained.map((w) => w.date), today),
-    volume: trained.reduce((kg, w) => kg + volumeOf(w), 0),
   };
 };
 

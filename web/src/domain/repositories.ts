@@ -5,7 +5,7 @@ import type { LocalDate } from './plan';
 import type { BodyComposition, Profile, WeightEntry } from './profile';
 import type { ProgressEntry } from './progress';
 import type { TrainingPlan } from './trainingPlan';
-import type { DaySummary, Workout } from './workout';
+import type { Workout } from './workout';
 
 /** A value that is re-emitted whenever the stored data behind it changes. Call the result to stop listening. */
 export interface Stream<T> {
@@ -19,7 +19,6 @@ export interface Stream<T> {
  */
 export interface WorkoutRepository {
   observeWorkouts(date: LocalDate): Stream<Workout[]>;
-  observeDaySummaries(from: LocalDate, to: LocalDate): Stream<DaySummary[]>;
   /** Every workout from [from] to [to], both included. */
   observeWorkoutsBetween(from: LocalDate, to: LocalDate): Stream<Workout[]>;
   getWorkouts(date: LocalDate): Promise<Workout[]>;

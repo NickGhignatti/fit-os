@@ -104,12 +104,8 @@ describe('workouts', () => {
     expect(await repo.getWorkout(first.id)).toBeUndefined();
   });
 
-  it('summarises completion per day and updates live', async () => {
+  it('updates live', async () => {
     const repo = new SqlWorkoutRepository(db);
-    await repo.save(workout());
-    const summaries = await nextWhere(repo.observeDaySummaries('2026-10-12', '2026-10-18'), (s) => s.length === 1);
-    expect(summaries).toEqual([{ date: '2026-10-14', totalSets: 1, doneSets: 1 }]);
-
     const update = nextWhere(repo.observeWorkouts('2026-10-16'), (w) => w.length === 1);
     await repo.save(workout({ date: '2026-10-16', title: 'Later' }));
     expect((await update)[0]?.title).toBe('Later');

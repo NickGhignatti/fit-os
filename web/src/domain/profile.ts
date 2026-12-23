@@ -116,6 +116,12 @@ export interface WeightEntry {
   readonly body?: BodyComposition;
 }
 
+/** Kilograms gained (or lost, below zero) between the first and the last weigh-in from [since] on; null with fewer than two. [weights] go by date. */
+export const weightChange = (weights: readonly WeightEntry[], since: LocalDate): number | null => {
+  const recent = weights.filter((w) => w.date >= since);
+  return recent.length < 2 ? null : recent.at(-1)!.kg - recent[0]!.kg;
+};
+
 /** What to eat in a day. */
 export interface DailyTargets {
   readonly nutrients: Nutrients;

@@ -120,7 +120,7 @@ describe('totals', () => {
   ];
   it('adds up done sets only', () => {
     expect(volumeOf(workouts[0]!)).toBe(500);
-    expect(trainingStats(workouts, '2026-10-09')).toEqual({ sessions: 2, thisMonth: 1, streak: 2, volume: 1000 });
+    expect(trainingStats(workouts, '2026-10-09')).toEqual({ sessions: 2, thisMonth: 1, streak: 2 });
   });
   it('counts weeks in a row, and does not break the streak before this week is over', () => {
     expect(weekStreak(['2026-09-28', '2026-10-07'], '2026-10-12')).toBe(2);
