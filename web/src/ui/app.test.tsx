@@ -228,7 +228,7 @@ describe('a diet, from creation to a logged meal', () => {
     expect(await screen.findByRole('region', { name: 'Diet total' })).toHaveTextContent(/\d+ kcal every day/);
 
     await user.click(await screen.findByRole('button', { name: 'Back' }));
-    expect(await screen.findAllByRole('region', { name: 'Lunch' })).toHaveLength(7);
+    expect(await screen.findByRole('region', { name: 'What to eat today' })).toHaveTextContent('0 of 4 logged');
     await user.click(await screen.findByRole('link', { name: 'Today' }));
     const meals = await screen.findByRole('region', { name: 'Nutrition checklist' });
     expect(within(meals).getByText('Lunch')).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('a diet, from creation to a logged meal', () => {
     expect(await screen.findByText('Logged')).toBeInTheDocument();
   });
 
-  it('shows the week, logs a planned meal, and gives some days a different one', async () => {
+  it("sums up today's meals, logs one, and gives some days a different one", async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     const chicken = { id: 'crea:1' as const, name: 'Pollo', brand: null, per100g: { kcal: 110, protein: 23, carbs: 0, fat: 1.5 }, servingGrams: null };
@@ -252,15 +252,15 @@ describe('a diet, from creation to a logged meal', () => {
     await device.repos.dietPlans.save(plan);
     renderApp('/food', device);
     const now = today();
-    const cardOn = async (day: number) => within(await screen.findByRole('region', { name: WEEKDAYS[day - 1] })).findByRole('region', { name: 'Lunch' });
-
-    const card = await cardOn(weekdayOf(now));
+    const card = await screen.findByRole('region', { name: 'Lunch' });
+    expect(card).toHaveTextContent('220 kcal · P 46 g');
     await user.click(await within(card).findByRole('button', { name: 'Log Lunch as planned' }));
     expect(await within(card).findByRole('img', { name: 'Logged' })).toBeInTheDocument();
     expect((await device.repos.foodLog.getDay(now)).entries).toMatchObject([{ meal: 'Lunch', portion: { grams: 200 } }]);
-    expect(screen.queryByRole('button', { name: 'Log Lunch as planned' })).not.toBeInTheDocument(); // the other days can't be logged here
+    expect(screen.getByText('1 of 1 logged')).toBeInTheDocument();
 
-    await user.click(within(card).getByRole('link', { name: 'Lunch' }));
+    await user.click(within(card).getByRole('link', { name: 'Pollo' })); // its title says what it is
+    expect(await dialog('Lunch')).toHaveTextContent('200 g'); // and opening it, exactly how much
     await user.click(within(await dialog('Lunch')).getByRole('button', { name: 'Make it different on some days' }));
     const split = await dialog('A different Lunch');
     await user.click(within(split).getByRole('button', { name: 'Saturday' }));
@@ -272,8 +272,9 @@ describe('a diet, from creation to a logged meal', () => {
     const amount = await dialog('Pollo');
     await user.click(within(amount).getByRole('button', { name: 'More: Grams' }));
     await user.click(within(amount).getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(await cardOn(7)).toHaveTextContent('210 g'));
-    expect(await cardOn(1)).toHaveTextContent('200 g');
+    const gramsOn = async (day: number) => (await device.repos.dietPlans.getPlan(plan.id))!.meals[day]![0]!.foods[0]!.portion!.grams;
+    await waitFor(async () => expect(await gramsOn(7)).toBe(210));
+    expect(await gramsOn(1)).toBe(200);
   });
 
   it('adds a meal on the days that have none by its name, and warns before taking its place', async () => {
@@ -463,6 +464,7 @@ describe('the profile', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Logged 79.6 kg and 2 more measures')).toBeInTheDocument();
     // each measure has its own chart card under Body
+    await user.click(await screen.findByRole('link', { name: 'All charts' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Body fat' })).toHaveTextContent('18.5%'));
     expect(screen.getByRole('region', { name: 'Muscle mass' })).toHaveTextContent('62 kg');
   });
@@ -1026,6 +1028,11 @@ describe('widgets', () => {
     await device.repos.profile.setWeight('2026-10-01', 81, { waterPct: 57 });
     await device.repos.profile.setWeight('2026-10-08', 80, { waterPct: 58 });
     renderApp('/food', device);
+
+    const composition = await screen.findByRole('region', { name: 'Body composition' });
+    expect(within(composition).getByRole('img', { name: 'Body water: 58% of the body' })).toBeInTheDocument();
+    expect(within(composition).getByRole('img', { name: /Body water trend, from 57% to 58%/ })).toBeInTheDocument();
+    await user.click(within(composition).getByRole('link', { name: 'All charts' }));
 
     const body = await screen.findByRole('region', { name: 'Body' });
     expect(within(body).getByRole('img', { name: /Weight trend, from 81 kg to 80 kg/ })).toBeInTheDocument();

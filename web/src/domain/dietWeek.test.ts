@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asWeek, daysOfMeal, mealsOfWeek, mealsOnDay, packWeek, type DietPlan } from './diet';
+import { asWeek, daysOfMeal, mealTitle, mealsOfWeek, mealsOnDay, packWeek, type DietPlan } from './diet';
 import { addFood, newDietPlan, newMeal, putMeal, splitMeal, updateFood } from './edit';
 import { daysOf } from './plan';
 
@@ -31,6 +31,15 @@ describe('a diet as a week of meals', () => {
     plan = updateFood(plan, rice!.id, 'Pasta', '100 g');
     expect(WEEK.map((d) => mealsOnDay(plan, d)[0]!.foods[0]!.name)).toEqual([...Array(6).fill('Pasta'), 'Rice']);
     expect(daysOfMeal(plan, split.meal.id)).toEqual([7]);
+  });
+
+  it('sums up a meal in a few words', () => {
+    const of = (...foods: string[]) => mealTitle({ ...newMeal('Lunch'), foods: foods.map((name) => ({ id: name, name, quantity: '', portion: null })) });
+    expect(of()).toBe('');
+    expect(of('Chicken, breast, raw')).toBe('Chicken');
+    expect(of('Rice (white)', 'Chicken, breast, raw')).toBe('Rice and Chicken');
+    expect(of('Rice', 'Chicken', 'Oil')).toBe('Rice, Chicken and Oil');
+    expect(of('Rice', 'Chicken', 'Oil', 'Apple')).toBe('Rice, Chicken and 2 more');
   });
 
   it('stores a week of equal days once, and reads it back the same', () => {

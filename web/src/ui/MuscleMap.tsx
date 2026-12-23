@@ -18,26 +18,42 @@ export const levelsOf = (exercises: readonly Pick<ExerciseInfo, 'primaryMuscles'
     ...exercises.flatMap((e) => e.primaryMuscles.map((m) => [m, 1] as const)),
   ]);
 
+interface Coloring {
+  readonly levels: MuscleLevels;
+  readonly onPick?: (muscle: Muscle) => void;
+}
+
+const BodySide = ({ areas, viewBox, levels, onPick }: Coloring & { areas: readonly BodyArea[]; viewBox: string }) => (
+  <svg viewBox={viewBox} aria-hidden="true">
+    {areas.map(([muscle, d]) => (
+      <path key={muscle ?? 'body'} d={d} data-muscle={muscle ?? undefined} className={muscle ? 'muscle' : 'body'}
+        style={{ '--level': `${Math.round((muscle ? levels.get(muscle) ?? 0 : 0) * 100)}%` } as CSSProperties}
+        onClick={muscle && onPick ? () => onPick(muscle) : undefined}>
+        {muscle && onPick && <title>{MUSCLE_LABEL[muscle]}</title>}
+      </path>
+    ))}
+  </svg>
+);
+
+const BodyFront = (coloring: Coloring) => <BodySide areas={BODY_FRONT} viewBox="40 85 644 1265" {...coloring} />;
+
 /** The body from the front and the back, its muscles coloured by [levels]. With [onPick], tapping a muscle picks it. */
-export const MuscleMap = ({ levels, label, onPick }: { levels: MuscleLevels; label: string; onPick?: (muscle: Muscle) => void }) => {
-  const side = (areas: readonly BodyArea[], viewBox: string) => (
-    <svg viewBox={viewBox} aria-hidden="true">
-      {areas.map(([muscle, d]) => (
-        <path key={muscle ?? 'body'} d={d} data-muscle={muscle ?? undefined} className={muscle ? 'muscle' : 'body'}
-          style={{ '--level': `${Math.round((muscle ? levels.get(muscle) ?? 0 : 0) * 100)}%` } as CSSProperties}
-          onClick={muscle && onPick ? () => onPick(muscle) : undefined}>
-          {muscle && onPick && <title>{MUSCLE_LABEL[muscle]}</title>}
-        </path>
-      ))}
-    </svg>
-  );
-  return (
-    <div className={`muscle-map ${onPick ? 'pickable' : ''}`} role="img" aria-label={label}>
-      {side(BODY_FRONT, '40 85 644 1265')}
-      {side(BODY_BACK, '764 85 644 1265')}
-    </div>
-  );
-};
+export const MuscleMap = ({ label, onPick, levels }: Coloring & { label: string }) => (
+  <div className={`muscle-map ${onPick ? 'pickable' : ''}`} role="img" aria-label={label}>
+    <BodyFront levels={levels} onPick={onPick} />
+    <BodySide areas={BODY_BACK} viewBox="764 85 644 1265" levels={levels} onPick={onPick} />
+  </div>
+);
+
+const NO_LEVELS: MuscleLevels = new Map();
+
+/** The same body from the front, filled from the feet up to [percent] of its height, like a gauge. */
+export const BodyGauge = ({ percent, label }: { percent: number; label: string }) => (
+  <div className="muscle-map body-gauge" role="img" aria-label={label}>
+    <BodyFront levels={NO_LEVELS} />
+    <div className="body-fill" style={{ clipPath: `inset(${100 - percent}% 0 0 0)` }}><BodyFront levels={NO_LEVELS} /></div>
+  </div>
+);
 
 /** Every exercise of the library by id, to know which muscles it works; undefined while loading. */
 export const useMuscleLookup = (): MuscleLookup | undefined => {

@@ -49,6 +49,14 @@ export const nutrientsOnDay = (plan: DietPlan, day: PlanDay): Nutrients | null =
   return known.length > 0 ? sum(known) : null;
 };
 
+/** What the meal is in a few words, from its foods: "Pasta, Tuna and 2 more"; empty without any. */
+export const mealTitle = (meal: Meal): string => {
+  // Food tables name things from general to precise ("Chicken, breast, raw"): the first part is enough here.
+  const names = [...new Set(meal.foods.map((f) => f.name.split(/[,(]/)[0]!.trim() || f.name))];
+  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
+};
+
 const contentOf = (meal: Meal): string =>
   JSON.stringify([meal.name, meal.time, meal.foods.map((f) => [f.name, f.quantity, f.portion?.food.id, f.portion?.grams])]);
 

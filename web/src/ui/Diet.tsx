@@ -1,22 +1,22 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import {
-  asWeek, daysOfMeal, mealNutrients, mealsOfWeek, mealsOnDay, nutrientsOnDay, packWeek, sameNamed, type DietPlan, type Meal, type PlannedFood,
+  asWeek, daysOfMeal, mealNutrients, mealTitle, mealsOfWeek, mealsOnDay, nutrientsOnDay, packWeek, sameNamed, type DietPlan, type Meal, type PlannedFood,
 } from '../domain/diet';
 import { deleteFood, newDietPlan, newMeal, putMeal, splitMeal, updateFood } from '../domain/edit';
-import { parseClock, usualTime } from '../domain/mealTime';
+import { clockNow, mealAt, parseClock, usualTime } from '../domain/mealTime';
 import { portionNutrients, sum } from '../domain/nutrition';
-import { addDays, daysOf, mondayOnOrBefore, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
-import { logPlannedMeal, observeCalorieDay, observeDailyTargets, type CalorieDay } from '../domain/useCases';
+import { daysOf, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
+import { logPlannedMeal, observeCalorieDay, type CalorieDay } from '../domain/useCases';
 import { AmountDialog } from './FoodPicker';
-import { DEFAULT_MEALS, dayName, formatGrams, formatKcal, shortDayName, today } from './format';
+import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatMacros, shortDayName, today } from './format';
 import { useToast } from './hooks';
-import { Carousel, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, type FabAction } from './kit';
+import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, type FabAction } from './kit';
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
 import { MacroLine, MealNames, areDistinct } from './Tracker';
 import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
-import { BodyBoard, WeightDialog } from './Weight';
+import { BodyBoard, CompositionCard, METRICS, MetricCard, WeightDialog } from './Weight';
 
 const WEEK = daysOf('weekly');
 
@@ -123,7 +123,7 @@ const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
 const amountOf = (food: PlannedFood): string => (food.portion ? formatGrams(food.portion.grams) : food.quantity);
 
 /** Logs a planned meal as it is written, or a check once something is logged for it. Only today can be logged here. */
-const LogMeal = ({ meal, day }: { meal: Meal; day: CalorieDay | undefined }) => {
+const LogMeal = ({ meal, day, inWords = false }: { meal: Meal; day: CalorieDay | undefined; inWords?: boolean }) => {
   const { repos } = useContainer();
   const toast = useToast();
   const log = day?.meals.find((m) => m.name === meal.name);
@@ -131,9 +131,9 @@ const LogMeal = ({ meal, day }: { meal: Meal; day: CalorieDay | undefined }) => 
   if (log.entries.length > 0) return <span className="done-mark" role="img" aria-label="Logged">{Icons.check}</span>;
   if (day.date !== today() || !log.canLogAsPlanned) return null;
   return (
-    <button className="play log" aria-label={`Log ${meal.name} as planned`}
+    <button className={inWords ? 'btn grow' : 'log-btn'} aria-label={`Log ${meal.name} as planned`}
       onClick={() => void logPlannedMeal(repos, day.date, meal).then((n) => toast(`Logged ${n} ${n === 1 ? 'food' : 'foods'} as ${meal.name}`))}>
-      {Icons.check}
+      {inWords ? 'Log as planned' : Icons.plus}
     </button>
   );
 };
@@ -141,16 +141,16 @@ const LogMeal = ({ meal, day }: { meal: Meal; day: CalorieDay | undefined }) => 
 /** Foods a card shows before it only counts the rest. */
 const SHOWN_FOODS = 4;
 
-/** A planned meal, with its [days] or what can be done with it; tapping it opens its sheet at [to]. */
-const MealCard = ({ meal, days, to, action }: { meal: Meal; days?: readonly PlanDay[]; to: string; action?: ReactNode }) => {
+/** A meal of the diet with the days it is eaten on; tapping it opens its sheet. */
+const MealCard = ({ meal, days }: { meal: Meal; days: readonly PlanDay[] }) => {
   const n = mealNutrients(meal);
   const hidden = meal.foods.length - SHOWN_FOODS;
   return (
     <section className="card week-card" aria-label={meal.name}>
       <div className="meal-head">
         <div className="grow">
-          <div className="eyebrow">{[meal.time, days && daysText(days)].filter(Boolean).join(' · ')}</div>
-          <Link className="meal-name card-link" to={to}>{meal.name}</Link>
+          <div className="eyebrow">{[meal.time, daysText(days)].filter(Boolean).join(' · ')}</div>
+          <Link className="meal-name card-link" to={`?meal=${meal.id}`}>{meal.name}</Link>
         </div>
         {n && <div className="meal-kcal"><b>{Math.round(n.kcal)}</b><span className="small muted">kcal</span></div>}
       </div>
@@ -158,10 +158,7 @@ const MealCard = ({ meal, days, to, action }: { meal: Meal; days?: readonly Plan
       {meal.foods.slice(0, SHOWN_FOODS).map((f) => (
         <div key={f.id} className="exercise-row"><span>{f.name}</span><span className="muted">{amountOf(f)}</span></div>
       ))}
-      <div className="week-foot">
-        {hidden > 0 && <span className="small muted">+{hidden} more</span>}
-        {action}
-      </div>
+      {hidden > 0 && <div className="small muted">+{hidden} more</div>}
     </section>
   );
 };
@@ -232,28 +229,41 @@ const MealSheet = ({ plan, meal, date, onClose }: { plan: DietPlan; meal: Meal; 
           <Link className="add-row" to={`/food/pick?plan=${plan.id}&meal=${meal.id}`}>{Icons.plus}Add food</Link>
           {days.length > 1 && <button className="link split-link" onClick={() => setDialog({ kind: 'split' })}>Make it different on some days</button>}
         </div>
-        <div className="sheet-foot"><LogMeal meal={meal} day={day} /></div>
+        <div className="sheet-foot"><LogMeal meal={meal} day={day} inWords /></div>
       </div>
     </Modal>
   );
 };
 
-/** One day of the active diet: what it adds up to, then its meals. */
-const DietDay = ({ plan, date, goal }: { plan: DietPlan; date: LocalDate; goal: number | undefined }) => {
-  const day = weekdayOf(date);
-  const meals = mealsOnDay(plan, day);
-  const total = nutrientsOnDay(plan, day);
-  const logged = useStream((c) => observeCalorieDay(c.repos, date, []), [date]);
+/** Today's meals of the active diet, each in a few words; tapping one opens exactly what to eat. */
+const TodayMeals = ({ plan, date }: { plan: DietPlan; date: LocalDate }) => {
+  const meals = mealsOnDay(plan, weekdayOf(date));
+  const day = useStream((c) => observeCalorieDay(c.repos, date, []), [date]);
+  const isLogged = (meal: Meal) => day?.meals.some((m) => m.name === meal.name && m.entries.length > 0) ?? false;
+  const next = day && meals.slice(mealAt(meals, clockNow())).find((m) => !isLogged(m));
   return (
-    <section className="week-day" aria-label={dayName(day)}>
-      {total && (
-        <div className="day-total">
-          <div><b>{Math.round(total.kcal)}</b> <span className="muted">{goal === undefined ? 'kcal planned' : `of ${Math.round(goal)} kcal`}</span></div>
-          <MacroLine n={total} />
-        </div>
-      )}
-      {meals.length === 0 && <Empty>Nothing planned on {dayName(day)}.<br /><Link to={`/food/plan/${plan.id}`}>Edit {plan.name}</Link></Empty>}
-      {meals.map((m) => <MealCard key={m.id} meal={m} action={<LogMeal meal={m} day={logged} />} to={`/food?date=${date}&meal=${m.id}`} />)}
+    <section aria-label="What to eat today">
+      <div className="section-head">
+        <h2>What to eat today</h2>
+        {meals.length > 0 && <span className="chip done">{meals.filter(isLogged).length} of {meals.length} logged</span>}
+      </div>
+      {meals.length === 0 && <Empty>Nothing planned today.<br /><Link to={`/food/plan/${plan.id}`}>Edit {plan.name}</Link></Empty>}
+      {meals.map((meal) => {
+        const n = mealNutrients(meal);
+        return (
+          <section key={meal.id} className={`card week-card today-meal ${meal === next ? 'next' : ''}`} aria-label={meal.name}>
+            <div className="grow">
+              <div className="today-meal-when">
+                {[meal.time, meal.name].filter(Boolean).join(' · ')}
+                {isLogged(meal) ? <span className="chip done">Logged</span> : meal === next && <span className="chip next">Next</span>}
+              </div>
+              <Link className="title card-link" to={`/food?meal=${meal.id}`}>{mealTitle(meal) || 'No foods yet'}</Link>
+              {n && <div className="small muted">{formatKcal(n.kcal)} · {formatMacros(n)}</div>}
+            </div>
+            <LogMeal meal={meal} day={day} />
+          </section>
+        );
+      })}
     </section>
   );
 };
@@ -281,14 +291,19 @@ export const Food = () => {
   const date = today();
   const { repos, community } = useContainer();
   const plans = useStream((c) => c.repos.dietPlans.observePlans());
-  const targets = useStream((c) => observeDailyTargets(c.repos.profile, date), [date]);
+  const weights = useStream((c) => c.repos.profile.observeWeights());
   const [open, setOpen] = useState<'list' | 'add' | 'new' | 'weight' | null>(null);
   const close = () => setOpen(null);
-  const week = Array.from({ length: WEEK.length }, (_, i) => addDays(mondayOnOrBefore(date), i));
-  const [slide, setSlide] = useState(() => Math.max(week.indexOf(params.get('date') ?? date), 0));
   const [importFile, importing] = useImportFileAction();
   const [receive, receiving] = useReceiveAction();
   const href = (p: DietPlan) => `/food/plan/${p.id}`;
+
+  const weigh: FabAction = { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
+  const weighing = open === 'weight' && <WeightDialog date={date} onClose={close} />;
+
+  if (params.get('tab') === 'body') {
+    return <><PageHeader back title="Body" /><BodyBoard /><Fab label="Add a measurement" actions={[weigh]} />{weighing}</>;
+  }
 
   const active = plans?.find((p) => p.isActive);
   const plan = active && asWeek(active);
@@ -305,10 +320,8 @@ export const Food = () => {
   ];
   return (
     <>
-      <h1 className="sr-only">Diet</h1>
-      <h2>Body</h2>
-      <BodyBoard />
-      <h2>Meals</h2>
+      <PageHeader title="Diet" subtitle={dateTitle(date)} />
+      {weights && <><MetricCard metric={METRICS[0]!} entries={weights} size="full" /><CompositionCard entries={weights} onLog={() => setOpen('weight')} /></>}
       {plans === undefined ? <Loading /> : !plan ? (
         <Empty>
           No active diet.<br />
@@ -316,19 +329,15 @@ export const Food = () => {
           <button className="link" onClick={() => setOpen('new')}>{plans.length > 0 ? 'create a new one' : 'Create your first diet'}</button>
         </Empty>
       ) : (
-        <section className="training-week" aria-label="This week">
-          <Carousel label="Days" titles={week.map((d) => `${shortDayName(weekdayOf(d))}\n${Number(d.slice(8))}`)} index={slide} onIndex={setSlide}>
-            {week.map((d) => <DietDay key={d} plan={plan} date={d} goal={targets?.nutrients.kcal} />)}
-          </Carousel>
-        </section>
+        <TodayMeals plan={plan} date={date} />
       )}
       <Fab label="Diet actions" icon={Icons.grid} actions={[
         ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
-        { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') },
+        weigh,
         { label: 'Your diets', short: 'Diets', icon: Icons.list, onSelect: () => setOpen('list') },
         { label: 'Add a diet', short: 'Add', icon: Icons.meal, onSelect: () => setOpen('add') },
       ]} />
-      {plan && meal && <MealSheet key={meal.id} plan={plan} meal={meal} date={params.get('date') ?? undefined} onClose={() => navigate(-1)} />}
+      {plan && meal && <MealSheet key={meal.id} plan={plan} meal={meal} date={date} onClose={() => navigate(-1)} />}
       {open === 'new' && <NewDietDialog onCreate={create} onClose={close} />}
       {open === 'add' && (
         <Modal title="Add a diet" onClose={close}>
@@ -348,7 +357,7 @@ export const Food = () => {
       )}
       {importing}
       {receiving}
-      {open === 'weight' && <WeightDialog date={date} onClose={close} />}
+      {weighing}
     </>
   );
 };
@@ -396,7 +405,7 @@ const PlanBody = ({ plan }: { plan: DietPlan }) => {
         <input type="checkbox" className="switch" checked={plan.isActive} onChange={(e) => void repos.dietPlans.setPlanActive(plan.id, e.target.checked)} /></label>
       <WeekTotal plan={plan} />
       {meals.length === 0 && <Empty>No meals yet.<br />Tap + to add one.</Empty>}
-      {meals.map((m) => <MealCard key={m.id} meal={m} days={daysOfMeal(plan, m.id)} to={`?meal=${m.id}`} />)}
+      {meals.map((m) => <MealCard key={m.id} meal={m} days={daysOfMeal(plan, m.id)} />)}
       <Fab label="Add to this diet" actions={[{ label: 'Add meal', icon: Icons.meal, onSelect: () => setAdding(true) }]} />
       {adding && (
         <MealDialog plan={plan} onClose={() => setAdding(false)}

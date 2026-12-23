@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import {
   BODY_MEASURES, type BodyComposition, type BodyMeasure, type BodyMeasureInfo, type WeightEntry, type WidgetSize, type WidgetSlot,
 } from '../domain/profile';
 import { formatKg, formatWeight, parseNumber } from './format';
 import { useToast } from './hooks';
-import { Icons, Modal } from './kit';
+import { Icons, Modal, ProgressBar } from './kit';
+import { BodyGauge } from './MuscleMap';
 import { WidgetBoard, type WidgetKind } from './Widgets';
 
 type Metric = 'weight' | BodyMeasure;
@@ -76,6 +78,52 @@ export const MetricCard = ({ metric, entries, size }: { metric: MetricInfo; entr
   );
 };
 
+/** What part of the body's weight a measure is, 0 to 100; undefined when it was not measured. */
+const PARTS: readonly { readonly label: string; readonly percentOf: (e: WeightEntry) => number | undefined }[] = [
+  { label: 'Lean mass', percentOf: ({ kg, body }) => (body?.leanKg !== undefined ? (body.leanKg / kg) * 100 : body?.fatPct !== undefined ? 100 - body.fatPct : undefined) },
+  { label: 'Muscle mass', percentOf: ({ kg, body }) => (body?.muscleKg !== undefined ? (body.muscleKg / kg) * 100 : undefined) },
+  { label: 'Body water', percentOf: ({ body }) => body?.waterPct },
+  { label: 'Body fat', percentOf: ({ body }) => body?.fatPct },
+];
+
+/** What the body is made of: each part with its trend, and the chosen one filling the figure. */
+export const CompositionCard = ({ entries, onLog }: { entries: readonly WeightEntry[]; onLog: () => void }) => {
+  const [picked, setPicked] = useState<string | null>(null);
+  const parts = PARTS.flatMap((part) => {
+    const points = entries.flatMap((e): Point[] => { const value = part.percentOf(e); return value === undefined ? [] : [{ id: e.id, date: e.date, value: Math.min(value, 100) }]; });
+    const latest = points.at(-1);
+    return latest ? [{ metric: { key: 'fatPct', label: part.label, unit: '%' } as const, points, latest }] : [];
+  });
+  const shown = parts.find((p) => p.metric.label === picked) ?? parts[0];
+  return (
+    <section className="card" aria-label="Body composition">
+      <div className="row between">
+        <span className="title composition-title">Body composition</span>
+        <Link className="chip" to="/food?tab=body">All charts</Link>
+      </div>
+      <div className="composition">
+        <figure className="composition-body">
+          <BodyGauge percent={shown?.latest.value ?? 0} label={shown ? `${shown.metric.label}: ${Math.round(shown.latest.value)}% of the body` : 'Body'} />
+          {shown && <figcaption className="small muted">{shown.metric.label}</figcaption>}
+        </figure>
+        <div className="grow stack">
+          {parts.map((p) => (
+            <button key={p.metric.label} className={`body-part ${p === shown ? 'on' : ''}`} aria-pressed={p === shown} onClick={() => setPicked(p.metric.label)}>
+              <span className="row between"><span className="small">{p.metric.label}</span><b>{Math.round(p.latest.value * 10) / 10}%</b></span>
+              {p.points.length > 1
+                ? <MetricChart metric={p.metric} points={p.points} height={70} />
+                : <ProgressBar value={p.latest.value} max={100} label={p.metric.label} />}
+            </button>
+          ))}
+          {parts.length === 0 && (
+            <p className="muted">Add body fat, water or muscle when you <button className="link" onClick={onLog}>log your weight</button> to see them here.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /** Every measure as a widget, for any board that offers them. */
 export const metricWidgets = (entries: readonly WeightEntry[]): WidgetKind[] =>
   METRICS.map((m) => ({
@@ -88,7 +136,7 @@ export const metricWidgets = (entries: readonly WeightEntry[]): WidgetKind[] =>
 
 const DEFAULT_BODY: readonly WidgetSlot[] = [{ id: 'weight', size: 'full' }, { id: 'fatPct', size: 'half' }, { id: 'muscleKg', size: 'half' }];
 
-/** The body charts on Diet: weight and scale readings as widgets the user picks and sizes. */
+/** All the body charts, opened from Diet: weight and scale readings as widgets the user picks and sizes. */
 export const BodyBoard = () => {
   const { repos } = useContainer();
   const weights = useStream((c) => c.repos.profile.observeWeights());
