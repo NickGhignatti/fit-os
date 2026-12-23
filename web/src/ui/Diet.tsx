@@ -289,12 +289,6 @@ export const Food = () => {
   const [importFile, importing] = useImportFileAction();
   const [receive, receiving] = useReceiveAction();
   const href = (p: DietPlan) => `/food/plan/${p.id}`;
-  const weigh: FabAction = { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
-  const weighing = open === 'weight' && <WeightDialog date={date} onClose={close} />;
-
-  if (params.get('tab') === 'body') {
-    return <><PageHeader back title="Body" /><BodyBoard /><Fab label="Add a measurement" actions={[weigh]} />{weighing}</>;
-  }
 
   const active = plans?.find((p) => p.isActive);
   const plan = active && asWeek(active);
@@ -312,6 +306,9 @@ export const Food = () => {
   return (
     <>
       <h1 className="sr-only">Diet</h1>
+      <h2>Body</h2>
+      <BodyBoard />
+      <h2>Meals</h2>
       {plans === undefined ? <Loading /> : !plan ? (
         <Empty>
           No active diet.<br />
@@ -327,8 +324,7 @@ export const Food = () => {
       )}
       <Fab label="Diet actions" icon={Icons.grid} actions={[
         ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
-        weigh,
-        { label: 'Body', icon: Icons.person, onSelect: () => navigate('/food?tab=body') },
+        { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') },
         { label: 'Your diets', short: 'Diets', icon: Icons.list, onSelect: () => setOpen('list') },
         { label: 'Add a diet', short: 'Add', icon: Icons.meal, onSelect: () => setOpen('add') },
       ]} />
@@ -352,7 +348,7 @@ export const Food = () => {
       )}
       {importing}
       {receiving}
-      {weighing}
+      {open === 'weight' && <WeightDialog date={date} onClose={close} />}
     </>
   );
 };

@@ -70,7 +70,7 @@ export const MetricCard = ({ metric, entries, size }: { metric: MetricInfo; entr
           <MetricChart metric={metric} points={points} height={size === 'full' ? 120 : 70} />
         </>
       ) : (
-        <p className="small muted">{metric.key === 'weight' ? 'No weigh-ins yet. Log one with the +.' : 'No readings yet. Add one under “More measurements” when you log your weight.'}</p>
+        <p className="small muted">{metric.key === 'weight' ? 'No weigh-ins yet. Log one with the round button below.' : 'No readings yet. Add one under “More measurements” when you log your weight.'}</p>
       )}
     </section>
   );

@@ -447,11 +447,10 @@ describe('the profile', () => {
     expect(await screen.findByText(/^of \d+ goal$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Diet' }));
-    await chooseFromMenu(user, 'Diet actions', 'Body');
     expect(await screen.findByRole('region', { name: 'Weight' })).toHaveTextContent('80 kg');
 
     // more than weight: the arrow opens what a body-composition scale reports
-    await chooseFromMenu(user, 'Add a measurement', 'Log weight');
+    await chooseFromMenu(user, 'Diet actions', 'Log weight');
     const sheet = await dialog('Weight');
     await user.type(within(sheet).getByLabelText('Weight (kg)'), '79.6');
     expect(within(sheet).queryByLabelText('Body fat (%)')).not.toBeInTheDocument();
@@ -1027,7 +1026,6 @@ describe('widgets', () => {
     await device.repos.profile.setWeight('2026-10-01', 81, { waterPct: 57 });
     await device.repos.profile.setWeight('2026-10-08', 80, { waterPct: 58 });
     renderApp('/food', device);
-    await chooseFromMenu(user, 'Diet actions', 'Body');
 
     const body = await screen.findByRole('region', { name: 'Body' });
     expect(within(body).getByRole('img', { name: /Weight trend, from 81 kg to 80 kg/ })).toBeInTheDocument();
