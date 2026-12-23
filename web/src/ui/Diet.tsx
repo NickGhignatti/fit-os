@@ -8,9 +8,9 @@ import { deleteFood, newDietPlan, newMeal, putMeal, splitMeal, updateFood } from
 import { clockNow, mealAt, parseClock, usualTime } from '../domain/mealTime';
 import { portionNutrients, sum } from '../domain/nutrition';
 import { daysOf, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
-import { logPlannedMeal, observeCalorieDay, type CalorieDay } from '../domain/useCases';
+import { logPlannedMeal, logWater, observeCalorieDay, type CalorieDay } from '../domain/useCases';
 import { AmountDialog } from './FoodPicker';
-import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatMacros, shortDayName, today } from './format';
+import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatLitres, formatMacros, shortDayName, today } from './format';
 import { useToast } from './hooks';
 import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, type FabAction } from './kit';
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
@@ -235,6 +235,26 @@ const MealSheet = ({ plan, meal, date, onClose }: { plan: DietPlan; meal: Meal; 
   );
 };
 
+/** One tap's worth of water: a glass. */
+const GLASS_ML = 250;
+
+/** Water drunk today, a glass at a time. */
+const WaterCard = ({ date }: { date: LocalDate }) => {
+  const { repos } = useContainer();
+  const day = useStream((c) => c.repos.foodLog.observeDay(date), [date]);
+  const ml = day?.waterMl ?? 0;
+  return (
+    <section className="card metric half water" aria-label="Water">
+      <div className="row between"><span className="metric-label">Water</span>{Icons.drop}</div>
+      <div><span className="metric-value">{formatLitres(ml)}</span> <span className="small muted">L today</span></div>
+      <div className="water-actions">
+        <button className="icon-btn round" aria-label="Remove 250 ml" disabled={ml === 0} onClick={() => void logWater(repos, date, -GLASS_ML)}>−</button>
+        <button className="btn secondary grow" disabled={!day} onClick={() => void logWater(repos, date, GLASS_ML)}>+ {GLASS_ML} ml</button>
+      </div>
+    </section>
+  );
+};
+
 /** Today's meals of the active diet, each in a few words; tapping one opens exactly what to eat. */
 const TodayMeals = ({ plan, date }: { plan: DietPlan; date: LocalDate }) => {
   const meals = mealsOnDay(plan, weekdayOf(date));
@@ -321,7 +341,11 @@ export const Food = () => {
   return (
     <>
       <PageHeader title="Diet" subtitle={dateTitle(date)} />
-      {weights && <><MetricCard metric={METRICS[0]!} entries={weights} size="full" /><CompositionCard entries={weights} onLog={() => setOpen('weight')} /></>}
+      <div className="side-by-side">
+        <WaterCard date={date} />
+        {weights && <MetricCard metric={METRICS[0]!} entries={weights} size="half" />}
+      </div>
+      {weights && <CompositionCard entries={weights} onLog={() => setOpen('weight')} />}
       {plans === undefined ? <Loading /> : !plan ? (
         <Empty>
           No active diet.<br />

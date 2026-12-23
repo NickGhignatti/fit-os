@@ -1029,6 +1029,15 @@ describe('widgets', () => {
     await device.repos.profile.setWeight('2026-10-08', 80, { waterPct: 58 });
     renderApp('/food', device);
 
+    const water = await screen.findByRole('region', { name: 'Water' });
+    const glass = within(water).getByRole('button', { name: '+ 250 ml' });
+    await waitFor(() => expect(glass).toBeEnabled());
+    await user.click(glass);
+    await user.click(glass);
+    await waitFor(() => expect(water).toHaveTextContent('0.5 L today'));
+    await user.click(within(water).getByRole('button', { name: 'Remove 250 ml' }));
+    await waitFor(() => expect(water).toHaveTextContent('0.25 L today'));
+
     const composition = await screen.findByRole('region', { name: 'Body composition' });
     expect(within(composition).getByRole('img', { name: 'Body water: 58% of the body' })).toBeInTheDocument();
     expect(within(composition).getByRole('img', { name: /Body water trend, from 57% to 58%/ })).toBeInTheDocument();

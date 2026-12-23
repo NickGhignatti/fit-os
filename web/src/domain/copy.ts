@@ -1,6 +1,6 @@
 import { isCustomId } from './catalog';
 import type { DietPlan } from './diet';
-import type { FoodLogDay } from './foodLog';
+import { withWater, type FoodLogDay } from './foodLog';
 import { newId } from './id';
 import type { TrainingPlan } from './trainingPlan';
 import type { Workout } from './workout';
@@ -45,8 +45,6 @@ export const copyWorkout = (workout: Workout, makeId: MakeId = newId): Workout =
   exercises: workout.exercises.map((e) => ({ ...e, id: makeId(), catalogId: portable(e.catalogId), sets: e.sets.map((s) => ({ ...s, id: makeId() })) })),
 });
 
-/** [incoming] appended to [existing] (same date), as new entries. */
-export const mergeFoodLogDay = (existing: FoodLogDay, incoming: FoodLogDay, makeId: MakeId = newId): FoodLogDay => ({
-  date: existing.date,
-  entries: [...existing.entries, ...incoming.entries.map((e) => ({ ...e, id: makeId() }))],
-});
+/** [incoming] added to [existing] (same date): its foods as new entries, and its water. */
+export const mergeFoodLogDay = (existing: FoodLogDay, incoming: FoodLogDay, makeId: MakeId = newId): FoodLogDay =>
+  withWater({ ...existing, entries: [...existing.entries, ...incoming.entries.map((e) => ({ ...e, id: makeId() }))] }, incoming.waterMl ?? 0);

@@ -190,7 +190,7 @@ export class SqlFoodLogRepository implements FoodLogRepository {
   }
 
   async saveDay(day: FoodLogDay): Promise<void> {
-    if (day.entries.length === 0) await this.store.docs.delete(Tables.foodLogDays, day.date);
+    if (day.entries.length === 0 && !day.waterMl) await this.store.docs.delete(Tables.foodLogDays, day.date);
     else await this.store.docs.put(Tables.foodLogDays, day);
   }
 

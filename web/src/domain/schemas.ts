@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EQUIPMENT, MUSCLES, type CustomExercise } from './catalog';
 import type { DietPlan } from './diet';
-import type { FoodLogDay } from './foodLog';
+import { MAX_WATER_ML, type FoodLogDay } from './foodLog';
 import type { FoodItem } from './nutrition';
 import { BODY_MEASURES, MAX_MEALS, type BodyMeasure, type Profile, type WeightEntry } from './profile';
 import { METRICS, type ProgressEntry } from './progress';
@@ -172,6 +172,7 @@ export const workoutSchema: Schema<Workout> = z.object({
 export const foodLogDaySchema: Schema<FoodLogDay> = z.object({
   date,
   entries: z.array(z.object({ id, meal: text(80), portion })).max(500),
+  waterMl: z.number().int().nonnegative().max(MAX_WATER_ML).optional(),
 });
 
 const widgetSlots = z.array(z.object({ id: text(40), size: z.enum(['half', 'full']) })).max(40);

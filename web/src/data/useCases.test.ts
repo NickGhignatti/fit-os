@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addFood, addPlannedExercise, addSet, deleteSet, newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../domain/edit';
 import { portionOf, type FoodItem } from '../domain/nutrition';
 import type { Stream } from '../domain/repositories';
+import { mergeFoodLogDay } from '../domain/copy';
+import { foodLogDaySchema } from '../domain/schemas';
 import {
   addSetLikeLast,
   copyWorkoutTo,
   logPlannedMeal,
   logSet,
+  logWater,
   observeCalorieDay,
   observeDailyTargets,
   observeDayAgenda,
@@ -266,6 +269,23 @@ describe('observing', () => {
     const day = await nextWhere(observeCalorieDay(r, MONDAY, []), (d) => d.meals.length === 2);
     expect(day.meals.map((m) => [m.name, m.canLogAsPlanned])).toEqual([['Lunch', false], ['Snack', false]]);
     expect(day.eaten.kcal).toBe(330);
+  });
+
+  it('counts water apart from the meals, and neither loses the other', async () => {
+    const r = repos();
+    await logWater(r, MONDAY, -250);
+    expect(await r.foodLog.getDay(MONDAY)).toEqual({ date: MONDAY, entries: [] }); // nothing to take back
+    await logWater(r, MONDAY, 250);
+    await logWater(r, MONDAY, 250);
+    const lunch = { ...newMeal('Lunch'), foods: [{ id: 'f', name: 'Pollo', quantity: '', portion: portionOf(chicken, 100) }] };
+    await logPlannedMeal(r, MONDAY, lunch);
+    const day = await r.foodLog.getDay(MONDAY);
+    expect([day.waterMl, day.entries.length]).toEqual([500, 1]);
+
+    await r.foodLog.saveDay({ ...day, entries: [] });
+    expect((await r.foodLog.getDay(MONDAY)).waterMl).toBe(500); // removing the last food keeps the water
+    expect(mergeFoodLogDay(day, day).waterMl).toBe(1000);
+    expect(foodLogDaySchema.parse(day).waterMl).toBe(500); // so backups carry it
   });
 
   it('falls back to default meals without a diet', async () => {

@@ -1,6 +1,6 @@
 import { mealNutrients, mealsOn, type DietPlan, type Meal } from './diet';
 import { addSet, newTrainingPlan, newWorkout, updateSet } from './edit';
-import { eaten, emptyDay, type FoodLogDay, type FoodLogEntry } from './foodLog';
+import { eaten, withWater, type FoodLogDay, type FoodLogEntry } from './foodLog';
 import { newId } from './id';
 import { sum, type Nutrients } from './nutrition';
 import { targetsForProfile } from './nutritionTargets';
@@ -287,6 +287,10 @@ export const saveWorkoutAsPlan = (
     return plan.id;
   });
 
+/** Adds [ml] of water to the day, or takes some back when negative. */
+export const logWater = (deps: { foodLog: FoodLogRepository; transaction: TransactionRunner }, date: LocalDate, ml: number): Promise<void> =>
+  deps.transaction.run(async () => deps.foodLog.saveDay(withWater(await deps.foodLog.getDay(date), ml)));
+
 /** Logs every food of a planned meal that has nutrition data, under the meal's name; returns how many. */
 export const logPlannedMeal = (
   deps: { foodLog: FoodLogRepository; transaction: TransactionRunner },
@@ -298,7 +302,7 @@ export const logPlannedMeal = (
     if (portions.length === 0) return 0;
     const day: FoodLogDay = await deps.foodLog.getDay(date);
     await deps.foodLog.saveDay({
-      ...(day.entries.length === 0 ? emptyDay(date) : day),
+      ...day,
       entries: [...day.entries, ...portions.map((portion) => ({ id: newId(), meal: meal.name, portion }))],
     });
     return portions.length;

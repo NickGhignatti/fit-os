@@ -1065,6 +1065,13 @@ a.chip { text-decoration: none; }
 .metric.half .metric-value { font-size: 22px; }
 .metric .chart { display: block; width: 100%; height: auto; margin-top: 8px; }
 .metric.half .chart { height: 56px; }
+.side-by-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.side-by-side > .card { margin: 0; }
+.water { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.water .row svg { color: var(--accent); }
+.water-actions { display: flex; align-items: center; gap: 6px; }
+.water-actions .icon-btn { flex: none; }
+.water-actions .btn { min-width: 0; padding-inline: 6px; white-space: nowrap; }
 .metric.full .chart { height: 110px; }
 
 /* Out of sight but still read out and reachable by keyboard. */

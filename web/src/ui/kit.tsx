@@ -151,6 +151,7 @@ export const Icons = {
   close: <Glyph d="M6 6l12 12M18 6L6 18" />,
   pencil: <Glyph d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
   help: <Glyph d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.5h.01" />,
+  drop: <Glyph d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" />,
   trash: <Glyph d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
   check: <Glyph d="M5 12.5l4.5 4.5L19 7.5" />,
   sync: <Glyph d="M4 11a8 8 0 0 1 14-4.3L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.3L4 15M4 20v-5h5" />,

@@ -12,7 +12,12 @@ export interface FoodLogEntry {
 export interface FoodLogDay {
   readonly date: LocalDate;
   readonly entries: readonly FoodLogEntry[];
+  /** Millilitres of water drunk; absent on days saved before it was counted. */
+  readonly waterMl?: number;
 }
+
+/** More than anyone drinks in a day; also the most the stored day accepts. */
+export const MAX_WATER_ML = 20_000;
 
 export const emptyDay = (date: LocalDate): FoodLogDay => ({ date, entries: [] });
 
@@ -22,6 +27,12 @@ export const eaten = (entries: readonly FoodLogEntry[]): Nutrients => sum(entrie
 export const entriesOfMeal = (day: FoodLogDay, meal: string): FoodLogEntry[] => day.entries.filter((e) => e.meal === meal);
 
 export const withEntry = (day: FoodLogDay, entry: FoodLogEntry): FoodLogDay => ({ ...day, entries: [...day.entries, entry] });
+
+/** The day with [ml] more water, or less when negative. */
+export const withWater = (day: FoodLogDay, ml: number): FoodLogDay => ({
+  ...day,
+  waterMl: Math.min(Math.max((day.waterMl ?? 0) + ml, 0), MAX_WATER_ML),
+});
 
 export const withoutEntry = (day: FoodLogDay, id: string): FoodLogDay => ({
   ...day,
