@@ -405,7 +405,6 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .round-btn svg { width: 26px; height: 26px; }
 .round-btn.yes { background: var(--accent); }
 .round-btn.no { background: var(--danger); }
-.round-btn.plain { background: var(--surface-muted); color: var(--ink); }
 .round-btn:active { transform: scale(0.94); }
 .round-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -757,6 +756,7 @@ svg.chart { width: 100%; height: auto; }
 .modal:has(.session-sheet) .modal-title { padding-right: 56px; font-size: 24px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .icon-btn.sheet-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; }
 .sheet-close svg { width: 18px; height: 18px; }
+a.sheet-close svg { width: 24px; height: 24px; }
 .session-sheet { display: flex; flex-direction: column; min-height: 0; }
 .sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .sheet-top { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }

@@ -68,7 +68,6 @@ describe('creating a plan with an AI', () => {
     expect(plan).toMatchObject({ name: 'Jump Day', isActive: false });
 
     await user.click(screen.getByRole('button', { name: /^Pull-ups/ }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Edit exercise' })).getByRole('radio', { name: 'More' }));
     expect(await screen.findByRole('link', { name: 'How to do it' })).toHaveAttribute('href', '/exercises/Pullups'); // linked by name
   });
 

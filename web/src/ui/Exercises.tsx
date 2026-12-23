@@ -269,6 +269,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
   };
   return (
     <Modal title={current ? 'Edit exercise' : 'Add exercise'} onClose={onClose}>
+      {current && exercise && <Link className="icon-btn sheet-close" aria-label="How to do it" to={`/exercises/${encodeURIComponent(exercise.id)}`}>{Icons.help}</Link>}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="add-head">
           {exercise && exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
@@ -322,7 +323,6 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
               <input type="checkbox" className="switch" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /></label>
             <ProgressionFields value={progression} onChange={setProgression} />
             {timed && <Stepper label="Holds in each set" value={shared.holds} onChange={(holds) => setAmounts(amounts.map((a) => ({ ...a, holds })))} />}
-            {exercise && <Link to={`/exercises/${encodeURIComponent(exercise.id)}`}>How to do it</Link>}
           </>
         ) : (
           <>
@@ -332,8 +332,9 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
         )}
         <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="row between">
-          <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>
-          {onDelete && <button type="button" className="round-btn plain" aria-label="Delete exercise" onClick={onDelete}>{Icons.trash}</button>}
+          {onDelete
+            ? <button type="button" className="round-btn no" aria-label="Delete exercise" onClick={onDelete}>{Icons.trash}</button>
+            : <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>}
           <button type="submit" className="round-btn yes" aria-label={current ? 'Save' : 'Add'} disabled={!valid}>{Icons.check}</button>
         </div>
       </form>

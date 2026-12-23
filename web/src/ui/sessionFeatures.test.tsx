@@ -77,6 +77,12 @@ describe('a plan', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect((await saved())[1]!.sets.map((s) => [s.reps, s.seconds, s.kind])).toEqual([[5, 10, null], [5, 5, 'warmup']]));
 
+    form = await open(/^Push/); // tapping outside goes back without saving
+    await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
+    await user.click(form.parentElement!);
+    expect(form).not.toBeInTheDocument();
+    expect((await saved())[1]!.sets).toHaveLength(2);
+
     form = await open(/^Push/);
     await user.click(within(form).getByRole('button', { name: 'Delete exercise' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Delete exercise?' })).getByRole('button', { name: 'Delete' }));
