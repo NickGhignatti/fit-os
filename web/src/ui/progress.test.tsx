@@ -235,7 +235,7 @@ describe('during a workout', () => {
     expect(await screen.findByText(/: 1 × 5 × 100 kg/)).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Set 1 not done' }));
     expect((await screen.findByText('New best!')).parentElement).toHaveTextContent('Squat: 105 kg × 5');
-    expect(screen.getByText(/525 kg lifted/)).toBeInTheDocument();
+    expect(await screen.findByText(/525 kg lifted/)).toBeInTheDocument();
   });
 
   it('stays quiet when the set is not a new best, or when there was nothing to beat', async () => {
