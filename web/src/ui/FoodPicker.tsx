@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { lookUpBarcode, searchFoods, type ProductSearch } from '../domain/catalog';
+import { asWeek, mealsOfWeek, packWeek } from '../domain/diet';
 import { addFood } from '../domain/edit';
 import { withEntry } from '../domain/foodLog';
 import { newId } from '../domain/id';
@@ -9,9 +10,10 @@ import { isPackagedProduct, portionNutrients, portionOf, type FoodItem, type Por
 import { observeCalorieDay } from '../domain/useCases';
 import { DEFAULT_MEALS, formatGrams, formatKcal, formatMacros, parseNumber } from './format';
 import { useAsync } from './hooks';
-import { Empty, Loading, Modal, PageHeader, useDebounced } from './kit';
+import { Empty, Loading, Modal, PageHeader, RoundActions, useDebounced } from './kit';
 import { ScannerDialog } from './Scanner';
-import { mealNamesOf } from './Tracker';
+import { Stepper } from './SetFields';
+import { MacroLine, mealNamesOf } from './Tracker';
 
 const SOURCE_LABEL = { crea: 'CREA', off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
 const sourceOf = (food: FoodItem) => SOURCE_LABEL[food.id.split(':')[0] as keyof typeof SOURCE_LABEL];
@@ -29,27 +31,28 @@ const FoodRow = ({ food, favorite, onPick, onToggleFavorite }: {
   </div>
 );
 
-/** How much of a food: grams, or a serving, with the nutrition shown live. */
-const AmountDialog = ({ food, onSubmit, onClose }: { food: FoodItem; onSubmit: (portion: Portion) => void; onClose: () => void }) => {
-  const [text, setText] = useState(String(food.servingGrams ?? 100));
+/** How much of a food: grams, or a serving, with the nutrition shown live. With [grams] it changes a food already there. */
+export const AmountDialog = ({ food, grams: current, onSubmit, onDelete, onClose }: {
+  food: FoodItem; grams?: number; onSubmit: (portion: Portion) => void; onDelete?: () => void; onClose: () => void;
+}) => {
+  const [text, setText] = useState(String(current ?? food.servingGrams ?? 100));
   const grams = parseNumber(text);
   const valid = grams !== null && grams > 0 && grams <= 100_000;
   const nutrients = valid ? portionNutrients(portionOf(food, grams)) : null;
   return (
     <Modal title={food.name} onClose={onClose}>
       <form className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); if (valid) { onSubmit(portionOf(food, grams)); onClose(); } }}>
-        <p className="small muted">{formatKcal(food.per100g.kcal)} per 100 g · {formatMacros(food.per100g)}</p>
-        <label className="stack"><span className="small muted">Grams</span>
-          <input className="field" inputMode="decimal" value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
-        <div className="pills">
+        <Stepper label="Grams" step={10} value={text} onChange={setText} />
+        <div className="pills centered">
           <button type="button" className="pill" onClick={() => setText('100')}>100 g</button>
           {food.servingGrams && <button type="button" className="pill" onClick={() => setText(String(food.servingGrams))}>1 serving ({formatGrams(food.servingGrams)})</button>}
         </div>
-        {nutrients && <p><span className="title">{formatKcal(nutrients.kcal)}</span> <span className="muted">· {formatMacros(nutrients)}</span></p>}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Add</button>
+        <div className="amount-total" aria-live="polite">
+          <div><b>{nutrients ? Math.round(nutrients.kcal) : '–'}</b> <span className="muted">kcal</span></div>
+          {nutrients && <MacroLine n={nutrients} />}
+          <div className="small muted">{formatKcal(food.per100g.kcal)} per 100 g</div>
         </div>
+        <RoundActions label={current === undefined ? 'Add' : 'Save'} disabled={!valid} onDelete={onDelete} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -136,6 +139,8 @@ export const FoodPicker = () => {
   const names = profile ? mealNamesOf(profile) : DEFAULT_MEALS;
   const day = useStream((c) => observeCalorieDay(c.repos, date ?? '1970-01-01', names), [date, names.join('\n')]);
   const meals = day ? [...day.meals.map((m) => m.name), ...(day.meals.some((m) => m.name === meal) || !meal ? [] : [meal])] : [];
+  const planned = useAsync(async () => (planId ? await repos.dietPlans.getPlan(planId) : undefined), [planId]);
+  const plannedMeal = planned.state === 'ready' && planned.value ? mealsOfWeek(asWeek(planned.value)).find((m) => m.id === meal)?.name : undefined;
   const favorites = useStream((c) => c.repos.favorites.observeFavorites());
   const recent = useStream((c) => c.repos.foodLog.observeRecentFoods(10));
   const offline = useAsync(() => (debounced ? searchFoods(repos, debounced) : Promise.resolve([])), [debounced]);
@@ -173,7 +178,7 @@ export const FoodPicker = () => {
     await repos.transaction.run(async () => {
       if (forPlan) {
         const plan = await repos.dietPlans.getPlan(planId);
-        if (plan) await repos.dietPlans.save(addFood(plan, meal, portion.food.name, '', portion));
+        if (plan) await repos.dietPlans.save(packWeek(addFood(asWeek(plan), meal, portion.food.name, '', portion)));
       } else if (date) {
         const day = await repos.foodLog.getDay(date);
         await repos.foodLog.saveDay(withEntry(day, { id: newId(), meal, portion }));
@@ -184,7 +189,7 @@ export const FoodPicker = () => {
 
   const addText = async (name: string, quantity: string) => {
     const plan = planId ? await repos.dietPlans.getPlan(planId) : undefined;
-    if (plan) await repos.dietPlans.save(addFood(plan, meal, name, quantity, null));
+    if (plan) await repos.dietPlans.save(packWeek(addFood(asWeek(plan), meal, name, quantity, null)));
     navigate(-1);
   };
 
@@ -195,7 +200,7 @@ export const FoodPicker = () => {
 
   return (
     <>
-      <PageHeader back title={`Add to ${meal || 'meal'}`} />
+      <PageHeader back title={`Add to ${(forPlan ? plannedMeal : meal) || 'meal'}`} />
       {date && !forPlan && meals.length > 1 && (
         <div className="pills" role="radiogroup" aria-label="Meal">
           {meals.map((name) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mealNutrients, nutrientsOnDay, plannedDays, type DietPlan, type Meal } from './diet';
+import { mealNutrients, nutrientsOnDay, type DietPlan, type Meal } from './diet';
 import { parseFoodId, portionNutrients, portionOf, type FoodItem } from './nutrition';
 import { restingKcal, targetsForProfile } from './nutritionTargets';
 import { addDays, mondayOnOrBefore, planDayOn, weekdayOf } from './plan';
@@ -202,7 +202,6 @@ describe('nutrition', () => {
     const plan: DietPlan = { id: 'd', name: 'Cut', recurrence: 'weekly', isActive: true, meals: { 2: [meal], 3: [] } };
     expect(nutrientsOnDay(plan, 2)?.protein).toBe(23);
     expect(nutrientsOnDay(plan, 3)).toBeNull();
-    expect(plannedDays(plan)).toEqual([2]);
   });
 });
 

@@ -13,7 +13,7 @@ import {
   CATEGORY_LABEL, EQUIPMENT_LABEL, KIND_LABEL, LEVEL_LABEL, MUSCLE_LABEL, parseNumber,
 } from './format';
 import { useAsync, useToast } from './hooks';
-import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestWheel, Segmented, useDebounced } from './kit';
+import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RoundActions, RestWheel, Segmented, useDebounced } from './kit';
 import { MuscleMap, levelsOf } from './MuscleMap';
 import { ExerciseProgressSection } from './Progress';
 import {
@@ -331,12 +331,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
           </>
         )}
         <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <div className="row between">
-          {onDelete
-            ? <button type="button" className="round-btn no" aria-label="Delete exercise" onClick={onDelete}>{Icons.trash}</button>
-            : <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>}
-          <button type="submit" className="round-btn yes" aria-label={current ? 'Save' : 'Add'} disabled={!valid}>{Icons.check}</button>
-        </div>
+        <RoundActions label={current ? 'Save' : 'Add'} disabled={!valid} onDelete={onDelete} deleteLabel="Delete exercise" onClose={onClose} />
       </form>
     </Modal>
   );

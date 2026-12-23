@@ -146,8 +146,8 @@ describe('plans', () => {
 
   it('keeps at most one diet active', async () => {
     const repo = sqlDietPlans(db);
-    const a = newDietPlan('A', 'daily');
-    const b = newDietPlan('B', 'daily');
+    const a = newDietPlan('A');
+    const b = newDietPlan('B');
     await repo.save(a);
     await repo.save(b);
 
@@ -392,10 +392,10 @@ describe('restoring workout plans from a backup', () => {
 
   it('still keeps only one diet active', async () => {
     const source = testStore();
-    for (const name of ['One', 'Two']) await source.docs.put(Tables.dietPlans, { ...newDietPlan(name, 'daily'), isActive: true });
+    for (const name of ['One', 'Two']) await source.docs.put(Tables.dietPlans, { ...newDietPlan(name), isActive: true });
     const parsed = parseBackup(JSON.stringify(await exportBackup(source)));
     if (!parsed.ok) throw new Error(parsed.error);
-    await db.docs.put(Tables.dietPlans, { ...newDietPlan('Existing', 'daily'), isActive: true });
+    await db.docs.put(Tables.dietPlans, { ...newDietPlan('Existing'), isActive: true });
     await restoreBackup(db, parsed.backup);
     expect((await db.direct.list(Tables.dietPlans)).filter((p) => p.isActive)).toHaveLength(1);
   });

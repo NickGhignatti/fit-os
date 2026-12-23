@@ -1,10 +1,10 @@
 import { mealNutrients, mealsOn, type DietPlan, type Meal } from './diet';
-import { addSet, newTrainingPlan, newWorkout, replaceMeals, updateSet } from './edit';
+import { addSet, newTrainingPlan, newWorkout, updateSet } from './edit';
 import { eaten, emptyDay, type FoodLogDay, type FoodLogEntry } from './foodLog';
 import { newId } from './id';
 import { sum, type Nutrients } from './nutrition';
 import { targetsForProfile } from './nutritionTargets';
-import { addDays, mondayOnOrBefore, type LocalDate, type PlanDay } from './plan';
+import { addDays, mondayOnOrBefore, type LocalDate } from './plan';
 import { ageOn, type DailyTargets } from './profile';
 import type {
   DietPlanRepository,
@@ -285,22 +285,6 @@ export const saveWorkoutAsPlan = (
     const plan = newTrainingPlan(name, 'daily', { 0: workoutToPlan(workout) });
     await deps.trainingPlans.save(plan);
     return plan.id;
-  });
-
-/** Within a diet plan, replaces the meals of [targets] with a copy of [source]'s. */
-export const copyDietDay = (
-  deps: { dietPlans: DietPlanRepository; transaction: TransactionRunner },
-  planId: string,
-  source: PlanDay,
-  targets: ReadonlySet<PlanDay>,
-): Promise<void> =>
-  deps.transaction.run(async () => {
-    const plan = await deps.dietPlans.getPlan(planId);
-    if (!plan) return;
-    const meals = plan.meals[source] ?? [];
-    let result: DietPlan = plan;
-    for (const target of targets) if (target !== source) result = replaceMeals(result, target, meals);
-    await deps.dietPlans.save(result);
   });
 
 /** Logs every food of a planned meal that has nutrition data, under the meal's name; returns how many. */

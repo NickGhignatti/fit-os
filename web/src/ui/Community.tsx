@@ -198,13 +198,6 @@ export const CommunityPlanScreen = () => {
   );
 };
 
-/** The round button beside a screen's title that opens the community. Hidden in builds without accounts. */
-export const CommunityButton = ({ label }: { label: string }) => {
-  const { community } = useContainer();
-  if (!community) return null;
-  return <Link className="icon-btn" aria-label={label} to="/community">{Icons.community}</Link>;
-};
-
 /** "Publish to community" for a plan the user owns: signs in first when needed. */
 export const PublishDialog = ({ kind, plan, onClose }: { kind: PlanKind; plan: TrainingPlan | DietPlan; onClose: () => void }) => {
   const { community } = useContainer();

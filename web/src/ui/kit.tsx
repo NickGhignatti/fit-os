@@ -407,6 +407,18 @@ export const EnergyCard = ({ label, eaten, goal, goalLabel = 'goal', macroGoals,
   );
 };
 
+/** The two round buttons that end a form: on the left cancel, or delete when there is something to delete; on the right [label]. */
+export const RoundActions = ({ label, disabled, onDelete, deleteLabel = 'Delete', onClose }: {
+  label: string; disabled?: boolean; onDelete?: () => void; deleteLabel?: string; onClose: () => void;
+}) => (
+  <div className="row between">
+    {onDelete
+      ? <button type="button" className="round-btn no" aria-label={deleteLabel} onClick={onDelete}>{Icons.trash}</button>
+      : <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>}
+    <button type="submit" className="round-btn yes" aria-label={label} disabled={disabled}>{Icons.check}</button>
+  </div>
+);
+
 export const Loading = () => <p className="muted" role="status">Loading…</p>;
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;

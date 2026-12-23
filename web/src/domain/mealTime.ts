@@ -29,6 +29,18 @@ export const mealTimes = (meals: readonly { name: string; time?: string | null }
       ?? USUAL[meal.name.trim().toLowerCase()]
       ?? (meals.length === 1 ? 13 * 60 : 8 * 60 + Math.round((12 * 60 * i) / (meals.length - 1))));
 
+/** The usual time of a meal with this name, "08:00"; empty when the name says nothing. */
+export const usualTime = (name: string): string => {
+  const at = USUAL[name.trim().toLowerCase()];
+  return at === undefined ? '' : `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+};
+
+/** The meals sorted by [mealTimes]; those at the same time keep their order. */
+export const inClockOrder = <M extends { name: string; time?: string | null }>(meals: readonly M[]): M[] => {
+  const times = mealTimes(meals);
+  return meals.map((meal, i) => ({ meal, at: times[i]! })).sort((a, b) => a.at - b.at).map(({ meal }) => meal);
+};
+
 /** The position of the meal closest in time to [now]; the earlier one on a tie. 0 when there are none. */
 export const mealAt = (meals: readonly { name: string; time?: string | null }[], now: ClockMinutes): number => {
   const times = mealTimes(meals);

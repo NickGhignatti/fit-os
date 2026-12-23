@@ -1,238 +1,412 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
-import { addMeal, deleteFood, deleteMeal, newDietPlan, updateFood, updateMeal } from '../domain/edit';
-import { mealNutrients, mealsOnDay, nutrientsOnDay, plannedDays, type DietPlan, type Meal, type PlannedFood } from '../domain/diet';
-import { portionNutrients, portionOf } from '../domain/nutrition';
-import { daysOf, type PlanDay } from '../domain/plan';
-import { copyDietDay } from '../domain/useCases';
-import { dayName, formatGrams, formatKcal, parseNumber, shortDayName, today } from './format';
-import { CommunityButton } from './Community';
+import {
+  asWeek, daysOfMeal, mealNutrients, mealsOfWeek, mealsOnDay, nutrientsOnDay, packWeek, sameNamed, type DietPlan, type Meal, type PlannedFood,
+} from '../domain/diet';
+import { deleteFood, newDietPlan, newMeal, putMeal, splitMeal, updateFood } from '../domain/edit';
+import { parseClock, usualTime } from '../domain/mealTime';
+import { portionNutrients, sum } from '../domain/nutrition';
+import { addDays, daysOf, mondayOnOrBefore, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
+import { logPlannedMeal, observeCalorieDay, observeDailyTargets, type CalorieDay } from '../domain/useCases';
+import { AmountDialog } from './FoodPicker';
+import { DEFAULT_MEALS, dayName, formatGrams, formatKcal, shortDayName, today } from './format';
 import { useToast } from './hooks';
-import { MacroLine } from './Tracker';
-import { ActionMenu, Carousel, ConfirmDialog, Empty, Fab, Icons, Loading, MacroChips, Modal, PageHeader, type FabAction } from './kit';
-import { DIET_TEXTS, PlanList, PlanMenu, usePlanCreation, usePlanDay } from './Plans';
+import { Carousel, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, type FabAction } from './kit';
+import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
+import { MacroLine, MealNames, areDistinct } from './Tracker';
 import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
 import { BodyBoard, WeightDialog } from './Weight';
 
+const WEEK = daysOf('weekly');
+
+/** "Every day", "Sunday", or "Mon, Wed, Fri". */
+const daysText = (days: readonly PlanDay[]): string =>
+  days.length === WEEK.length ? 'Every day' : days.length === 1 ? dayName(days[0]!) : days.map(shortDayName).join(', ');
+
 const dietSummary = (plan: DietPlan): string => {
-  const days = plannedDays(plan);
-  if (days.length === 0) return 'No meals yet';
-  if (plan.recurrence === 'daily') {
-    const n = mealsOnDay(plan, 0).length;
-    return `${n} ${n === 1 ? 'meal' : 'meals'}`;
+  const n = mealsOfWeek(asWeek(plan)).length;
+  return n === 0 ? 'No meals yet' : `${n} ${n === 1 ? 'meal' : 'meals'}`;
+};
+
+/** The days of the week as round buttons, any number of them on. */
+const DayToggles = ({ label, days = WEEK, value, onChange }: {
+  label: string; days?: readonly PlanDay[]; value: readonly PlanDay[]; onChange: (days: PlanDay[]) => void;
+}) => (
+  <div className="day-toggles" role="group" aria-label={label}>
+    {days.map((d) => {
+      const on = value.includes(d);
+      return (
+        <button key={d} type="button" aria-label={dayName(d)} aria-pressed={on} className={on ? 'on' : ''}
+          onClick={() => onChange(WEEK.filter((x) => (x === d ? !on : value.includes(x))))}>
+          {dayName(d)[0]}
+        </button>
+      );
+    })}
+  </div>
+);
+
+/** A meal's name, time and days, new or changed. */
+const MealDialog = ({ plan, meal, onSubmit, onDelete, onClose }: {
+  plan: DietPlan; meal?: Meal; onSubmit: (meal: Meal, days: readonly PlanDay[]) => void; onDelete?: () => void; onClose: () => void;
+}) => {
+  const [name, setName] = useState(meal?.name ?? '');
+  const [time, setTime] = useState(() => (meal && parseClock(meal.time) !== null ? meal.time.trim().replace('.', ':').padStart(5, '0') : ''));
+  const [timed, setTimed] = useState(false);
+  const [picked, setPicked] = useState<readonly PlanDay[] | null>(null);
+  const taken = WEEK.filter((d) => mealsOnDay(plan, d).some((m) => sameNamed(m, { id: meal?.id ?? '', name })));
+  // Until the days are touched, a new meal goes on those that have no meal by its name.
+  const days = picked ?? (meal ? daysOfMeal(plan, meal.id) : WEEK.filter((d) => !taken.includes(d)));
+  const replaced = days.filter((d) => taken.includes(d));
+  const valid = name.trim() !== '' && days.length > 0;
+  return (
+    <Modal title={meal ? 'Edit meal' : 'Add meal'} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        // A time written before there was a clock ("after training") stays until a new one is set.
+        onSubmit({ ...(meal ?? newMeal(name)), name: name.trim(), time: timed || !meal ? time : time || meal.time }, days);
+        onClose();
+      }}>
+        <input className="field" aria-label="Meal" placeholder="Name, e.g. Breakfast" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        {!meal && (
+          <div className="pills wrap">
+            {DEFAULT_MEALS.map((n) => (
+              <button key={n} type="button" className={`pill ${n === name ? 'on' : ''}`} onClick={() => { setName(n); setTime(usualTime(n)); }}>{n}</button>
+            ))}
+          </div>
+        )}
+        <label className="row"><span className="grow">Time</span>
+          <input className="field time-field" type="time" value={time} onChange={(e) => { setTimed(true); setTime(e.target.value); }} /></label>
+        <div className="row between"><span>Days</span><span className="small muted">{days.length > 0 ? daysText(days) : 'Choose at least one'}</span></div>
+        <DayToggles label="Days" value={days} onChange={setPicked} />
+        {replaced.length > 0 && <p className="small danger-text">Replaces the {name.trim()} already planned: {daysText(replaced)}.</p>}
+        <RoundActions label={meal ? 'Save' : 'Add'} disabled={!valid} onDelete={onDelete} deleteLabel="Delete meal" onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
+/** Chooses the days that get their own copy of a meal. */
+const SplitDialog = ({ meal, days, onSubmit, onClose }: {
+  meal: Meal; days: readonly PlanDay[]; onSubmit: (days: readonly PlanDay[]) => void; onClose: () => void;
+}) => {
+  const [picked, setPicked] = useState<readonly PlanDay[]>([]);
+  return (
+    <Modal title={`A different ${meal.name}`} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); onSubmit(picked); }}>
+        <p className="muted">On which days? They get their own copy, and changing it leaves the other days as they are.</p>
+        <DayToggles label="Days" days={days} value={picked} onChange={setPicked} />
+        <RoundActions label="Continue" disabled={picked.length === 0 || picked.length === days.length} onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
+/** A food without nutrition data: only what was written about it. */
+const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
+  food: PlannedFood; onSubmit: (name: string, quantity: string) => void; onDelete: () => void; onClose: () => void;
+}) => {
+  const [name, setName] = useState(food.name);
+  const [quantity, setQuantity] = useState(food.quantity);
+  return (
+    <Modal title="Edit food" onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
+        <input className="field" aria-label="Food" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="field" aria-label="Quantity" placeholder="Quantity (optional), e.g. 1 cup" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        <RoundActions label="Save" disabled={!name.trim()} onDelete={onDelete} deleteLabel="Delete food" onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
+const amountOf = (food: PlannedFood): string => (food.portion ? formatGrams(food.portion.grams) : food.quantity);
+
+/** Logs a planned meal as it is written, or a check once something is logged for it. Only today can be logged here. */
+const LogMeal = ({ meal, day }: { meal: Meal; day: CalorieDay | undefined }) => {
+  const { repos } = useContainer();
+  const toast = useToast();
+  const log = day?.meals.find((m) => m.name === meal.name);
+  if (!day || !log) return null;
+  if (log.entries.length > 0) return <span className="done-mark" role="img" aria-label="Logged">{Icons.check}</span>;
+  if (day.date !== today() || !log.canLogAsPlanned) return null;
+  return (
+    <button className="play log" aria-label={`Log ${meal.name} as planned`}
+      onClick={() => void logPlannedMeal(repos, day.date, meal).then((n) => toast(`Logged ${n} ${n === 1 ? 'food' : 'foods'} as ${meal.name}`))}>
+      {Icons.check}
+    </button>
+  );
+};
+
+/** Foods a card shows before it only counts the rest. */
+const SHOWN_FOODS = 4;
+
+/** A planned meal, with its [days] or what can be done with it; tapping it opens its sheet at [to]. */
+const MealCard = ({ meal, days, to, action }: { meal: Meal; days?: readonly PlanDay[]; to: string; action?: ReactNode }) => {
+  const n = mealNutrients(meal);
+  const hidden = meal.foods.length - SHOWN_FOODS;
+  return (
+    <section className="card week-card" aria-label={meal.name}>
+      <div className="meal-head">
+        <div className="grow">
+          <div className="eyebrow">{[meal.time, days && daysText(days)].filter(Boolean).join(' · ')}</div>
+          <Link className="meal-name card-link" to={to}>{meal.name}</Link>
+        </div>
+        {n && <div className="meal-kcal"><b>{Math.round(n.kcal)}</b><span className="small muted">kcal</span></div>}
+      </div>
+      {meal.foods.length === 0 && <p className="small muted">No foods yet. Tap to add some.</p>}
+      {meal.foods.slice(0, SHOWN_FOODS).map((f) => (
+        <div key={f.id} className="exercise-row"><span>{f.name}</span><span className="muted">{amountOf(f)}</span></div>
+      ))}
+      <div className="week-foot">
+        {hidden > 0 && <span className="small muted">+{hidden} more</span>}
+        {action}
+      </div>
+    </section>
+  );
+};
+
+/**
+ * One meal of the diet, opened from its card: tap a food to change how much, add others, or change
+ * the meal itself with the pencil. What changes, changes on every day the meal is on.
+ */
+const MealSheet = ({ plan, meal, date, onClose }: { plan: DietPlan; meal: Meal; date?: LocalDate; onClose: () => void }) => {
+  const { repos } = useContainer();
+  const [, setParams] = useSearchParams();
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'delete' | 'split' } | { kind: 'food'; food: PlannedFood } | null>(null);
+  const close = () => setDialog(null);
+  const save = (p: DietPlan) => repos.dietPlans.save(packWeek(p));
+  const days = daysOfMeal(plan, meal.id);
+  const n = mealNutrients(meal);
+  const day = useStream((c) => observeCalorieDay(c.repos, date ?? '1970-01-01', []), [date]);
+
+  if (dialog?.kind === 'edit') {
+    return <MealDialog plan={plan} meal={meal} onClose={close} onDelete={() => setDialog({ kind: 'delete' })} onSubmit={(m, on) => void save(putMeal(plan, m, on))} />;
   }
-  return days.map(shortDayName).join(' · ');
+  if (dialog?.kind === 'delete') {
+    return (
+      <ConfirmDialog title="Delete meal?" message={`“${meal.name}” and its foods will be removed: ${daysText(days)}.`} onClose={close}
+        onConfirm={() => { void save(putMeal(plan, meal, [])); onClose(); }} />
+    );
+  }
+  if (dialog?.kind === 'split') {
+    return (
+      <SplitDialog meal={meal} days={days} onClose={close} onSubmit={(on) => {
+        const split = splitMeal(plan, meal, on);
+        // Straight on to the copy, whose sheet takes the place of this one.
+        void save(split.plan).then(() => setParams((p) => { p.set('meal', split.meal.id); return p; }, { replace: true }));
+      }} />
+    );
+  }
+  if (dialog?.kind === 'food') {
+    const { food } = dialog;
+    const remove = () => { void save(deleteFood(plan, food.id)); close(); };
+    return food.portion
+      ? <AmountDialog food={food.portion.food} grams={food.portion.grams} onClose={close} onDelete={remove} onSubmit={(portion) => void save(updateFood(plan, food.id, food.name, '', portion))} />
+      : <TextFoodDialog food={food} onClose={close} onDelete={remove} onSubmit={(name, quantity) => void save(updateFood(plan, food.id, name, quantity))} />;
+  }
+
+  return (
+    <Modal title={meal.name} onClose={onClose}>
+      <button className="icon-btn round sheet-close" aria-label="Close" onClick={onClose}>{Icons.close}</button>
+      <div className="session-sheet">
+        <div className="sheet-scroll">
+          <div className="sheet-top">
+            <div className="grow">
+              <div className="title">{[meal.time, daysText(days)].filter(Boolean).join(' · ')}</div>
+              {n ? <div className="meal-sum"><b>{Math.round(n.kcal)}</b> <span className="muted">kcal</span><MacroLine n={n} /></div> : <div className="small muted">Add foods to see its calories.</div>}
+            </div>
+            <button className="icon-btn round" aria-label={`Edit ${meal.name}`} onClick={() => setDialog({ kind: 'edit' })}>{Icons.pencil}</button>
+          </div>
+          <ol className="sheet-list">
+            {meal.foods.map((food) => (
+              <li key={food.id}>
+                <button className="sheet-exercise" onClick={() => setDialog({ kind: 'food', food })}>
+                  <span className="grow"><span className="title">{food.name}</span>{!food.portion && <span className="small muted">No nutrition data</span>}</span>{' '}
+                  {amountOf(food) && <span className="sheet-round">{amountOf(food)}</span>}{' '}
+                  {food.portion && <span className="sheet-round work">{formatKcal(portionNutrients(food.portion).kcal)}</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <Link className="add-row" to={`/food/pick?plan=${plan.id}&meal=${meal.id}`}>{Icons.plus}Add food</Link>
+          {days.length > 1 && <button className="link split-link" onClick={() => setDialog({ kind: 'split' })}>Make it different on some days</button>}
+        </div>
+        <div className="sheet-foot"><LogMeal meal={meal} day={day} /></div>
+      </div>
+    </Modal>
+  );
+};
+
+/** One day of the active diet: what it adds up to, then its meals. */
+const DietDay = ({ plan, date, goal }: { plan: DietPlan; date: LocalDate; goal: number | undefined }) => {
+  const day = weekdayOf(date);
+  const meals = mealsOnDay(plan, day);
+  const total = nutrientsOnDay(plan, day);
+  const logged = useStream((c) => observeCalorieDay(c.repos, date, []), [date]);
+  return (
+    <section className="week-day" aria-label={dayName(day)}>
+      {total && (
+        <div className="day-total">
+          <div><b>{Math.round(total.kcal)}</b> <span className="muted">{goal === undefined ? 'kcal planned' : `of ${Math.round(goal)} kcal`}</span></div>
+          <MacroLine n={total} />
+        </div>
+      )}
+      {meals.length === 0 && <Empty>Nothing planned on {dayName(day)}.<br /><Link to={`/food/plan/${plan.id}`}>Edit {plan.name}</Link></Empty>}
+      {meals.map((m) => <MealCard key={m.id} meal={m} action={<LogMeal meal={m} day={logged} />} to={`/food?date=${date}&meal=${m.id}`} />)}
+    </section>
+  );
+};
+
+const NewDietDialog = ({ onCreate, onClose }: { onCreate: (name: string, meals: readonly string[]) => void; onClose: () => void }) => {
+  const [name, setName] = useState('My diet');
+  const [meals, setMeals] = useState<readonly string[]>(DEFAULT_MEALS);
+  const valid = name.trim() !== '' && areDistinct(meals);
+  return (
+    <Modal title="New diet" onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onCreate(name.trim(), meals.map((m) => m.trim())); onClose(); } }}>
+        <input className="field" aria-label="Name" maxLength={80} value={name} onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} />
+        <span className="small muted">Meals a day</span>
+        <MealNames names={meals} onChange={setMeals} />
+        <p className="small muted">They start on every day of the week. You choose the days of each meal, and its foods, next.</p>
+        <RoundActions label="Create" disabled={!valid} onClose={onClose} />
+      </form>
+    </Modal>
+  );
 };
 
 export const Food = () => {
-  const { repos } = useContainer();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const date = today();
+  const { repos, community } = useContainer();
   const plans = useStream((c) => c.repos.dietPlans.observePlans());
-  const href = (p: DietPlan) => `/food/plan/${p.id}`;
-  const [create, creating] = usePlanCreation({ repo: repos.dietPlans, texts: DIET_TEXTS, icon: Icons.meal, create: newDietPlan, href });
+  const targets = useStream((c) => observeDailyTargets(c.repos.profile, date), [date]);
+  const [open, setOpen] = useState<'list' | 'add' | 'new' | 'weight' | null>(null);
+  const close = () => setOpen(null);
+  const week = Array.from({ length: WEEK.length }, (_, i) => addDays(mondayOnOrBefore(date), i));
+  const [slide, setSlide] = useState(() => Math.max(week.indexOf(params.get('date') ?? date), 0));
   const [importFile, importing] = useImportFileAction();
   const [receive, receiving] = useReceiveAction();
-  const [weighing, setWeighing] = useState(false);
+  const href = (p: DietPlan) => `/food/plan/${p.id}`;
+  const weigh: FabAction = { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
+  const weighing = open === 'weight' && <WeightDialog date={date} onClose={close} />;
+
+  if (params.get('tab') === 'body') {
+    return <><PageHeader back title="Body" /><BodyBoard /><Fab label="Add a measurement" actions={[weigh]} />{weighing}</>;
+  }
+
+  const active = plans?.find((p) => p.isActive);
+  const plan = active && asWeek(active);
+  // The open meal lives in the address, so Back closes it, and coming back from adding a food finds it open.
+  const meal = plan && mealsOfWeek(plan).find((m) => m.id === params.get('meal'));
+  const create = (name: string, meals: readonly string[]) => {
+    const empty = { ...newDietPlan(name), isActive: !active };
+    const created = meals.map((m) => newMeal(m, usualTime(m))).reduce((p, m) => putMeal(p, m, WEEK), empty as DietPlan);
+    void repos.dietPlans.save(packWeek(created)).then(() => navigate(href(created)));
+  };
+  const waysToAdd: FabAction[] = [
+    { label: 'New diet', icon: Icons.meal, onSelect: () => setOpen('new') }, importFile, receive,
+    ...(community ? [{ label: 'Community diets', icon: Icons.community, onSelect: () => navigate('/community') }] : []),
+  ];
   return (
     <>
-      <PageHeader title="Diet" actions={<CommunityButton label="Community diets" />} />
-      <h2>Body</h2>
-      <BodyBoard />
-      <h2>Your diets</h2>
-      <PlanList plans={plans} repo={repos.dietPlans} texts={DIET_TEXTS} summary={dietSummary} href={href} />
-      <Fab label="Add a diet or weight" actions={[
-        create, importFile, receive,
-        { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setWeighing(true) },
+      <h1 className="sr-only">Diet</h1>
+      {plans === undefined ? <Loading /> : !plan ? (
+        <Empty>
+          No active diet.<br />
+          {plans.length > 0 && <>Open <button className="link" onClick={() => setOpen('list')}>your diets</button> to switch one on, or </>}
+          <button className="link" onClick={() => setOpen('new')}>{plans.length > 0 ? 'create a new one' : 'Create your first diet'}</button>
+        </Empty>
+      ) : (
+        <section className="training-week" aria-label="This week">
+          <Carousel label="Days" titles={week.map((d) => `${shortDayName(weekdayOf(d))}\n${Number(d.slice(8))}`)} index={slide} onIndex={setSlide}>
+            {week.map((d) => <DietDay key={d} plan={plan} date={d} goal={targets?.nutrients.kcal} />)}
+          </Carousel>
+        </section>
+      )}
+      <Fab label="Diet actions" icon={Icons.grid} actions={[
+        ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
+        weigh,
+        { label: 'Body', icon: Icons.person, onSelect: () => navigate('/food?tab=body') },
+        { label: 'Your diets', short: 'Diets', icon: Icons.list, onSelect: () => setOpen('list') },
+        { label: 'Add a diet', short: 'Add', icon: Icons.meal, onSelect: () => setOpen('add') },
       ]} />
-      {creating}
+      {plan && meal && <MealSheet key={meal.id} plan={plan} meal={meal} date={params.get('date') ?? undefined} onClose={() => navigate(-1)} />}
+      {open === 'new' && <NewDietDialog onCreate={create} onClose={close} />}
+      {open === 'add' && (
+        <Modal title="Add a diet" onClose={close}>
+          <div className="stack">
+            {waysToAdd.map((a) => (
+              <button key={a.label} className="menu-item with-icon" disabled={a.disabled} onClick={() => { close(); a.onSelect(); }}>{a.icon}{a.label}</button>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {open === 'list' && (
+        <Modal title="Your diets" onClose={close}>
+          {plans?.length
+            ? <PlanRows plans={[...plans].sort((a, b) => Number(b.isActive) - Number(a.isActive))} repo={repos.dietPlans} texts={DIET_TEXTS} summary={dietSummary} href={href} onOpen={close} />
+            : <p className="muted">No diets yet. <button className="link" onClick={() => setOpen('new')}>Create one</button></p>}
+        </Modal>
+      )}
       {importing}
       {receiving}
-      {weighing && <WeightDialog date={today()} onClose={() => setWeighing(false)} />}
+      {weighing}
     </>
   );
 };
 
-const MealDialog = ({ title, meal, onSubmit, onClose }: {
-  title: string; meal?: Meal; onSubmit: (name: string, time: string) => void; onClose: () => void;
-}) => {
-  const [name, setName] = useState(meal?.name ?? '');
-  const [time, setTime] = useState(meal?.time ?? '');
+/** What the diet adds up to: one number when every day is alike, else the average and a bar per day. */
+const WeekTotal = ({ plan }: { plan: DietPlan }) => {
+  const days = WEEK.flatMap((day) => { const n = nutrientsOnDay(plan, day); return n ? [{ day, n }] : []; });
+  const uncounted = mealsOfWeek(plan).flatMap((m) => m.foods).filter((f) => !f.portion).length;
+  if (days.length === 0) return null;
+  const total = sum(days.map(({ n }) => n));
+  const average = { kcal: total.kcal / days.length, protein: total.protein / days.length, carbs: total.carbs / days.length, fat: total.fat / days.length };
+  const kcalOn = (day: PlanDay) => Math.round(days.find((d) => d.day === day)?.n.kcal ?? 0);
+  const alike = new Set(WEEK.map(kcalOn)).size === 1;
+  const most = Math.max(...WEEK.map(kcalOn));
   return (
-    <Modal title={title} onClose={onClose}>
-      <form className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), time.trim()); onClose(); } }}>
-        <label className="stack"><span className="small muted">Meal</span>
-          <input className="field" value={name} autoFocus placeholder="Breakfast" onChange={(e) => setName(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Time (optional)</span>
-          <input className="field" value={time} placeholder="08:00" onChange={(e) => setTime(e.target.value)} /></label>
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim()}>Save</button>
-        </div>
-      </form>
-    </Modal>
+    <section className="card" aria-label="Diet total">
+      <div className="meal-sum"><b>{Math.round(average.kcal)}</b> <span className="muted">kcal {alike ? 'every day' : 'on an average day'}</span></div>
+      <MacroLine n={average} />
+      {!alike && (
+        <ul className="week-bars" aria-label="Calories per day">
+          {WEEK.map((d) => (
+            <li key={d} aria-label={`${dayName(d)}: ${formatKcal(kcalOn(d))}`}>
+              <span className="small">{kcalOn(d) || '–'}</span>
+              <span className="week-bar"><i style={{ height: `${most > 0 ? (kcalOn(d) / most) * 100 : 0}%` }} /></span>
+              <span className="small muted">{dayName(d)[0]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {uncounted > 0 && <p className="small muted">{uncounted} {uncounted === 1 ? 'food has' : 'foods have'} no nutrition data and {uncounted === 1 ? "isn't" : "aren't"} counted.</p>}
+    </section>
   );
 };
-
-const FoodDialog = ({ food, onSave, onDelete, onClose }: {
-  food: PlannedFood; onSave: (name: string, quantity: string, grams: number | null) => void; onDelete: () => void; onClose: () => void;
-}) => {
-  const [name, setName] = useState(food.name);
-  const [quantity, setQuantity] = useState(food.quantity);
-  const [grams, setGrams] = useState(food.portion ? String(food.portion.grams) : '');
-  const g = parseNumber(grams);
-  const valid = name.trim() !== '' && (!food.portion || (g !== null && g > 0));
-  return (
-    <Modal title="Edit food" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(name.trim(), quantity.trim(), food.portion ? g : null); onClose(); } }}>
-        <label className="stack"><span className="small muted">Food</span>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        {food.portion ? (
-          <label className="stack"><span className="small muted">Grams</span>
-            <input className="field" inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} /></label>
-        ) : (
-          <label className="stack"><span className="small muted">Quantity (optional)</span>
-            <input className="field" value={quantity} placeholder="80 g" onChange={(e) => setQuantity(e.target.value)} /></label>
-        )}
-        <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { onDelete(); onClose(); }}>Delete</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
-
-const CopyDayDialog = ({ plan, source, onCopy, onClose }: {
-  plan: DietPlan; source: PlanDay; onCopy: (targets: ReadonlySet<PlanDay>) => void; onClose: () => void;
-}) => {
-  const [targets, setTargets] = useState<ReadonlySet<PlanDay>>(new Set());
-  const toggle = (d: PlanDay) => setTargets((t) => { const next = new Set(t); if (next.has(d)) next.delete(d); else next.add(d); return next; });
-  return (
-    <Modal title={`Copy ${dayName(source)} to…`} onClose={onClose}>
-      <p className="muted">Meals already planned on the selected days will be replaced.</p>
-      <div className="stack">
-        {daysOf(plan.recurrence).filter((d) => d !== source).map((d) => (
-          <label key={d} className="row"><input type="checkbox" checked={targets.has(d)} onChange={() => toggle(d)} /> {dayName(d)}</label>
-        ))}
-      </div>
-      <div className="actions">
-        <button className="btn secondary" onClick={onClose}>Cancel</button>
-        <button className="btn" disabled={targets.size === 0} onClick={() => { onCopy(targets); onClose(); }}>Copy</button>
-      </div>
-    </Modal>
-  );
-};
-
-type Dialog =
-  | { kind: 'addMeal' } | { kind: 'editMeal'; meal: Meal } | { kind: 'deleteMeal'; meal: Meal }
-  | { kind: 'editFood'; food: PlannedFood } | { kind: 'copy' };
 
 const PlanBody = ({ plan }: { plan: DietPlan }) => {
   const { repos } = useContainer();
-  const toast = useToast();
   const navigate = useNavigate();
-  const days = daysOf(plan.recurrence);
-  const [day, setDay] = usePlanDay(days);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [slide, setSlide] = useState(0);
-  const meals = mealsOnDay(plan, day);
-  const total = nutrientsOnDay(plan, day);
-  const save = (p: DietPlan) => void repos.dietPlans.save(p);
-
+  const [params] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const meals = mealsOfWeek(plan);
+  const meal = meals.find((m) => m.id === params.get('meal'));
   return (
     <>
-      {plan.recurrence === 'weekly' && (
-        <div className="pills" role="tablist" aria-label="Day of the week">
-          {days.map((d) => (
-            <button key={d} role="tab" aria-selected={d === day} className={`pill ${d === day ? 'on' : ''}`} onClick={() => { setSlide(0); setDay(d); }}>
-              {shortDayName(d)}{mealsOnDay(plan, d).length > 0 ? ' •' : ''}
-            </button>
-          ))}
-        </div>
+      <label className="card row"><span className="grow"><span className="title">Follow this diet</span><br /><span className="small muted">Its meals show on Diet, Today and Tracker.</span></span>
+        <input type="checkbox" className="switch" checked={plan.isActive} onChange={(e) => void repos.dietPlans.setPlanActive(plan.id, e.target.checked)} /></label>
+      <WeekTotal plan={plan} />
+      {meals.length === 0 && <Empty>No meals yet.<br />Tap + to add one.</Empty>}
+      {meals.map((m) => <MealCard key={m.id} meal={m} days={daysOfMeal(plan, m.id)} to={`?meal=${m.id}`} />)}
+      <Fab label="Add to this diet" actions={[{ label: 'Add meal', icon: Icons.meal, onSelect: () => setAdding(true) }]} />
+      {adding && (
+        <MealDialog plan={plan} onClose={() => setAdding(false)}
+          onSubmit={(m, days) => void repos.dietPlans.save(packWeek(putMeal(plan, m, days))).then(() => navigate(`?meal=${m.id}`))} />
       )}
-
-      {total && (
-        <section className="card" aria-label="Day total">
-          <div className="small muted">Planned: {formatKcal(total.kcal)}</div>
-          <MacroChips n={total} />
-        </section>
-      )}
-
-      {meals.length === 0 && (
-        <Empty>{plan.recurrence === 'daily' ? <>No meals yet.<br />Tap + to add one.</> : <>No meals planned for {dayName(day)}.<br />Tap + to add one.</>}</Empty>
-      )}
-
-      {meals.length > 0 && (
-        <Carousel key={day} label="Meals" titles={meals.map((m) => m.name)} index={Math.min(slide, meals.length - 1)} onIndex={setSlide}>
-          {meals.map((meal, i) => {
-            const n = mealNutrients(meal);
-            const addItem = () => navigate(`/food/pick?plan=${plan.id}&meal=${meal.id}`);
-            return (
-              <section key={meal.id} className="card meal-card" aria-label={meal.name}>
-                <div className="meal-head">
-                  <div className="grow">
-                    <div className="eyebrow">{meal.time || `Meal ${i + 1}`}</div>
-                    <div className="meal-name">{meal.name}</div>
-                  </div>
-                  <div className="meal-kcal">
-                    <b>{n ? Math.round(n.kcal) : '–'}</b>
-                    <span className="small muted">kcal</span>
-                  </div>
-                  <ActionMenu label={`${meal.name} options`} actions={[
-                    { label: 'Edit meal', onSelect: () => setDialog({ kind: 'editMeal', meal }) },
-                    { label: 'Delete meal', danger: true, onSelect: () => setDialog({ kind: 'deleteMeal', meal }) },
-                  ]} />
-                </div>
-                {n && <MacroLine n={n} />}
-                {meal.foods.length === 0 && <p className="meal-empty small muted">No foods listed.</p>}
-                {meal.foods.map((food) => (
-                  <button key={food.id} className="list-item" onClick={() => setDialog({ kind: 'editFood', food })}>
-                    <span className="grow">
-                      <span className="title">{food.name}</span>
-                      <br />
-                      <span className="small muted">
-                        {food.portion
-                          ? `${formatGrams(food.portion.grams)} · ${formatKcal(portionNutrients(food.portion).kcal)}`
-                          : `${food.quantity || 'no quantity'} · no nutrition data`}
-                      </span>
-                    </span>
-                    <span className="muted">›</span>
-                  </button>
-                ))}
-                <div className="spacer" />
-                <button className="add-row" onClick={addItem}>{Icons.plus}Add item</button>
-              </section>
-            );
-          })}
-        </Carousel>
-      )}
-
-      <Fab label="Add to this day" actions={[
-        { label: 'Add meal', short: 'Meal', icon: Icons.meal, onSelect: () => setDialog({ kind: 'addMeal' }) },
-        ...(meals.length > 0 && plan.recurrence === 'weekly'
-          ? [{ label: `Copy ${dayName(day)} to other days…`, short: 'Copy day', icon: Icons.copy, onSelect: () => setDialog({ kind: 'copy' }) } satisfies FabAction]
-          : []),
-      ]} />
-
-      {dialog?.kind === 'addMeal' && (
-        <MealDialog title="Add meal" onClose={() => setDialog(null)} onSubmit={(name, time) => { save(addMeal(plan, day, name, time).plan); setSlide(meals.length); }} />
-      )}
-      {dialog?.kind === 'editMeal' && (
-        <MealDialog title="Edit meal" meal={dialog.meal} onClose={() => setDialog(null)} onSubmit={(name, time) => save(updateMeal(plan, dialog.meal.id, name, time))} />
-      )}
-      {dialog?.kind === 'deleteMeal' && (
-        <ConfirmDialog title="Delete meal?" message={`“${dialog.meal.name}” and its foods will be removed.`} onClose={() => setDialog(null)}
-          onConfirm={() => save(deleteMeal(plan, dialog.meal.id))} />
-      )}
-      {dialog?.kind === 'editFood' && (
-        <FoodDialog food={dialog.food} onClose={() => setDialog(null)} onDelete={() => save(deleteFood(plan, dialog.food.id))}
-          onSave={(name, quantity, grams) => save(updateFood(plan, dialog.food.id, name, quantity,
-            dialog.food.portion && grams !== null ? portionOf(dialog.food.portion.food, grams) : null))} />
-      )}
-      {dialog?.kind === 'copy' && (
-        <CopyDayDialog plan={plan} source={day} onClose={() => setDialog(null)}
-          onCopy={(targets) => void copyDietDay(repos, plan.id, day, targets).then(() => toast(`Copied ${dayName(day)} to ${targets.size} ${targets.size === 1 ? 'day' : 'days'}`))} />
-      )}
+      {meal && <MealSheet key={meal.id} plan={plan} meal={meal} onClose={() => navigate(-1)} />}
     </>
   );
 };
@@ -249,12 +423,13 @@ export const DietPlanScreen = () => {
   }
   return (
     <>
-      <PageHeader back title={plan.name} subtitle={`${plan.recurrence === 'daily' ? 'Daily' : 'Weekly'}${plan.isActive ? ' · Active' : ''}`}
-        actions={<>
+      <PageHeader back title={plan.name} actions={
+        <>
           <ShareButton kind="diet_plan" data={plan} title={plan.name} />
           <PlanMenu plan={plan} repo={repos.dietPlans} texts={DIET_TEXTS} afterDelete={() => navigate('/food', { replace: true })} />
-        </>} />
-      <PlanBody key={plan.id} plan={plan} />
+        </>
+      } />
+      <PlanBody plan={asWeek(plan)} />
     </>
   );
 };

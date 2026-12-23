@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { Blob as NodeBlob } from 'node:buffer';
 import { webcrypto } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { addMeal, newDietPlan, newTrainingPlan, newWorkout } from '../domain/edit';
-import { weekdayOf } from '../domain/plan';
+import { newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../domain/edit';
+import { packWeek } from '../domain/diet';
+import { daysOf, weekdayOf } from '../domain/plan';
 import { InMemoryTransferGateway } from '../transfer/gateway';
 import { envelopeFile } from '../transfer/transfer';
 import { WEEKDAYS, today } from './format';
@@ -199,20 +200,19 @@ describe('a diet, from creation to a logged meal', () => {
     const user = userEvent.setup();
     renderApp('/food');
 
-    await chooseFromMenu(user, 'Add a diet or weight', 'New diet');
+    await user.click(await screen.findByRole('button', { name: 'Create your first diet' }));
     const create = await dialog('New diet');
     await user.clear(within(create).getByLabelText('Name'));
     await user.type(within(create).getByLabelText('Name'), 'Cut');
     await user.click(within(create).getByRole('button', { name: 'Create' }));
     expect(await screen.findByRole('heading', { name: 'Cut' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Follow this diet/ })).toBeChecked(); // the first one is followed right away
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Breakfast', 'Lunch', 'Snack', 'Dinner']);
+    expect(screen.getByRole('region', { name: 'Lunch' })).toHaveTextContent('13:00 · Every day');
 
-    await chooseFromMenu(user, 'Add to this day', 'Add meal');
-    const meal = await dialog('Add meal');
-    await user.type(within(meal).getByLabelText('Meal'), 'Lunch');
-    await user.click(within(meal).getByRole('button', { name: 'Save' }));
-
-    const lunch = await screen.findByRole('region', { name: 'Lunch' });
-    await user.click(within(lunch).getByRole('button', { name: 'Add item' }));
+    await user.click(screen.getByRole('link', { name: 'Lunch' }));
+    await user.click(within(await dialog('Lunch')).getByRole('link', { name: 'Add food' }));
+    expect(await screen.findByRole('heading', { name: 'Add to Lunch' })).toBeInTheDocument();
     await user.type(await screen.findByLabelText('Search foods'), 'pollo');
     await user.click(await firstFoodResult());
 
@@ -222,11 +222,13 @@ describe('a diet, from creation to a logged meal', () => {
     await user.type(grams, '150');
     await user.click(within(amount).getByRole('button', { name: 'Add' }));
 
-    expect(await screen.findByText(/150 g · \d+ kcal/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Day total' })).toHaveTextContent(/Planned: \d+ kcal/);
+    const sheet = await dialog('Lunch'); // back on the meal, with the food in it
+    expect(await within(sheet).findByRole('button', { name: /150 g \d+ kcal/ })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByRole('region', { name: 'Diet total' })).toHaveTextContent(/\d+ kcal every day/);
 
-    await chooseFromMenu(user, 'More options', 'Set as active');
     await user.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(await screen.findAllByRole('region', { name: 'Lunch' })).toHaveLength(7);
     await user.click(await screen.findByRole('link', { name: 'Today' }));
     const meals = await screen.findByRole('region', { name: 'Nutrition checklist' });
     expect(within(meals).getByText('Lunch')).toBeInTheDocument();
@@ -241,29 +243,58 @@ describe('a diet, from creation to a logged meal', () => {
     expect(await screen.findByText('Logged')).toBeInTheDocument();
   });
 
-  it('copies a weekly diet day onto other days', async () => {
+  it('shows the week, logs a planned meal, and gives some days a different one', async () => {
     const user = userEvent.setup();
-    renderApp('/food');
-    await chooseFromMenu(user, 'Add a diet or weight', 'New diet');
-    const create = await dialog('New diet');
-    await user.click(within(create).getByRole('radio', { name: 'Weekly' }));
-    await user.click(within(create).getByRole('button', { name: 'Create' }));
-    await screen.findByRole('tablist', { name: 'Day of the week' });
+    const device = makeDevice();
+    const chicken = { id: 'crea:1' as const, name: 'Pollo', brand: null, per100g: { kcal: 110, protein: 23, carbs: 0, fat: 1.5 }, servingGrams: null };
+    const lunch = { ...newMeal('Lunch', '13:00'), foods: [{ id: 'f', name: 'Pollo', quantity: '', portion: { food: chicken, grams: 200 } }] };
+    const plan = { ...packWeek(putMeal(newDietPlan('Cut'), lunch, daysOf('weekly'))), isActive: true };
+    await device.repos.dietPlans.save(plan);
+    renderApp('/food', device);
+    const now = today();
+    const cardOn = async (day: number) => within(await screen.findByRole('region', { name: WEEKDAYS[day - 1] })).findByRole('region', { name: 'Lunch' });
 
-    await chooseFromMenu(user, 'Add to this day', 'Add meal');
-    const meal = await dialog('Add meal');
-    await user.type(within(meal).getByLabelText('Meal'), 'Dinner');
-    await user.click(within(meal).getByRole('button', { name: 'Save' }));
-    await screen.findByRole('region', { name: 'Dinner' });
+    const card = await cardOn(weekdayOf(now));
+    await user.click(await within(card).findByRole('button', { name: 'Log Lunch as planned' }));
+    expect(await within(card).findByRole('img', { name: 'Logged' })).toBeInTheDocument();
+    expect((await device.repos.foodLog.getDay(now)).entries).toMatchObject([{ meal: 'Lunch', portion: { grams: 200 } }]);
+    expect(screen.queryByRole('button', { name: 'Log Lunch as planned' })).not.toBeInTheDocument(); // the other days can't be logged here
 
-    await chooseFromMenu(user, 'Add to this day', /Copy Monday to other days/);
-    const copy = await dialog(/Copy Monday to/);
-    await user.click(within(copy).getByLabelText('Tuesday'));
-    await user.click(within(copy).getByRole('button', { name: 'Copy' }));
-    expect(await screen.findByText(/Copied Monday to 1 day/)).toBeInTheDocument();
+    await user.click(within(card).getByRole('link', { name: 'Lunch' }));
+    await user.click(within(await dialog('Lunch')).getByRole('button', { name: 'Make it different on some days' }));
+    const split = await dialog('A different Lunch');
+    await user.click(within(split).getByRole('button', { name: 'Saturday' }));
+    await user.click(within(split).getByRole('button', { name: 'Sunday' }));
+    await user.click(within(split).getByRole('button', { name: 'Continue' }));
+    const own = await dialog('Lunch');
+    expect(await within(own).findByText('13:00 · Sat, Sun')).toBeInTheDocument();
+    await user.click(within(own).getByRole('button', { name: /Pollo/ }));
+    const amount = await dialog('Pollo');
+    await user.click(within(amount).getByRole('button', { name: 'More: Grams' }));
+    await user.click(within(amount).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await cardOn(7)).toHaveTextContent('210 g'));
+    expect(await cardOn(1)).toHaveTextContent('200 g');
+  });
 
-    await user.click(screen.getByRole('tab', { name: /Tue/ }));
-    expect(await screen.findByRole('region', { name: 'Dinner' })).toBeInTheDocument();
+  it('adds a meal on the days that have none by its name, and warns before taking its place', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const plan = putMeal(newDietPlan('Cut'), newMeal('Lunch', '13:00'), [1, 2, 3]);
+    await device.repos.dietPlans.save(plan);
+    renderApp(`/food/plan/${plan.id}`, device);
+
+    await chooseFromMenu(user, 'Add to this diet', 'Add meal');
+    const form = await dialog('Add meal');
+    await user.click(within(form).getByRole('button', { name: 'Lunch' }));
+    expect(within(form).getByText('Thu, Fri, Sat, Sun')).toBeInTheDocument();
+    expect(within(form).getByLabelText('Time')).toHaveValue('13:00');
+    await user.click(within(form).getByRole('button', { name: 'Monday' }));
+    expect(within(form).getByText(/Replaces the Lunch already planned: Monday/)).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+
+    expect(await within(await dialog('Lunch')).findByText(/Mon, Thu, Fri, Sat, Sun/)).toBeInTheDocument();
+    const saved = (await device.repos.dietPlans.getPlan(plan.id))!;
+    expect(daysOf('weekly').map((d) => saved.meals[d]!.length)).toEqual(Array(7).fill(1));
   });
 });
 
@@ -416,10 +447,11 @@ describe('the profile', () => {
     expect(await screen.findByText(/^of \d+ goal$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Diet' }));
+    await chooseFromMenu(user, 'Diet actions', 'Body');
     expect(await screen.findByRole('region', { name: 'Weight' })).toHaveTextContent('80 kg');
 
     // more than weight: the arrow opens what a body-composition scale reports
-    await chooseFromMenu(user, 'Add a diet or weight', 'Log weight');
+    await chooseFromMenu(user, 'Add a measurement', 'Log weight');
     const sheet = await dialog('Weight');
     await user.type(within(sheet).getByLabelText('Weight (kg)'), '79.6');
     expect(within(sheet).queryByLabelText('Body fat (%)')).not.toBeInTheDocument();
@@ -514,25 +546,6 @@ describe('staying on the same day of a weekly plan', () => {
     expect(screen.getByRole('heading', { name: 'Split - Wednesday' })).toBeInTheDocument();
     const saved = (await device.repos.trainingPlans.getPlan(plan.id))!;
     expect(Object.keys(saved.sessions)).toEqual(['3']); // it went into Wednesday
-  });
-
-  it('returns to the chosen weekday after adding a food to a weekly diet', async () => {
-    const user = userEvent.setup();
-    const device = makeDevice();
-    const { plan } = addMeal(newDietPlan('Week', 'weekly'), 4, 'Lunch', '');
-    await device.repos.dietPlans.save(plan);
-    renderApp(`/food/plan/${plan.id}`, device);
-
-    await user.click(await screen.findByRole('tab', { name: /Thu/ }));
-    const lunch = await screen.findByRole('region', { name: 'Lunch' });
-    await user.click(within(lunch).getByRole('button', { name: 'Add item' }));
-    await user.type(await screen.findByLabelText('Search foods'), 'mela');
-    await user.click((await screen.findAllByRole('button', { name: /per 100 g/ }))[0]!);
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add' }));
-
-    expect(await screen.findByText(/\d+ g · \d+ kcal/)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Thu/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('region', { name: 'Lunch' })).toBeInTheDocument();
   });
 
   it('opens on the day in the address, and falls back to the whole week for a bad one', async () => {
@@ -961,10 +974,11 @@ describe('deleting from the lists', () => {
   it('deletes a diet straight from the Diet list, after a confirmation, and a workout from the list of workouts', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    await device.repos.dietPlans.save(newDietPlan('Cut', 'daily'));
-    await device.repos.dietPlans.save(newDietPlan('Bulk', 'daily'));
+    await device.repos.dietPlans.save(newDietPlan('Cut'));
+    await device.repos.dietPlans.save(newDietPlan('Bulk'));
     await device.repos.trainingPlans.save(newTrainingPlan('Legs', 'daily'));
     renderApp('/food', device);
+    await user.click(await screen.findByRole('button', { name: 'your diets' }));
 
     await chooseFromMenu(user, 'Cut options', 'Delete');
     const confirm = await dialog('Delete “Cut”?');
@@ -1013,6 +1027,7 @@ describe('widgets', () => {
     await device.repos.profile.setWeight('2026-10-01', 81, { waterPct: 57 });
     await device.repos.profile.setWeight('2026-10-08', 80, { waterPct: 58 });
     renderApp('/food', device);
+    await chooseFromMenu(user, 'Diet actions', 'Body');
 
     const body = await screen.findByRole('region', { name: 'Body' });
     expect(within(body).getByRole('img', { name: /Weight trend, from 81 kg to 80 kg/ })).toBeInTheDocument();

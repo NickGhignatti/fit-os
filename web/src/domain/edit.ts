@@ -1,7 +1,8 @@
-import type { DietPlan, Meal, PlannedFood } from './diet';
+import { asWeek, mealsOnDay, sameNamed, type DietPlan, type Meal, type PlannedFood } from './diet';
 import { newId } from './id';
 import type { Portion } from './nutrition';
-import type { LocalDate, PlanDay, Recurrence } from './plan';
+import { inClockOrder } from './mealTime';
+import { daysOf, type LocalDate, type PlanDay, type Recurrence } from './plan';
 import { plannedToPlan, sessionOnDay, type PlannedExercise, type PlannedSet, type TrainingPlan } from './trainingPlan';
 import { isWorkingSet, kindOf, secondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type Progression, type SetPlan, type Workout } from './workout';
 
@@ -173,13 +174,9 @@ export const setPlannedRests = (plan: TrainingPlan, rests: PlanRests): TrainingP
 // ---- Diet plans -------------------------------------------------------------
 
 /** An empty, inactive diet plan. */
-export const newDietPlan = (name: string, recurrence: Recurrence): DietPlan => ({
-  id: newId(),
-  name,
-  recurrence,
-  isActive: false,
-  meals: {},
-});
+export const newDietPlan = (name: string): DietPlan => ({ id: newId(), name, recurrence: 'daily', isActive: false, meals: {} });
+
+export const newMeal = (name: string, time = ''): Meal => ({ id: newId(), name, time, foods: [] });
 
 const mapMeals = (plan: DietPlan, f: (meals: readonly Meal[]) => readonly Meal[]): DietPlan => ({
   ...plan,
@@ -189,20 +186,32 @@ const mapMeals = (plan: DietPlan, f: (meals: readonly Meal[]) => readonly Meal[]
 const mapMeal = (plan: DietPlan, mealId: string, f: (m: Meal) => Meal): DietPlan =>
   mapMeals(plan, (list) => list.map((m) => (m.id === mealId ? f(m) : m)));
 
-/** Appends a meal at the end of [day]; returns the new plan and the new meal. */
-export const addMeal = (plan: DietPlan, day: PlanDay, name: string, time: string): { plan: DietPlan; meal: Meal } => {
-  const meal: Meal = { id: newId(), name, time, foods: [] };
-  return { plan: { ...plan, meals: { ...plan.meals, [day]: [...(plan.meals[day] ?? []), meal] } }, meal };
+/**
+ * Puts the meal on exactly [days], new or in place of the one with its id; no days removes it. A day
+ * has one meal of each name, so there it replaces another with the same name.
+ */
+export const putMeal = (plan: DietPlan, meal: Meal, days: readonly PlanDay[]): DietPlan => {
+  const week = asWeek(plan);
+  const on = (day: PlanDay): readonly Meal[] => {
+    const meals = mealsOnDay(week, day);
+    if (!days.includes(day)) return meals.filter((m) => m.id !== meal.id);
+    const kept = meals.filter((m) => !sameNamed(m, meal));
+    return inClockOrder(kept.some((m) => m.id === meal.id) ? kept.map((m) => (m.id === meal.id ? meal : m)) : [...kept, meal]);
+  };
+  return { ...week, meals: Object.fromEntries(daysOf('weekly').map((d) => [d, on(d)])) };
 };
 
-export const updateMeal = (plan: DietPlan, id: string, name: string, time: string): DietPlan =>
-  mapMeal(plan, id, (m) => ({ ...m, name, time }));
-
-export const deleteMeal = (plan: DietPlan, id: string): DietPlan => mapMeals(plan, (list) => list.filter((m) => m.id !== id));
+/** Gives [days] their own copy of the meal, to change apart from its other days. */
+export const splitMeal = (plan: DietPlan, meal: Meal, days: readonly PlanDay[]): { plan: DietPlan; meal: Meal } => {
+  const copy: Meal = { ...meal, id: newId(), foods: meal.foods.map((f) => ({ ...f, id: newId() })) };
+  return { plan: putMeal(plan, copy, days), meal: copy };
+};
 
 /** Appends a food at the end of the meal; with a [portion], its nutrition counts. */
-export const addFood = (plan: DietPlan, mealId: string, name: string, quantity: string, portion: Portion | null = null): DietPlan =>
-  mapMeal(plan, mealId, (m) => ({ ...m, foods: [...m.foods, { id: newId(), name, quantity, portion }] }));
+export const addFood = (plan: DietPlan, mealId: string, name: string, quantity: string, portion: Portion | null = null): DietPlan => {
+  const food: PlannedFood = { id: newId(), name, quantity, portion }; // the same on every day of the meal
+  return mapMeal(plan, mealId, (m) => ({ ...m, foods: [...m.foods, food] }));
+};
 
 export const updateFood = (plan: DietPlan, foodId: string, name: string, quantity: string, portion: Portion | null = null): DietPlan =>
   mapMeals(plan, (list) =>
@@ -211,11 +220,3 @@ export const updateFood = (plan: DietPlan, foodId: string, name: string, quantit
 
 export const deleteFood = (plan: DietPlan, foodId: string): DietPlan =>
   mapMeals(plan, (list) => list.map((m) => ({ ...m, foods: m.foods.filter((f) => f.id !== foodId) })));
-
-const copyFood = (f: PlannedFood): PlannedFood => ({ ...f, id: newId() });
-
-/** Replaces everything planned on [day] with copies of [meals] (their ids are ignored). */
-export const replaceMeals = (plan: DietPlan, day: PlanDay, meals: readonly Meal[]): DietPlan => ({
-  ...plan,
-  meals: { ...plan.meals, [day]: meals.map((m) => ({ ...m, id: newId(), foods: m.foods.map(copyFood) })) },
-});

@@ -146,7 +146,7 @@ export const Workouts = () => {
         <Modal title="Your workouts" onClose={close}>
           {sorted.length === 0
             ? <p className="muted">No workouts yet. <button className="link" onClick={() => setOpen('add')}>Add one</button></p>
-            : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={trainingSummary} href={href} onOpen={close} />}
+            : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={(p) => `${p.recurrence === 'daily' ? 'Daily' : 'Weekly'} · ${trainingSummary(p)}`} href={href} onOpen={close} />}
         </Modal>
       )}
       {creating}

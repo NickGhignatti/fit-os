@@ -34,33 +34,44 @@ const SUGGESTED: Record<number, readonly string[]> = {
 };
 const suggested = (n: number): readonly string[] => SUGGESTED[n] ?? [...SUGGESTED[6]!, ...Array.from({ length: n - 6 }, (_, i) => `Meal ${i + 7}`)];
 
+/** Whether every meal has a name of its own. */
+export const areDistinct = (names: readonly string[]): boolean =>
+  names.every((name) => name.trim()) && new Set(names.map((name) => name.trim().toLowerCase())).size === names.length;
+
 /**
  * How many meals a day, and their names. Untouched suggestions follow the count; once a name is
  * edited, changing the count only adds or drops meals at the end.
  */
+export const MealNames = ({ names, onChange }: { names: readonly string[]; onChange: (names: readonly string[]) => void }) => {
+  const resize = (n: number) => {
+    if (names.join('\n') === suggested(names.length).join('\n')) onChange(suggested(n));
+    else onChange(n < names.length ? names.slice(0, n) : [...names, ...suggested(n).slice(names.length)]);
+  };
+  return (
+    <>
+      <div className="stepper" role="group" aria-label="Number of meals">
+        <button type="button" className="icon-btn round" aria-label="One meal fewer" disabled={names.length <= 1} onClick={() => resize(names.length - 1)}>−</button>
+        <span className="stepper-value" aria-live="polite">{names.length}</span>
+        <button type="button" className="icon-btn round" aria-label="One more meal" disabled={names.length >= MAX_MEALS} onClick={() => resize(names.length + 1)}>+</button>
+      </div>
+      {names.map((name, i) => (
+        <input key={i} className="field" aria-label={`Meal ${i + 1}`} value={name} maxLength={40}
+          onChange={(e) => onChange(names.map((n, j) => (j === i ? e.target.value : n)))} />
+      ))}
+      {!areDistinct(names) && <p className="small danger-text">Give every meal its own name.</p>}
+    </>
+  );
+};
+
 const MealsDialog = ({ names, planSetsMeals, onSave, onClose }: {
   names: readonly string[]; planSetsMeals: boolean; onSave: (names: readonly string[]) => void; onClose: () => void;
 }) => {
   const [list, setList] = useState<readonly string[]>(names);
-  const resize = (n: number) => setList((l) => {
-    if (l.join('\n') === suggested(l.length).join('\n')) return suggested(n);
-    return n < l.length ? l.slice(0, n) : [...l, ...suggested(n).slice(l.length)];
-  });
-  const clean = list.map((name) => name.trim());
-  const valid = clean.every(Boolean) && new Set(clean.map((name) => name.toLowerCase())).size === clean.length;
+  const valid = areDistinct(list);
   return (
     <Modal title="Meals per day" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(clean); onClose(); } }}>
-        <div className="stepper" role="group" aria-label="Number of meals">
-          <button type="button" className="icon-btn round" aria-label="One meal fewer" disabled={list.length <= 1} onClick={() => resize(list.length - 1)}>−</button>
-          <span className="stepper-value" aria-live="polite">{list.length}</span>
-          <button type="button" className="icon-btn round" aria-label="One more meal" disabled={list.length >= MAX_MEALS} onClick={() => resize(list.length + 1)}>+</button>
-        </div>
-        {list.map((name, i) => (
-          <input key={i} className="field" aria-label={`Meal ${i + 1}`} value={name} maxLength={40}
-            onChange={(e) => setList((l) => l.map((n, j) => (j === i ? e.target.value : n)))} />
-        ))}
-        {!valid && <p className="small danger-text">Give every meal its own name.</p>}
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(list.map((name) => name.trim())); onClose(); } }}>
+        <MealNames names={list} onChange={setList} />
         {planSetsMeals && <p className="small muted">Your active diet sets the meals today. These are used on days it plans none.</p>}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>

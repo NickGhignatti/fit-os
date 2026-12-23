@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import type { PlanDay, Recurrence } from '../domain/plan';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Recurrence } from '../domain/plan';
 import type { PlanRepository } from '../domain/repositories';
-import { Empty, Loading, Modal, ActionMenu, ConfirmDialog, PromptDialog, Segmented, type FabAction, type MenuAction } from './kit';
+import { Modal, ActionMenu, ConfirmDialog, PromptDialog, Segmented, type FabAction, type MenuAction } from './kit';
 
 export interface PlanLike {
   readonly id: string;
@@ -11,36 +11,29 @@ export interface PlanLike {
   readonly isActive: boolean;
 }
 
-export interface PlanTexts {
+interface DeleteText {
+  readonly deleteMessage: string;
+}
+
+export interface PlanTexts extends DeleteText {
   /** "workout" or "diet": used in sentences. */
   readonly noun: string;
   readonly newLabel: string;
   readonly defaultName: string;
-  readonly empty: string;
   readonly daily: string;
   readonly weekly: string;
-  readonly deleteMessage: string;
 }
 
 export const TRAINING_TEXTS: PlanTexts = {
   noun: 'workout',
   newLabel: 'New workout',
   defaultName: 'Workout',
-  empty: 'No workouts yet.\nAdd a daily or weekly one.',
   daily: 'The same workout every day',
   weekly: 'Its own workout on each day of the week',
   deleteMessage: 'Its exercises will be removed. Workouts you already logged from it are kept.',
 };
 
-export const DIET_TEXTS: PlanTexts = {
-  noun: 'diet',
-  newLabel: 'New diet',
-  defaultName: 'Diet',
-  empty: 'No diets yet.\nTap + to create a daily or weekly one.',
-  daily: 'The same meals every day',
-  weekly: 'Its own meals on each day of the week',
-  deleteMessage: 'Its meals and foods will be removed.',
-};
+export const DIET_TEXTS: DeleteText = { deleteMessage: 'Its meals and foods will be removed.' };
 
 export const NewPlanDialog = ({ texts, onCreate, onClose }: {
   texts: PlanTexts; onCreate: (name: string, recurrence: Recurrence) => void; onClose: () => void;
@@ -67,7 +60,7 @@ export const NewPlanDialog = ({ texts, onCreate, onClose }: {
 
 /** The ⋮ menu of a plan: rename, make active, delete, plus [extra] actions of the screen. */
 export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, extra = [], afterDelete }: {
-  plan: P; repo: PlanRepository<P>; texts: PlanTexts; extra?: readonly MenuAction[]; afterDelete?: () => void;
+  plan: P; repo: PlanRepository<P>; texts: DeleteText; extra?: readonly MenuAction[]; afterDelete?: () => void;
 }) => {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
   return (
@@ -92,7 +85,7 @@ export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, extra = [], af
 
 /** Every saved plan, each with a switch to follow it or not, a ⋮ to delete it, and a tap to open it. */
 export const PlanRows = <P extends PlanLike>({ plans, repo, texts, summary, href, onOpen }: {
-  plans: readonly P[]; repo: PlanRepository<P>; texts: PlanTexts; summary: (plan: P) => string; href: (plan: P) => string; onOpen?: () => void;
+  plans: readonly P[]; repo: PlanRepository<P>; texts: DeleteText; summary: (plan: P) => string; href: (plan: P) => string; onOpen?: () => void;
 }) => {
   const [deleting, setDeleting] = useState<P | null>(null);
   return (
@@ -101,7 +94,7 @@ export const PlanRows = <P extends PlanLike>({ plans, repo, texts, summary, href
         <div key={plan.id} className="list-item" style={{ cursor: 'default' }}>
           <Link to={href(plan)} className="grow" style={{ color: 'inherit', textDecoration: 'none' }} onClick={onOpen}>
             <div className="title">{plan.name} {plan.isActive && <span className="badge">Active</span>}</div>
-            <div className="small muted">{plan.recurrence === 'daily' ? 'Daily' : 'Weekly'} · {summary(plan)}</div>
+            <div className="small muted">{summary(plan)}</div>
           </Link>
           <button className="btn secondary" aria-label={`${plan.isActive ? 'Deactivate' : 'Set as active'} ${plan.name}`}
             onClick={() => void repo.setPlanActive(plan.id, !plan.isActive)}>
@@ -133,28 +126,4 @@ export const usePlanCreation = <P extends PlanLike>({ repo, texts, icon, create,
       }} />
     ),
   ];
-};
-
-/** The saved plans as a card, or a hint to create one. */
-export const PlanList = <P extends PlanLike>({ plans, repo, texts, summary, href }: {
-  plans: readonly P[] | undefined; repo: PlanRepository<P>; texts: PlanTexts; summary: (plan: P) => string; href: (plan: P) => string;
-}) => {
-  if (!plans) return <Loading />;
-  if (plans.length === 0) return <Empty>{texts.empty.split('\n').map((line, i) => <div key={i}>{line}</div>)}</Empty>;
-  return (
-    <section className="card" aria-label="Saved plans">
-      <PlanRows plans={plans} repo={repo} texts={texts} summary={summary} href={href} />
-    </section>
-  );
-};
-
-/**
- * The day of a weekly plan being looked at. It lives in the address (?day=3), not in memory, so
- * going to a picker and back, a refresh, or a shared link all stay on the same day.
- */
-export const usePlanDay = (days: readonly PlanDay[]): [PlanDay, (day: PlanDay) => void] => {
-  const [params, setParams] = useSearchParams();
-  const requested = Number(params.get('day'));
-  const day = days.find((d) => d === requested) ?? days[0] ?? 0;
-  return [day, (next) => setParams({ day: String(next) }, { replace: true })];
 };

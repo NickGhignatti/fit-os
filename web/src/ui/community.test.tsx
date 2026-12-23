@@ -5,7 +5,9 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeCommunity } from '../community/fake';
-import { newDietPlan, newTrainingPlan, addMeal } from '../domain/edit';
+import { newDietPlan, newMeal, newTrainingPlan, putMeal } from '../domain/edit';
+import { packWeek } from '../domain/diet';
+import { daysOf } from '../domain/plan';
 import { CONTACT_EMAIL } from './Legal';
 import { makeDevice, openAccount, renderApp } from './testing';
 
@@ -214,7 +216,7 @@ describe('browsing and copying', () => {
 
   it('previews and copies a diet, and filters by kind and title', async () => {
     const user = userEvent.setup();
-    const { plan } = addMeal(newDietPlan('Bulk', 'daily'), 0, 'Lunch', '13:00');
+    const plan = packWeek(putMeal(newDietPlan('Bulk'), newMeal('Lunch', '13:00'), daysOf('weekly')));
     const { fake } = await withPublishedBy('coach_anna', 'diet', 'Bulk plan', plan);
     await fake.signInWithGoogle(); // anyone else, already signed in
     const device = makeDevice(null, fake);

@@ -586,6 +586,8 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   transition: transform 0.15s ease;
 }
 .play:active { transform: scale(0.94); }
+.play.log { padding: 0; }
+.play.log svg { width: 26px; height: 26px; }
 
 .today-done { display: flex; align-items: center; gap: 12px; color: var(--ink-secondary); }
 .rest-day .eyebrow { color: var(--accent); }
@@ -753,6 +755,24 @@ svg.chart { width: 100%; height: auto; }
 .week-foot .more-btn { margin: 0; }
 .week-foot :is(.play, .done-mark) { margin-left: auto; }
 :is(.week-foot, .sheet-foot) .done-mark svg { width: 16px; height: 16px; }
+/* What a day, a meal or a portion adds up to: a big number of calories over its macros. */
+.day-total { margin: 8px 4px 0; }
+.amount-total { text-align: center; }
+.amount-total .meal-macros { justify-content: center; }
+:is(.day-total, .amount-total, .meal-sum) b { font-size: 28px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.pills.centered { justify-content: center; }
+.day-toggles { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+.day-toggles button {
+  flex: 0 1 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--surface-muted); color: var(--ink-secondary); font: inherit; font-weight: 700; transition: background 0.15s ease;
+}
+.day-toggles button.on { background: var(--accent); color: var(--on-accent); }
+.time-field { width: auto; }
+.split-link { display: block; margin: 14px auto 4px; }
+.week-bars { display: flex; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
+.week-bars li { flex: 1; min-width: 0; }
+.week-bar { display: flex; align-items: flex-end; height: 56px; margin: 4px 0; }
+.week-bar i { width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); }
 /* A workout opened from its card: the body on top, exercises that unfold, and its actions kept in
    reach at the bottom while the list scrolls. */
 .modal:has(.session-sheet) { display: flex; flex-direction: column; overflow: hidden; }

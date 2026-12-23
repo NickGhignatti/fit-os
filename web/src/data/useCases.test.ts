@@ -1,11 +1,10 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addMeal, addFood, addPlannedExercise, addSet, deleteSet, newDietPlan, newTrainingPlan, newWorkout, replaceMeals } from '../domain/edit';
+import { addFood, addPlannedExercise, addSet, deleteSet, newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../domain/edit';
 import { portionOf, type FoodItem } from '../domain/nutrition';
 import type { Stream } from '../domain/repositories';
 import {
   addSetLikeLast,
-  copyDietDay,
   copyWorkoutTo,
   logPlannedMeal,
   logSet,
@@ -183,21 +182,6 @@ describe('copying', () => {
     const planId = await saveWorkoutAsPlan(r, w.id, 'My legs');
     expect(await r.trainingPlans.getPlan(planId!)).toMatchObject({ name: 'My legs', recurrence: 'daily', isActive: false });
   });
-
-  it('copies a diet day onto other days, replacing them', async () => {
-    const r = repos();
-    let plan = newDietPlan('Cut', 'weekly');
-    const { plan: withMeal, meal } = addMeal(plan, 1, 'Lunch', '13:00');
-    plan = addFood(withMeal, meal.id, 'Pollo', '', portionOf(chicken, 150));
-    plan = replaceMeals(plan, 2, [{ id: 'x', name: 'Old', time: '', foods: [] }]);
-    await r.dietPlans.save(plan);
-
-    await copyDietDay(r, plan.id, 1, new Set([1, 2, 3]));
-    const saved = (await r.dietPlans.getPlan(plan.id))!;
-    expect(saved.meals[2]!.map((m) => m.name)).toEqual(['Lunch']);
-    expect(saved.meals[3]![0]!.foods[0]!.portion!.grams).toBe(150);
-    expect(saved.meals[2]![0]!.id).not.toBe(saved.meals[1]![0]!.id);
-  });
 });
 
 describe('observing', () => {
@@ -267,8 +251,8 @@ describe('observing', () => {
 
   it('builds the calorie day from the diet plan, extras, and what was eaten', async () => {
     const r = repos();
-    const { plan: p1, meal } = addMeal(newDietPlan('Cut', 'daily'), 0, 'Lunch', '');
-    await r.dietPlans.save({ ...addFood(p1, meal.id, 'Pollo', '', portionOf(chicken, 200)), isActive: true });
+    const lunch = newMeal('Lunch');
+    await r.dietPlans.save({ ...addFood(putMeal(newDietPlan('Cut'), lunch, [1]), lunch.id, 'Pollo', '', portionOf(chicken, 200)), isActive: true });
 
     const planned = await nextWhere(observeCalorieDay(r, MONDAY, ['Breakfast']), (d) => d.hasDietPlan);
     expect(planned.meals.map((m) => [m.name, m.canLogAsPlanned])).toEqual([['Lunch', true]]);
