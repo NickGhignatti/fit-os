@@ -22,9 +22,9 @@ describe('a plan', () => {
     await device.repos.trainingPlans.save(plan);
     renderApp(`/workouts/plan/${plan.id}`, device);
 
-    await user.click(await screen.findByRole('button', { name: 'Curl options' }));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
-    const form = await screen.findByRole('dialog', { name: 'Edit exercise' });
+    await user.click(await screen.findByRole('button', { name: /^Curl/ }));
+    let form = await screen.findByRole('dialog', { name: 'Edit exercise' });
+    await user.click(within(form).getByRole('radio', { name: 'More' }));
     await user.click(within(form).getByLabelText('Superset with the next exercise'));
     await user.click(within(form).getByLabelText('Raise the weight by itself'));
     await user.clear(within(form).getByLabelText('Add kg'));
@@ -33,15 +33,54 @@ describe('a plan', () => {
     await user.type(within(form).getByLabelText('Top reps (optional)'), '8');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
 
-    const curl = screen.getByRole('region', { name: 'Curl' });
-    await waitFor(() => expect(curl).toHaveTextContent('up to 8 reps, then +1.25 kg'));
-    expect(curl).toHaveTextContent('Superset with Dip');
+    const curl = () => screen.getByRole('button', { name: /^Curl/ });
+    await waitFor(() => expect(curl()).toHaveTextContent('up to 8 reps, then +1.25 kg'));
+    expect(curl()).toHaveTextContent('Superset with Dip');
 
-    await user.click(within(curl).getByRole('button', { name: /^Set 1/ }));
-    const setForm = await screen.findByRole('dialog', { name: 'Set 1' });
-    await user.click(within(setForm).getByRole('radio', { name: 'Warm-up' }));
-    await user.click(within(setForm).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(curl).toHaveTextContent('1 × 5 × 50 kg + 1 warm-up'));
+    await user.click(curl());
+    form = await screen.findByRole('dialog', { name: 'Edit exercise' });
+    await user.click(within(form).getByRole('button', { name: 'Edit each set on its own' }));
+    await user.click(within(form).getByRole('button', { name: 'Kind of set 1: Working' }));
+    expect(within(form).getByRole('button', { name: 'Kind of set 1: Warm-up' })).toHaveTextContent('W');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(curl()).toHaveTextContent('1 × 5 × 50 kg + 1 warm-up'));
+    expect(curl()).toHaveTextContent('up to 8 reps, then +1.25 kg'); // the rest is as it was
+  });
+
+  it('edits an exercise with the dialog that adds one, filled in with what it has', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const plan = activePlan(
+      lift('Curl', { notes: 'Slow', catalogId: 'Barbell_Squat', restSeconds: 45 }),
+      lift('Push', { sets: [{ reps: 5, weight: null, seconds: 5 }, { reps: 5, weight: null, seconds: 5, kind: 'warmup' }] }),
+    );
+    await device.repos.trainingPlans.save(plan);
+    renderApp(`/workouts/plan/${plan.id}`, device);
+    const saved = async () => (await device.repos.trainingPlans.getPlan(plan.id))!.sessions[0]!;
+    const open = async (name: RegExp) => {
+      await user.click(await screen.findByRole('button', { name }));
+      return screen.findByRole('dialog', { name: 'Edit exercise' });
+    };
+
+    let form = await open(/^Curl/);
+    expect(within(form).getByLabelText('Sets')).toHaveValue('2');
+    expect(within(form).getByLabelText('Notes')).toHaveValue('Slow');
+    await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
+    await user.click(within(form).getByRole('button', { name: 'More: kg' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await saved())[0]!.sets.map((s) => [s.reps, s.weight])).toEqual(Array(3).fill([5, 52.5])));
+    expect((await saved())[0]).toMatchObject({ id: plan.sessions[0]![0]!.id, name: 'Curl', notes: 'Slow', catalogId: 'Barbell_Squat', restSeconds: 45 });
+
+    form = await open(/^Push/); // sets that differ open one by one, and saving keeps what the steppers don't show
+    expect(within(form).getByRole('button', { name: 'Kind of set 2: Warm-up' })).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'More: Seconds, set 1' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await saved())[1]!.sets.map((s) => [s.reps, s.seconds, s.kind])).toEqual([[5, 10, null], [5, 5, 'warmup']]));
+
+    form = await open(/^Push/);
+    await user.click(within(form).getByRole('button', { name: 'Delete exercise' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Delete exercise?' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(async () => expect(await saved()).toHaveLength(1));
   });
 });
 

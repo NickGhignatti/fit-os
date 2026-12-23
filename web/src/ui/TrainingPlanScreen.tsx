@@ -1,54 +1,36 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
-import { deletePlannedExercise, deletePlannedSet, updatePlannedExercise, updatePlannedSet } from '../domain/edit';
+import { deletePlannedExercise, replacePlannedExercise } from '../domain/edit';
 import { daysOf } from '../domain/plan';
-import { sessionOnDay, type PlannedExercise, type PlannedSet, type TrainingPlan } from '../domain/trainingPlan';
-import { addPlannedSetLikeLast } from '../domain/useCases';
-import { kindOf, secondsOf, type SetPlan } from '../domain/workout';
-import { KIND_LABEL, dayName, describeProgression, formatKg, parseNumber, shortDayName, setSummary, setWork } from './format';
-import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader } from './kit';
+import { sessionOnDay, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
+import type { ExercisePlan } from '../domain/workout';
+import { ExerciseSetupDialog } from './Exercises';
+import { dayName, describeProgression, setSummary, shortDayName } from './format';
+import { useAsync } from './hooks';
+import { ConfirmDialog, Empty, Fab, Icons, Loading, PageHeader } from './kit';
 import { PlanMenu, TRAINING_TEXTS, usePlanDay } from './Plans';
-import { AmountFields, SetKindPicker, amountText, parseAmount } from './SetFields';
+import { SetCircles } from './SessionSheet';
 import { ShareButton } from './Transfer';
-import { ExerciseDialog, restLine } from './WorkoutCard';
+import { restLine } from './WorkoutCard';
 
-const PlannedSetDialog = ({ number, set, onSave, onDelete, onClose }: {
-  number: number; set: PlannedSet; onSave: (set: SetPlan) => void; onDelete: () => void; onClose: () => void;
+/** The dialog that adds an exercise, filled in with one of the plan. */
+const EditExercise = ({ exercise, ...actions }: {
+  exercise: PlannedExercise; onSubmit: (exercise: ExercisePlan) => void; onDelete: () => void; onClose: () => void;
 }) => {
-  const [amount, setAmount] = useState(amountText(set));
-  const [kind, setKind] = useState(kindOf(set));
-  const parsed = parseAmount(amount);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!parsed) return;
-    onSave({ ...parsed, kind });
-    onClose();
-  };
-  return (
-    <Modal title={`Set ${number}`} onClose={onClose}>
-      <form className="stack" onSubmit={submit}>
-        <SetKindPicker value={kind} onChange={setKind} />
-        <AmountFields value={amount} onChange={setAmount} />
-        <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { onDelete(); onClose(); }}>Delete set</button>
-          <button type="submit" className="btn" disabled={!parsed}>Save</button>
-        </div>
-      </form>
-    </Modal>
-  );
+  const { repos } = useContainer();
+  const { catalogId } = exercise;
+  const info = useAsync(async () => (catalogId ? await repos.exercises.get(catalogId) ?? null : null), [catalogId]);
+  return <ExerciseSetupDialog exercise={info.state === 'ready' ? info.value : null} current={exercise} {...actions} />;
 };
-
-type Dialog =
-  | { kind: 'edit'; exercise: PlannedExercise } | { kind: 'delete'; exercise: PlannedExercise }
-  | { kind: 'set'; set: PlannedSet; number: number };
 
 const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
   const { repos } = useContainer();
   const navigate = useNavigate();
   const days = daysOf(plan.recurrence);
   const [day, setDay] = usePlanDay(days);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'delete'; exercise: PlannedExercise } | null>(null);
+  const close = () => setDialog(null);
   const session = sessionOnDay(plan, day);
   const save = (p: TrainingPlan) => void repos.trainingPlans.save(p);
 
@@ -72,54 +54,45 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
         </Empty>
       )}
 
-      {session.map((exercise, index) => (
-        <section key={exercise.id} className="card" aria-label={exercise.name}>
-          <div className="row between">
-            <div className="grow">
-              {exercise.catalogId
-                ? <Link className="title" to={`/exercises/${encodeURIComponent(exercise.catalogId)}`}>{exercise.name}</Link>
-                : <span className="title">{exercise.name}</span>}
-              <div className="small muted">
-                {exercise.notes ? `${exercise.notes} · ` : ''}{setSummary(exercise.sets)}
-                {restLine(exercise) ? ` · Rest ${restLine(exercise)}` : ''}
-              </div>
-              {(exercise.progression || (exercise.supersetWithNext && index < session.length - 1)) && (
-                <div className="chips" style={{ marginTop: 6 }}>
-                  {exercise.progression && <span className="chip done">{describeProgression(exercise.progression)}</span>}
-                  {exercise.supersetWithNext && index < session.length - 1 && <span className="chip">Superset with {session[index + 1]!.name}</span>}
-                </div>
-              )}
-            </div>
-            <ActionMenu label={`${exercise.name} options`} actions={[
-              { label: 'Add set', onSelect: () => void addPlannedSetLikeLast(repos, plan.id, exercise.id) },
-              { label: 'Edit', onSelect: () => setDialog({ kind: 'edit', exercise }) },
-              { label: 'Delete', danger: true, onSelect: () => setDialog({ kind: 'delete', exercise }) },
-            ]} />
-          </div>
-          {exercise.sets.map((set, setIndex) => (
-            <button key={set.id} className="list-item" onClick={() => setDialog({ kind: 'set', set, number: setIndex + 1 })}>
-              <span className="grow"><span className="title">Set {setIndex + 1}</span>{' '}
-                <span className="muted">{setWork(set)}{set.weight !== null ? ` × ${formatKg(set.weight)}` : ''}</span>{kindOf(set) && <> <span className="chip">{KIND_LABEL[kindOf(set)!]}</span></>}</span>
-              <span className="muted">›</span>
-            </button>
-          ))}
+      {session.length > 0 && (
+        <section className="card plan-exercises" aria-label="Exercises">
+          <ol className="sheet-list">
+            {session.map((exercise, index) => {
+              const next = exercise.supersetWithNext ? session[index + 1] : undefined;
+              return (
+                <li key={exercise.id}>
+                  <button className="sheet-exercise" onClick={() => setDialog({ kind: 'edit', exercise })}>
+                    <span className="grow">
+                      <span className="title">{exercise.name}</span>{' '}
+                      <span className="small muted">
+                        {exercise.notes ? `${exercise.notes} · ` : ''}{setSummary(exercise.sets)}
+                        {restLine(exercise) ? ` · Rest ${restLine(exercise)}` : ''}
+                      </span>
+                      {(exercise.progression || next) && (
+                        <span className="chips">
+                          {exercise.progression && <span className="chip done">{describeProgression(exercise.progression)}</span>}
+                          {next && <span className="chip">Superset with {next.name}</span>}
+                        </span>
+                      )}
+                    </span>{' '}
+                    <SetCircles sets={exercise.sets} />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         </section>
-      ))}
+      )}
 
       <Fab label="Add to this workout" actions={[{ label: 'Add exercise', icon: Icons.workout, onSelect: () => navigate(`/exercises/pick?plan=${plan.id}&day=${day}`) }]} />
 
       {dialog?.kind === 'edit' && (
-        <ExerciseDialog planned exercise={dialog.exercise} onClose={() => setDialog(null)}
-          onSave={(details) => save(updatePlannedExercise(plan, dialog.exercise.id, details))} />
+        <EditExercise exercise={dialog.exercise} onClose={close} onDelete={() => setDialog({ ...dialog, kind: 'delete' })}
+          onSubmit={(changed) => save(replacePlannedExercise(plan, dialog.exercise.id, changed))} />
       )}
       {dialog?.kind === 'delete' && (
-        <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={() => setDialog(null)}
+        <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={close}
           onConfirm={() => save(deletePlannedExercise(plan, dialog.exercise.id))} />
-      )}
-      {dialog?.kind === 'set' && (
-        <PlannedSetDialog number={dialog.number} set={dialog.set} onClose={() => setDialog(null)}
-          onSave={(set) => save(updatePlannedSet(plan, dialog.set.id, set))}
-          onDelete={() => save(deletePlannedSet(plan, dialog.set.id))} />
       )}
     </>
   );

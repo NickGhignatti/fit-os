@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
-import { deleteExercise, deleteSet, renameWorkout, updateExercise, updateSet, type ExerciseDetails, type PlannedDetails } from '../domain/edit';
+import { deleteExercise, deleteSet, renameWorkout, updateExercise, updateSet, type ExerciseDetails } from '../domain/edit';
 import { addDays, type LocalDate } from '../domain/plan';
 import type { ProgressEntry } from '../domain/progress';
 import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf, type LastTime } from '../domain/trainingHistory';
@@ -11,13 +11,13 @@ import {
 } from '../domain/useCases';
 import {
   actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, exerciseToPlan, isExerciseDone, isWorkingSet, kindOf, markedDone, plannedSecondsOf,
-  restAfterOf, restOf, totalSetsOf, type Exercise, type ExerciseSet, type Progression, type Workout,
+  restAfterOf, restOf, totalSetsOf, type Exercise, type ExerciseSet, type Workout,
 } from '../domain/workout';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Icons, Modal, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
 import { NewBestPrompt } from './Progress';
-import { ProgressionFields, RirPicker, SetKindPicker, parseProgression, progressionText } from './SetFields';
+import { RirPicker, SetKindPicker } from './SetFields';
 import { BETWEEN_EXERCISES, RestTimer, SessionClock, restFor, useRest } from './Timers';
 import { ShareButton } from './Transfer';
 
@@ -94,16 +94,11 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
   );
 };
 
-/** Edits an exercise of a workout or, with [planned], of a plan, which can also have a progression. */
-export const ExerciseDialog = ({ exercise, planned = false, onSave, onClose }: {
-  exercise: {
-    name: string; notes: string; restSeconds?: number | null; restAfterSeconds?: number | null; supersetWithNext?: boolean; progression?: Progression | null;
-  };
-  planned?: boolean; onSave: (details: PlannedDetails) => void; onClose: () => void;
+/** Edits an exercise of a workout under way; its sets are edited one by one. */
+const ExerciseDialog = ({ exercise, onSave, onClose }: {
+  exercise: Exercise; onSave: (details: ExerciseDetails) => void; onClose: () => void;
 }) => {
   const [superset, setSuperset] = useState(exercise.supersetWithNext ?? false);
-  const [progression, setProgression] = useState(progressionText(exercise.progression));
-  const parsedProgression = parseProgression(progression);
   const [name, setName] = useState(exercise.name);
   const [notes, setNotes] = useState(exercise.notes);
   const [rest, setRest] = useState(restOf(exercise));
@@ -112,8 +107,8 @@ export const ExerciseDialog = ({ exercise, planned = false, onSave, onClose }: {
     <Modal title="Edit exercise" onClose={onClose}>
       <form className="stack" onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim() || parsedProgression === undefined) return;
-        onSave({ name: name.trim(), notes: notes.trim(), restSeconds: rest, restAfterSeconds: restAfter, supersetWithNext: superset, progression: parsedProgression });
+        if (!name.trim()) return;
+        onSave({ name: name.trim(), notes: notes.trim(), restSeconds: rest, restAfterSeconds: restAfter, supersetWithNext: superset });
         onClose();
       }}>
         <label className="stack"><span className="small muted">Exercise</span>
@@ -123,10 +118,9 @@ export const ExerciseDialog = ({ exercise, planned = false, onSave, onClose }: {
         <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
         <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
         <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> Superset with the next exercise</label>
-        {planned && <ProgressionFields value={progression} onChange={setProgression} />}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim() || parsedProgression === undefined}>Save</button>
+          <button type="submit" className="btn" disabled={!name.trim()}>Save</button>
         </div>
       </form>
     </Modal>
@@ -390,7 +384,7 @@ export const WorkoutCard = ({ workout, titled = true }: { workout: Workout; titl
           onSubmit={(date) => void copyWorkoutTo(repos, workout.id, date).then(() => toast(`Copied to ${relativeDay(date)}`))} />
       )}
       {dialog?.kind === 'editExercise' && (
-        <ExerciseDialog exercise={dialog.exercise} onClose={close} onSave={({ progression: _, ...details }) => save(updateExercise(workout, dialog.exercise.id, details satisfies ExerciseDetails))} />
+        <ExerciseDialog exercise={dialog.exercise} onClose={close} onSave={(details) => save(updateExercise(workout, dialog.exercise.id, details))} />
       )}
       {dialog?.kind === 'deleteExercise' && (
         <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={close}

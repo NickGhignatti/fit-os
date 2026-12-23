@@ -1,5 +1,5 @@
 import { mealNutrients, mealsOn, type DietPlan, type Meal } from './diet';
-import { addPlannedSet, addSet, newTrainingPlan, newWorkout, replaceMeals, updateSet } from './edit';
+import { addSet, newTrainingPlan, newWorkout, replaceMeals, updateSet } from './edit';
 import { eaten, emptyDay, type FoodLogDay, type FoodLogEntry } from './foodLog';
 import { newId } from './id';
 import { sum, type Nutrients } from './nutrition';
@@ -225,20 +225,6 @@ export const addSetLikeLast = (deps: WorkoutDeps, workoutId: string, exerciseId:
   editWorkout(deps, workoutId, (w) => {
     const sets = w.exercises.find((e) => e.id === exerciseId)?.sets ?? [];
     return addSet(w, exerciseId, setFollowing(lastOf(sets.map((s) => ({ reps: s.plannedReps, weight: s.plannedWeight, seconds: plannedSecondsOf(s), kind: kindOf(s) })))));
-  });
-
-/** Appends a set to a plan's exercise that repeats the last one. */
-export const addPlannedSetLikeLast = (
-  deps: { trainingPlans: TrainingPlanRepository; transaction: TransactionRunner },
-  planId: string,
-  exerciseId: string,
-): Promise<boolean> =>
-  deps.transaction.run(async () => {
-    const plan = await deps.trainingPlans.getPlan(planId);
-    if (!plan) return false;
-    const exercise = Object.values(plan.sessions).flat().find((e) => e.id === exerciseId);
-    await deps.trainingPlans.save(addPlannedSet(plan, exerciseId, setFollowing(lastOf(exercise?.sets ?? []))));
-    return true;
   });
 
 /** How far back "last time" looks; an older session says little about today's weights. */

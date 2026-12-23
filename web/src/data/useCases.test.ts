@@ -4,7 +4,6 @@ import { addMeal, addFood, addPlannedExercise, addSet, deleteSet, newDietPlan, n
 import { portionOf, type FoodItem } from '../domain/nutrition';
 import type { Stream } from '../domain/repositories';
 import {
-  addPlannedSetLikeLast,
   addSetLikeLast,
   copyDietDay,
   copyWorkoutTo,
@@ -160,16 +159,6 @@ describe('logging sets', () => {
     await r.workouts.save(w);
     await addSetLikeLast(r, w.id, w.exercises[0]!.id);
     expect((await r.workouts.getWorkout(w.id))!.exercises[0]!.sets.map((s) => [s.plannedReps, s.plannedWeight])).toEqual([[8, 60], [8, 60]]);
-  });
-
-  it('adds a planned set that repeats the last one, and defaults to 10 reps on an empty exercise', async () => {
-    const r = repos();
-    const plan = addPlannedExercise(newTrainingPlan('P', 'daily'), 0, { ...squat, sets: [] });
-    await r.trainingPlans.save(plan);
-    const exerciseId = plan.sessions[0]![0]!.id;
-    await addPlannedSetLikeLast(r, plan.id, exerciseId);
-    await addPlannedSetLikeLast(r, plan.id, exerciseId);
-    expect((await r.trainingPlans.getPlan(plan.id))!.sessions[0]![0]!.sets.map((s) => [s.reps, s.weight])).toEqual([[10, null], [10, null]]);
   });
 });
 

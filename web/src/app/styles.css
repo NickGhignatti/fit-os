@@ -372,7 +372,13 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 /* One line per set: its number, reps and load, with buttons narrow enough for a small phone. */
 .set-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .set-rows li { display: flex; align-items: flex-end; gap: 4px; }
-.set-rows li > .muted { flex: none; width: 20px; line-height: 40px; }
+/* The set's number is a button that turns it into a warm-up (W) or a drop set (D). */
+.set-kind {
+  flex: none; width: 32px; height: 40px; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--surface-muted); color: var(--ink-secondary); font: inherit; font-size: 14px; font-weight: 700;
+}
+.set-kind.warmup { background: var(--carbs-container); color: var(--ink); }
+.set-kind.drop { background: var(--protein-container); color: var(--ink); }
 .set-rows .step-fields { flex: 1; flex-wrap: nowrap; gap: 4px; }
 .set-rows .step-field { flex: 1 1 0; }
 .set-rows li + li .step-field > .small { display: none; }
@@ -399,6 +405,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .round-btn svg { width: 26px; height: 26px; }
 .round-btn.yes { background: var(--accent); }
 .round-btn.no { background: var(--danger); }
+.round-btn.plain { background: var(--surface-muted); color: var(--ink); }
 .round-btn:active { transform: scale(0.94); }
 .round-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -763,6 +770,9 @@ svg.chart { width: 100%; height: auto; }
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .sheet-exercise .title { min-width: 0; overflow-wrap: anywhere; }
+.sheet-exercise .grow > :is(.title, .small) { display: block; }
+.sheet-exercise .chips { margin-top: 6px; }
+.plan-exercises { padding: 8px; }
 /* A circle around a short text; a longer one ("1m 30s") stretches it into a pill. */
 .sheet-round {
   flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 999px;

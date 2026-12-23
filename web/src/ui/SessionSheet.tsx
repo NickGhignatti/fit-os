@@ -2,13 +2,19 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
 import { planDayOn } from '../domain/plan';
-import { sessionOn } from '../domain/trainingPlan';
+import { sessionOn, type PlannedExercise } from '../domain/trainingPlan';
 import { startPlannedSession, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
 import { workoutPath } from './Day';
 import { dateTitle, setSummary, setsAndWork } from './format';
 import { Icons, Modal, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { restLine } from './WorkoutCard';
+
+/** An exercise's sets at a glance, in two circles: how many × the reps or time of each. */
+export const SetCircles = ({ sets }: { sets: PlannedExercise['sets'] }) => {
+  const { count, work } = setsAndWork(sets);
+  return <><span className="sheet-round">{count}</span>{' '}<span className="muted">×</span>{' '}<span className="sheet-round work">{work}</span></>;
+};
 
 /** What can be done with a session now: start or continue today's, a check once it is done, nothing on other days. */
 export const SessionAction = ({ week, day, replace = false }: { week: TrainingWeek; day: TrainingWeekDay; replace?: boolean }) => {
@@ -52,12 +58,11 @@ export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: 
           <ol className="sheet-list">
             {exercises.map((e, i) => {
               const open = e.id === openId;
-              const { count, work } = setsAndWork(e.sets);
               return (
                 <li key={e.id} className={open ? 'open' : ''}>
                   <button className="sheet-exercise" aria-expanded={open} onClick={() => setOpenId(open ? null : e.id)}>
                     <span className="grow title">{e.name}</span>{' '}
-                    <span className="sheet-round">{count}</span>{' '}<span className="muted">×</span>{' '}<span className="sheet-round work">{work}</span>
+                    <SetCircles sets={e.sets} />
                   </button>
                   {open && (
                     <div className="sheet-detail">

@@ -63,10 +63,13 @@ describe('creating a plan with an AI', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jump Day' })).toBeInTheDocument();
     expect(screen.getByText('Imported workout plan “Jump Day”')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pull-ups' })).toHaveAttribute('href', '/exercises/Pullups'); // linked by name
     expect(screen.getByText(/1 × 1m/)).toBeInTheDocument(); // the wall sit, a timed set
     const [plan] = await device.store.direct.list(Tables.trainingPlans);
     expect(plan).toMatchObject({ name: 'Jump Day', isActive: false });
+
+    await user.click(screen.getByRole('button', { name: /^Pull-ups/ }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Edit exercise' })).getByRole('radio', { name: 'More' }));
+    expect(await screen.findByRole('link', { name: 'How to do it' })).toHaveAttribute('href', '/exercises/Pullups'); // linked by name
   });
 
   it('lists what is wrong and words it for the AI to fix, importing nothing', async () => {

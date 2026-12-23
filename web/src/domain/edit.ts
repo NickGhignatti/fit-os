@@ -139,18 +139,12 @@ export type PlannedDetails = ExerciseDetails & { readonly progression: Progressi
 export const updatePlannedExercise = (plan: TrainingPlan, id: string, details: Partial<PlannedDetails>): TrainingPlan =>
   mapSessions(plan, (list) => list.map((e) => (e.id === id ? { ...e, ...details } : e)));
 
+/** Swaps everything about the exercise for [exercise], in the same place. */
+export const replacePlannedExercise = (plan: TrainingPlan, id: string, exercise: ExercisePlan): TrainingPlan =>
+  mapSessions(plan, (list) => list.map((e) => (e.id === id ? { ...plannedExerciseFrom(exercise), id } : e)));
+
 export const deletePlannedExercise = (plan: TrainingPlan, id: string): TrainingPlan =>
   mapSessions(plan, (list) => list.filter((e) => e.id !== id));
-
-export const addPlannedSet = (plan: TrainingPlan, exerciseId: string, set: SetPlan): TrainingPlan =>
-  mapSessions(plan, (list) =>
-    list.map((e) => (e.id === exerciseId ? { ...e, sets: [...e.sets, plannedSetFrom(set)] } : e)),
-  );
-
-export const updatePlannedSet = (plan: TrainingPlan, setId: string, set: SetPlan): TrainingPlan =>
-  mapSessions(plan, (list) =>
-    list.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, reps: set.reps, weight: set.weight, seconds: secondsOf(set), kind: kindOf(set) } : s)) })),
-  );
 
 /** Gives every working set of the exercise the same load; null for bodyweight. Warm-ups and drops keep theirs. */
 export const setPlannedLoad = (plan: TrainingPlan, exerciseId: string, weight: number | null): TrainingPlan =>
@@ -166,9 +160,6 @@ export interface PlanRests {
 
 export const setPlannedRests = (plan: TrainingPlan, rests: PlanRests): TrainingPlan =>
   mapSessions(plan, (list) => list.map((e) => ({ ...e, ...rests })));
-
-export const deletePlannedSet = (plan: TrainingPlan, setId: string): TrainingPlan =>
-  mapSessions(plan, (list) => list.map((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId) })));
 
 // ---- Diet plans -------------------------------------------------------------
 

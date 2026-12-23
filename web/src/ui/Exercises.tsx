@@ -8,15 +8,17 @@ import {
 import { addExercise, addPlannedExercise, newWorkout } from '../domain/edit';
 import { newId } from '../domain/id';
 import type { PlanDay } from '../domain/plan';
-import { DEFAULT_REST, DEFAULT_REST_AFTER, type ExercisePlan } from '../domain/workout';
+import { restAfterOf, restOf, type ExercisePlan } from '../domain/workout';
 import {
-  CATEGORY_LABEL, EQUIPMENT_LABEL, LEVEL_LABEL, MUSCLE_LABEL, parseNumber,
+  CATEGORY_LABEL, EQUIPMENT_LABEL, KIND_LABEL, LEVEL_LABEL, MUSCLE_LABEL, parseNumber,
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestWheel, Segmented, useDebounced } from './kit';
 import { MuscleMap, levelsOf } from './MuscleMap';
 import { ExerciseProgressSection } from './Progress';
-import { DEFAULT_HOLD, RepsAndLoad, Stepper, parseAmount, type AmountText } from './SetFields';
+import {
+  DEFAULT_HOLD, NEW_AMOUNT, ProgressionFields, RepsAndLoad, Stepper, amountText, parseAmount, parseProgression, progressionText, type AmountText,
+} from './SetFields';
 import { readSharing, writeSharing } from './sharing';
 
 /** Makes up an exercise, or edits one. Only the name is needed; it is kept on this device. */
@@ -217,46 +219,59 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
   );
 };
 
-/** What a new exercise trains, then its sets, reps, weight and rests. */
-const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
-  exercise: ExerciseInfo; onSubmit: (plan: ExercisePlan) => void; onClose: () => void;
+const NEXT_KIND = { working: 'warmup', warmup: 'drop', drop: null } as const;
+/** True when one amount says it all: the sets are the same, and working ones. */
+const areAlike = (amounts: readonly AmountText[]) => amounts.every((a) => a.kind === null && JSON.stringify(a) === JSON.stringify(amounts[0]));
+
+/**
+ * What an exercise trains, then its sets, reps, weight and rests: to add [exercise], or to edit
+ * [current], an exercise of a plan, which can also have a superset and a progression.
+ */
+export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onClose }: {
+  exercise: ExerciseInfo | null; current?: ExercisePlan; onSubmit: (plan: ExercisePlan) => void; onDelete?: () => void; onClose: () => void;
 }) => {
-  const [title, setTitle] = useState(exercise.name);
+  const originalName = current?.name ?? exercise?.name ?? '';
+  const [title, setTitle] = useState(originalName);
   const [renaming, setRenaming] = useState(false);
-  const [sets, setSets] = useState('3');
-  const [tab, setTab] = useState<'sets' | 'rest'>('sets');
+  const [sets, setSets] = useState(String(current?.sets.length || 3));
+  const [tab, setTab] = useState<'sets' | 'rest' | 'more'>('sets');
   // One amount for all the sets, or with [perSet] one each; a set without its own takes the last one.
-  const [amounts, setAmounts] = useState<readonly AmountText[]>([{ reps: '10', weight: '', seconds: null }]);
-  const [perSet, setPerSet] = useState(false);
-  const [notes, setNotes] = useState('');
-  const [rest, setRest] = useState(DEFAULT_REST);
-  const [restAfter, setRestAfter] = useState(DEFAULT_REST_AFTER);
+  const [amounts, setAmounts] = useState<readonly AmountText[]>(() => (current?.sets.length ? current.sets.map(amountText) : [NEW_AMOUNT]));
+  const [perSet, setPerSet] = useState(() => !areAlike(amounts));
+  const [notes, setNotes] = useState(current?.notes ?? '');
+  const [rest, setRest] = useState(restOf(current ?? {}));
+  const [restAfter, setRestAfter] = useState(restAfterOf(current ?? {}));
+  const [superset, setSuperset] = useState(current?.supersetWithNext ?? false);
+  const [progression, setProgression] = useState(() => progressionText(current?.progression));
+  const parsedProgression = parseProgression(progression);
   const n = parseNumber(sets);
   const count = n !== null && n >= 1 && n <= 50 && Number.isInteger(n) ? n : 0;
-  const timed = amounts[0]!.seconds !== null;
-  const amountOf = (i: number) => amounts[perSet ? i : 0] ?? amounts.at(-1)!;
+  const shared: AmountText = { ...(amounts.find((a) => a.kind === null) ?? amounts[0]!), kind: null };
+  const timed = shared.seconds !== null;
+  const amountOf = (i: number): AmountText => (perSet ? amounts[i] ?? { ...amounts.at(-1)!, kind: null } : shared);
   const changeAmount = (i: number, amount: AmountText) =>
     setAmounts(perSet ? Array.from({ length: count }, (_, j) => (j === i ? amount : amountOf(j))) : [amount]);
-  const planned = Array.from({ length: count }, (_, i) => parseAmount(timed ? { ...amountOf(i), reps: '1' } : amountOf(i))).filter((s) => s !== null);
-  const valid = title.trim() !== '' && count > 0 && planned.length === count;
+  const planned = Array.from({ length: count }, (_, i) => parseAmount(amountOf(i))).filter((s) => s !== null);
+  const valid = title.trim() !== '' && count > 0 && planned.length === count && parsedProgression !== undefined;
   const names = (muscles: readonly Muscle[]) => muscles.map((m) => MUSCLE_LABEL[m]).join(', ');
 
   const submit = () => {
     if (!valid) return;
     onSubmit({
-      name: title.trim(), notes: notes.trim(), catalogId: exercise.id, restSeconds: rest, restAfterSeconds: restAfter, sets: planned,
+      name: title.trim(), notes: notes.trim(), catalogId: current ? current.catalogId : exercise?.id ?? null,
+      restSeconds: rest, restAfterSeconds: restAfter, sets: planned, supersetWithNext: superset, progression: parsedProgression,
     });
     onClose();
   };
   const endRenaming = () => {
-    if (title.trim() === '') setTitle(exercise.name);
+    if (title.trim() === '') setTitle(originalName);
     setRenaming(false);
   };
   return (
-    <Modal title="Add exercise" onClose={onClose}>
+    <Modal title={current ? 'Edit exercise' : 'Add exercise'} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="add-head">
-          {exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
+          {exercise && exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
           <div className="grow">
             {renaming ? (
               <input className="field" aria-label="Exercise name" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
@@ -265,11 +280,12 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
               <div className="add-title"><span className="title">{title}</span>
                 <button type="button" className="icon-btn small-icon" aria-label="Change the name" onClick={() => setRenaming(true)}>{Icons.pencil}</button></div>
             )}
-            {exercise.primaryMuscles.length > 0 && <div className="small"><i className="swatch" />{names(exercise.primaryMuscles)}</div>}
-            {exercise.secondaryMuscles.length > 0 && <div className="small muted"><i className="swatch light" />{names(exercise.secondaryMuscles)}</div>}
+            {exercise && exercise.primaryMuscles.length > 0 && <div className="small"><i className="swatch" />{names(exercise.primaryMuscles)}</div>}
+            {exercise && exercise.secondaryMuscles.length > 0 && <div className="small muted"><i className="swatch light" />{names(exercise.secondaryMuscles)}</div>}
           </div>
         </div>
-        <Segmented<'sets' | 'rest'> label="Set up" value={tab} onChange={setTab} options={[{ value: 'sets', label: 'Sets' }, { value: 'rest', label: 'Rest' }]} />
+        <Segmented<'sets' | 'rest' | 'more'> label="Set up" value={tab} onChange={setTab}
+          options={[{ value: 'sets', label: 'Sets' }, { value: 'rest', label: 'Rest' }, ...(current ? [{ value: 'more', label: 'More' } as const] : [])]} />
         {tab === 'sets' ? (
           <>
             <div className="sets-row">
@@ -278,15 +294,35 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
             </div>
             <div className="two-way">
               <Segmented<'reps' | 'time'> label="Counted in" value={timed ? 'time' : 'reps'} options={[{ value: 'reps', label: 'Reps' }, { value: 'time', label: 'Time' }]}
-                onChange={(mode) => { if ((mode === 'time') !== timed) setAmounts(amounts.map((a) => ({ ...a, seconds: timed ? null : DEFAULT_HOLD }))); }} />
+                onChange={(mode) => { if ((mode === 'time') !== timed) setAmounts(amounts.map((a) => ({ ...a, seconds: timed ? null : a.seconds ?? DEFAULT_HOLD }))); }} />
             </div>
             {perSet ? (
-              <ol className="set-rows">
-                {Array.from({ length: count }, (_, i) => (
-                  <li key={i}><span className="muted">{i + 1}</span><RepsAndLoad of={`, set ${i + 1}`} value={amountOf(i)} onChange={(a) => changeAmount(i, a)} /></li>
-                ))}
-              </ol>
+              <>
+                <ol className="set-rows">
+                  {Array.from({ length: count }, (_, i) => {
+                    const amount = amountOf(i);
+                    return (
+                      <li key={i}>
+                        <button type="button" className={`set-kind ${amount.kind ?? ''}`} aria-label={`Kind of set ${i + 1}: ${amount.kind ? KIND_LABEL[amount.kind] : 'Working'}`}
+                          onClick={() => changeAmount(i, { ...amount, kind: NEXT_KIND[amount.kind ?? 'working'] })}>
+                          {amount.kind ? KIND_LABEL[amount.kind][0] : i + 1}
+                        </button>
+                        <RepsAndLoad of={`, set ${i + 1}`} value={amount} onChange={(a) => changeAmount(i, a)} />
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="small muted">Tap a set's number to make it a warm-up (W) or a drop set (D).</p>
+              </>
             ) : <RepsAndLoad value={amountOf(0)} onChange={(a) => changeAmount(0, a)} />}
+          </>
+        ) : tab === 'more' ? (
+          <>
+            <label className="row"><span className="grow">Superset with the next exercise</span>
+              <input type="checkbox" className="switch" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /></label>
+            <ProgressionFields value={progression} onChange={setProgression} />
+            {timed && <Stepper label="Holds in each set" value={shared.holds} onChange={(holds) => setAmounts(amounts.map((a) => ({ ...a, holds })))} />}
+            {exercise && <Link to={`/exercises/${encodeURIComponent(exercise.id)}`}>How to do it</Link>}
           </>
         ) : (
           <>
@@ -297,7 +333,8 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
         <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="row between">
           <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>
-          <button type="submit" className="round-btn yes" aria-label="Add" disabled={!valid}>{Icons.check}</button>
+          {onDelete && <button type="button" className="round-btn plain" aria-label="Delete exercise" onClick={onDelete}>{Icons.trash}</button>}
+          <button type="submit" className="round-btn yes" aria-label={current ? 'Save' : 'Add'} disabled={!valid}>{Icons.check}</button>
         </div>
       </form>
     </Modal>
@@ -339,7 +376,7 @@ export const ExercisePicker = () => {
     <>
       <PageHeader back title="Add exercise" />
       <ExerciseBrowser onPick={setChosen} />
-      {chosen && <AddExerciseDialog exercise={chosen} onClose={() => setChosen(null)} onSubmit={(p) => void add(p)} />}
+      {chosen && <ExerciseSetupDialog exercise={chosen} onClose={() => setChosen(null)} onSubmit={(p) => void add(p)} />}
     </>
   );
 };

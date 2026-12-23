@@ -1,8 +1,6 @@
-import { useState } from 'react';
-import { secondsOf, type Progression, type SetKind, type SetPlan } from '../domain/workout';
+import { kindOf, secondsOf, type Progression, type SetKind, type SetPlan } from '../domain/workout';
 import { KIND_LABEL, parseNumber } from './format';
 import { Segmented } from './kit';
-import { TimeWheel } from './TimeWheel';
 
 /** A number to raise and lower with two big buttons, or to type. Below [min] it empties when [clearable]. */
 export const Stepper = ({ label, name = label, value, step = 1, min = 1, clearable = false, placeholder, onChange }: {
@@ -32,18 +30,26 @@ export interface AmountText {
   readonly weight: string;
   /** Null for a set counted in reps alone. */
   readonly seconds: number | null;
+  /** How many times the seconds are held in a timed set, nearly always once. */
+  readonly holds: string;
+  readonly kind: SetKind | null;
 }
 
-export const amountText = (s: SetPlan): AmountText => ({ reps: String(s.reps), weight: s.weight === null ? '' : String(s.weight), seconds: secondsOf(s) });
+export const NEW_AMOUNT: AmountText = { reps: '10', weight: '', seconds: null, holds: '1', kind: null };
+
+export const amountText = (s: SetPlan): AmountText => {
+  const seconds = secondsOf(s);
+  return { ...NEW_AMOUNT, ...(seconds === null ? { reps: String(s.reps) } : { holds: String(s.reps) }), seconds, weight: s.weight === null ? '' : String(s.weight), kind: kindOf(s) };
+};
 
 /** The amount typed, or null when it is not valid. */
 export const parseAmount = (t: AmountText): SetPlan | null => {
-  const reps = parseNumber(t.reps);
+  const reps = parseNumber(t.seconds === null ? t.reps : t.holds);
   const weight = parseNumber(t.weight);
   const validWeight = t.weight.trim() === '' || (weight !== null && weight >= 0 && weight <= 1000);
   return reps !== null && Number.isInteger(reps) && reps >= 1 && reps <= 10_000 && validWeight
     && (t.seconds === null || (Number.isInteger(t.seconds) && t.seconds >= 1))
-    ? { reps, weight, seconds: t.seconds } : null;
+    ? { reps, weight, seconds: t.seconds, kind: t.kind } : null;
 };
 
 export const DEFAULT_HOLD = 30;
@@ -57,28 +63,6 @@ export const RepsAndLoad = ({ value, onChange, of = '' }: { value: AmountText; o
     <Stepper label="kg" name={`kg${of}`} value={value.weight} step={2.5} min={0.01} clearable placeholder="body" onChange={(weight) => onChange({ ...value, weight })} />
   </div>
 );
-
-/** Reps or time, and the load, of a set. */
-export const AmountFields = ({ value, onChange }: { value: AmountText; onChange: (value: AmountText) => void }) => {
-  // The reps to go back to when switching from time.
-  const [reps, setReps] = useState(value.seconds === null ? value.reps : '10');
-  const timed = value.seconds !== null;
-  return (
-    <>
-      <Segmented<'reps' | 'time'> label="Counted in" value={timed ? 'time' : 'reps'} options={[{ value: 'reps', label: 'Reps' }, { value: 'time', label: 'Time' }]}
-        onChange={(mode) => {
-          if ((mode === 'time') === timed) return;
-          if (mode === 'time') { setReps(value.reps); onChange({ ...value, reps: '1', seconds: DEFAULT_HOLD }); }
-          else onChange({ ...value, reps, seconds: null });
-        }} />
-      {value.seconds !== null && <TimeWheel label="Time of each rep" value={value.seconds} onChange={(seconds) => onChange({ ...value, seconds })} />}
-      <div className="step-fields">
-        <Stepper label="Reps" value={value.reps} onChange={(r) => onChange({ ...value, reps: r })} />
-        <Stepper label="kg" value={value.weight} step={2.5} min={0.01} clearable placeholder="body" onChange={(weight) => onChange({ ...value, weight })} />
-      </div>
-    </>
-  );
-};
 
 export const SetKindPicker = ({ value, onChange }: { value: SetKind | null; onChange: (kind: SetKind | null) => void }) => (
   <Segmented<SetKind | 'working'> label="Kind of set" value={value ?? 'working'} onChange={(k) => onChange(k === 'working' ? null : k)}
@@ -119,7 +103,8 @@ export const parseProgression = (t: ProgressionText): Progression | null | undef
 
 export const ProgressionFields = ({ value, onChange }: { value: ProgressionText; onChange: (text: ProgressionText) => void }) => (
   <div className="stack">
-    <label className="row"><input type="checkbox" checked={value.on} onChange={(e) => onChange({ ...value, on: e.target.checked })} /> Raise the weight by itself</label>
+    <label className="row"><span className="grow">Raise the weight by itself</span>
+      <input type="checkbox" className="switch" checked={value.on} onChange={(e) => onChange({ ...value, on: e.target.checked })} /></label>
     {value.on && (
       <>
         <div className="row">
