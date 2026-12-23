@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import {
-  BODY_MEASURES, type BodyComposition, type BodyMeasure, type BodyMeasureInfo, type WeightEntry, type WidgetSize, type WidgetSlot,
+  BODY_MEASURES, type BodyComposition, type BodyMeasure, type BodyMeasureInfo, type WeightEntry, type WidgetSize,
 } from '../domain/profile';
 import { formatKg, formatWeight, parseNumber } from './format';
 import { useToast } from './hooks';
 import { Icons, Modal, ProgressBar } from './kit';
 import { BodyGauge } from './MuscleMap';
-import { WidgetBoard, type WidgetKind } from './Widgets';
+import type { WidgetKind } from './Widgets';
 
 type Metric = 'weight' | BodyMeasure;
 
@@ -99,7 +99,7 @@ export const CompositionCard = ({ entries, onLog }: { entries: readonly WeightEn
     <section className="card" aria-label="Body composition">
       <div className="row between">
         <span className="title composition-title">Body composition</span>
-        <Link className="chip" to="/food?tab=body">All charts</Link>
+        <Link className="chip" to="/food?tab=stats">Stats</Link>
       </div>
       <div className="composition">
         <figure className="composition-body">
@@ -134,18 +134,10 @@ export const metricWidgets = (entries: readonly WeightEntry[]): WidgetKind[] =>
     render: (size) => <MetricCard metric={m} entries={entries} size={size} />,
   }));
 
-const DEFAULT_BODY: readonly WidgetSlot[] = [{ id: 'weight', size: 'full' }, { id: 'fatPct', size: 'half' }, { id: 'muscleKg', size: 'half' }];
-
-/** All the body charts, opened from Diet: weight and scale readings as widgets the user picks and sizes. */
-export const BodyBoard = () => {
-  const { repos } = useContainer();
-  const weights = useStream((c) => c.repos.profile.observeWeights());
-  const profile = useStream((c) => c.repos.profile.observeProfile());
-  if (!weights || !profile) return null;
-  return (
-    <WidgetBoard label="Body" kinds={metricWidgets(weights)} slots={profile.layout?.body ?? DEFAULT_BODY}
-      onChange={(body) => void repos.profile.saveProfile({ ...profile, layout: { ...profile.layout, body } })} />
-  );
+/** Every body chart, opened from Diet: those with readings first. */
+export const BodyStats = ({ entries }: { entries: readonly WeightEntry[] }) => {
+  const isEmpty = (m: MetricInfo) => pointsOf(entries, m.key).length === 0;
+  return <>{[...METRICS].sort((a, b) => Number(isEmpty(a)) - Number(isEmpty(b))).map((m) => <MetricCard key={m.key} metric={m} entries={entries} size="full" />)}</>;
 };
 
 /**

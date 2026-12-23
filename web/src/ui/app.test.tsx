@@ -463,8 +463,8 @@ describe('the profile', () => {
     await user.type(within(sheet).getByLabelText('Muscle mass (kg)'), '62');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Logged 79.6 kg and 2 more measures')).toBeInTheDocument();
-    // each measure has its own chart card under Body
-    await user.click(await screen.findByRole('link', { name: 'All charts' }));
+    // each measure has its own chart card in Stats
+    await user.click(await screen.findByRole('link', { name: 'Stats' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Body fat' })).toHaveTextContent('18.5%'));
     expect(screen.getByRole('region', { name: 'Muscle mass' })).toHaveTextContent('62 kg');
   });
@@ -1022,7 +1022,7 @@ describe('widgets', () => {
     await waitFor(async () => expect((await device.store.direct.get(Tables.profile, 'me'))?.layout?.today?.at(-1)).toEqual({ id: 'weight', size: 'half' }));
   });
 
-  it('charts each body measure on Diet, chosen like any widget', async () => {
+  it('shows the body on Diet, and every chart in Stats', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     await device.repos.profile.setWeight('2026-10-01', 81, { waterPct: 57 });
@@ -1032,15 +1032,13 @@ describe('widgets', () => {
     const composition = await screen.findByRole('region', { name: 'Body composition' });
     expect(within(composition).getByRole('img', { name: 'Body water: 58% of the body' })).toBeInTheDocument();
     expect(within(composition).getByRole('img', { name: /Body water trend, from 57% to 58%/ })).toBeInTheDocument();
-    await user.click(within(composition).getByRole('link', { name: 'All charts' }));
+    await user.click(within(composition).getByRole('link', { name: 'Stats' }));
 
-    const body = await screen.findByRole('region', { name: 'Body' });
-    expect(within(body).getByRole('img', { name: /Weight trend, from 81 kg to 80 kg/ })).toBeInTheDocument();
-    await user.click(within(body).getByRole('button', { name: 'Edit widgets' }));
-    await user.click(within(body).getByRole('button', { name: 'Add widget' }));
-    await user.click(within(await dialog('Add a widget')).getByRole('button', { name: 'Add Body water' }));
-    await user.keyboard('{Escape}');
-    expect(within(body).getByRole('img', { name: /Body water trend, from 57% to 58%/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))) // all of them, those with readings first
+      .toEqual(['Weight', 'Body water', 'Body fat', 'Lean mass', 'Muscle mass', 'Protein', 'Bone mass', 'Visceral fat']);
+    expect(screen.getByRole('img', { name: /Weight trend, from 81 kg to 80 kg/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit widgets' })).not.toBeInTheDocument();
   });
 });
 

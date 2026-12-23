@@ -16,7 +16,7 @@ import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActi
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
 import { MacroLine, MealNames, areDistinct } from './Tracker';
 import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
-import { BodyBoard, CompositionCard, METRICS, MetricCard, WeightDialog } from './Weight';
+import { BodyStats, CompositionCard, METRICS, MetricCard, WeightDialog } from './Weight';
 
 const WEEK = daysOf('weekly');
 
@@ -301,8 +301,8 @@ export const Food = () => {
   const weigh: FabAction = { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
   const weighing = open === 'weight' && <WeightDialog date={date} onClose={close} />;
 
-  if (params.get('tab') === 'body') {
-    return <><PageHeader back title="Body" /><BodyBoard /><Fab label="Add a measurement" actions={[weigh]} />{weighing}</>;
+  if (params.get('tab') === 'stats') {
+    return <><PageHeader back title="Stats" />{weights ? <BodyStats entries={weights} /> : <Loading />}<Fab label="Add a measurement" actions={[weigh]} />{weighing}</>;
   }
 
   const active = plans?.find((p) => p.isActive);
