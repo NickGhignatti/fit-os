@@ -99,8 +99,7 @@ export const Workouts = () => {
   const sorted = [...(plans ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
 
   if (tab === 'library') return <><PageHeader back title="Exercise library" /><ExerciseBrowser /></>;
-  // "records" is the old name of progress, kept so saved links still open it.
-  if (tab === 'progress' || tab === 'records') return <><PageHeader back title="Progress" /><ProgressTab /></>;
+  if (tab === 'progress') return <><PageHeader back title="Progress" /><ProgressTab /></>;
 
   const waysToAdd: FabAction[] = [
     create, withAi, importFile, receive,

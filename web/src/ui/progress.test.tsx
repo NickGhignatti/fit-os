@@ -391,16 +391,3 @@ describe('exporting progress', () => {
     expect(await screen.findByRole('button', { name: 'Export as CSV' })).toBeDisabled();
   });
 });
-
-describe('links from when progress was called records', () => {
-  it('still open the tab and an exercise page', async () => {
-    const device = makeDevice();
-    await device.repos.progress.save(entry({ value: 100, reps: 5 }));
-    renderApp('/workouts?tab=records', device);
-    expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('Squat');
-    cleanup();
-
-    renderApp(`/records/${encodeURIComponent(exerciseKey('Squat', null))}`, device);
-    expect(await screen.findByRole('region', { name: 'Weight' })).toHaveTextContent('100 kg × 5');
-  });
-});
