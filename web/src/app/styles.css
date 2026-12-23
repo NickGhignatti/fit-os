@@ -372,6 +372,32 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   font: inherit; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .step-value::placeholder { font-size: 16px; font-weight: 500; color: var(--ink-tertiary); }
+/* Daily targets: calories inside a ring split by macro, then a slider for each macro in its colour. */
+.target-kcal { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.target-ring { position: relative; flex: 0 1 200px; }
+.target-ring svg { display: block; width: 100%; height: auto; }
+.target-ring circle { fill: none; stroke-width: 14; transition: stroke-dasharray 0.25s ease, stroke-dashoffset 0.25s ease; }
+.target-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.target-number, .target-grams input { padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+.target-number { width: 128px; text-align: center; font-size: 40px; letter-spacing: -0.035em; line-height: 1.1; }
+.target-grams { font-size: 14px; color: var(--ink-secondary); }
+.target-grams input { width: 56px; font-size: 22px; text-align: right; }
+:is(.target-number, .target-grams input)::placeholder { color: var(--ink); opacity: 1; }
+:is(.target-number, .target-grams input)[aria-invalid='true'] { color: var(--danger); }
+.auto-pill {
+  flex: none; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+  background: none; color: var(--ink-secondary); font: inherit; font-size: 12px; font-weight: 600;
+}
+.auto-pill.on { border-color: transparent; background: var(--accent-container); color: var(--on-accent-container); }
+.target-center .auto-pill { margin-top: 4px; }
+.target-dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--color); }
+.target-slider { display: block; width: 100%; height: 36px; margin: 0; appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
+.target-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, var(--color) var(--fill), var(--track) var(--fill)); }
+.target-slider::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, var(--color) var(--fill), var(--track) var(--fill)); }
+.target-slider::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -9px; border: 3px solid var(--color); border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); }
+.target-slider::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 3px solid var(--color); border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); }
+.target-reset { align-self: center; }
+.target-reset:disabled { visibility: hidden; }
 /* One line per set: its number, reps and load, with buttons narrow enough for a small phone. */
 .set-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .set-rows li { display: flex; align-items: flex-end; gap: 4px; }

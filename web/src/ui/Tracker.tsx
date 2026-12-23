@@ -204,7 +204,7 @@ export const Tracker = () => {
       <h2>Eaten</h2>
       <EatenLog meals={day.meals.filter((m) => m.entries.length > 0)} onEdit={setEditing} />
 
-      <Fab label="Log food" actions={[
+      <Fab label="Log food" icon={Icons.grid} actions={[
         ...(meal ? [
           { label: `Search food for ${meal.name}`, short: 'Search', icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
           { label: `Scan a barcode for ${meal.name}`, short: 'Scan', icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },

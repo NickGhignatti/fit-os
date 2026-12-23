@@ -428,8 +428,19 @@ describe('custom daily targets', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit daily targets' }));
     const form = await targetsForm();
-    expect(within(form).getByLabelText('Protein (g)')).toHaveAttribute('placeholder', 'automatic: 144');
+    expect(within(form).getByLabelText('Protein (g)')).toHaveAttribute('placeholder', '144');
     expect(within(form).getByRole('button', { name: 'Reset to automatic' })).toBeDisabled();
+
+    // a slider sets its own macro, the automatic ones make room, and Auto gives it back
+    const carbs = Number(within(form).getByLabelText('Carbs (g)').getAttribute('placeholder'));
+    fireEvent.change(within(form).getByLabelText('Protein slider'), { target: { value: '200' } });
+    expect(within(form).getByLabelText('Protein (g)')).toHaveValue('200');
+    expect(Number(within(form).getByLabelText('Carbs (g)').getAttribute('placeholder'))).toBe(carbs - 56);
+    await user.click(within(form).getByRole('button', { name: 'Automatic protein' }));
+    expect(within(form).getByLabelText('Protein (g)')).toHaveValue('');
+    await user.click(within(form).getByRole('button', { name: 'More: Calories' }));
+    expect(within(form).getByLabelText('Calories (kcal)')).toHaveValue('2800'); // from 2759, on to the next fifty
+    await user.click(within(form).getByRole('button', { name: 'Automatic calories' }));
 
     await user.type(within(form).getByLabelText('Protein (g)'), '200');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -457,7 +468,10 @@ describe('custom daily targets', () => {
     await user.type(within(form).getByLabelText('Protein (g)'), '150');
     await user.type(within(form).getByLabelText('Carbs (g)'), '250');
     await user.type(within(form).getByLabelText('Fat (g)'), '70');
-    expect(within(form).getByRole('status')).toHaveTextContent('Your calories will be 2230 kcal, from your macros.');
+    expect(within(form).getByLabelText('Calories (kcal)')).toHaveAttribute('placeholder', '2230'); // from the macros
+    await user.type(within(form).getByLabelText('Calories (kcal)'), '3000');
+    expect(within(form).getByRole('status')).toHaveTextContent('Your macros add up to 2230 kcal, which differs from 3000 kcal.');
+    await user.clear(within(form).getByLabelText('Calories (kcal)'));
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('of 2230 goal')).toBeInTheDocument();
   });

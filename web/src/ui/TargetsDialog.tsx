@@ -1,107 +1,130 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useContainer, useStream } from '../app/hooks';
 import { targetsForProfile } from '../domain/nutritionTargets';
 import { ageOn, type Profile } from '../domain/profile';
 import { parseNumber, today } from './format';
-import { Loading, Modal } from './kit';
+import { Loading, Modal, RoundActions } from './kit';
+
+type TargetKey = 'customKcal' | 'customProtein' | 'customCarbs' | 'customFat';
 
 interface Field {
-  readonly key: 'customKcal' | 'customProtein' | 'customCarbs' | 'customFat';
+  readonly key: TargetKey;
+  readonly nutrient: 'kcal' | 'protein' | 'carbs' | 'fat';
   readonly label: string;
   readonly unit: string;
   readonly min: number;
   readonly max: number;
 }
 
-const FIELDS: readonly Field[] = [
-  { key: 'customKcal', label: 'Calories', unit: 'kcal', min: 500, max: 10_000 },
-  { key: 'customProtein', label: 'Protein', unit: 'g', min: 0, max: 1_000 },
-  { key: 'customCarbs', label: 'Carbs', unit: 'g', min: 0, max: 2_000 },
-  { key: 'customFat', label: 'Fat', unit: 'g', min: 0, max: 1_000 },
-];
+interface Macro extends Field {
+  readonly color: string;
+  readonly kcalPerGram: number;
+  /** Where the slider ends; more can still be typed. */
+  readonly sliderMax: number;
+}
 
-const AUTO_VALUE = { customKcal: 'kcal', customProtein: 'protein', customCarbs: 'carbs', customFat: 'fat' } as const;
+const CALORIES: Field = { key: 'customKcal', nutrient: 'kcal', label: 'Calories', unit: 'kcal', min: 500, max: 10_000 };
+const MACROS: readonly Macro[] = [
+  { key: 'customProtein', nutrient: 'protein', label: 'Protein', unit: 'g', min: 0, max: 1_000, color: 'var(--protein)', kcalPerGram: 4, sliderMax: 300 },
+  { key: 'customCarbs', nutrient: 'carbs', label: 'Carbs', unit: 'g', min: 0, max: 2_000, color: 'var(--carbs)', kcalPerGram: 4, sliderMax: 500 },
+  { key: 'customFat', nutrient: 'fat', label: 'Fat', unit: 'g', min: 0, max: 1_000, color: 'var(--fat)', kcalPerGram: 9, sliderMax: 200 },
+];
+const FIELDS: readonly Field[] = [CALORIES, ...MACROS];
+const AUTOMATIC = { customKcal: null, customProtein: null, customCarbs: null, customFat: null } as const;
+
+const KCAL_STEP = 50;
+/** Where − and + start from when nothing is known yet. */
+const USUAL_KCAL = 2_000;
+
+const RING_RADIUS = 88;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const RING_GAP = 5;
 
 const text = (n: number | null) => (n === null ? '' : String(Math.round(n * 10) / 10));
 
+/** The day's targets: calories in a ring split by macro, and a slider per macro. What is left automatic follows the rest. */
 const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightKg: number | null; onClose: () => void }) => {
   const { repos } = useContainer();
-  const [values, setValues] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, text(profile[f.key])])) as Record<Field['key'], string>);
+  const [typed, setTyped] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, text(profile[f.key])])) as Record<TargetKey, string>);
+  const set = (key: TargetKey, value: string) => setTyped((t) => ({ ...t, [key]: value }));
 
-  // What the app would pick on its own, to show as a hint next to each empty box.
-  const automatic = targetsForProfile(
-    { ...profile, customKcal: null, customProtein: null, customCarbs: null, customFat: null },
-    weightKg,
-    ageOn(profile, today()),
-  )?.nutrients;
-
-  const parsed = FIELDS.map((f) => {
-    const raw = values[f.key].trim();
-    if (raw === '') return { field: f, value: null, valid: true };
-    const n = parseNumber(raw);
-    return { field: f, value: n, valid: n !== null && n >= f.min && n <= f.max };
-  });
-  const valid = parsed.every((p) => p.valid);
-  const get = (key: Field['key']) => parsed.find((p) => p.field.key === key)!.value;
-
-  const [kcal, protein, carbs, fat] = [get('customKcal'), get('customProtein'), get('customCarbs'), get('customFat')];
-  const macroKcal = protein !== null && carbs !== null && fat !== null ? Math.round(protein * 4 + carbs * 4 + fat * 9) : null;
-  const hint =
-    macroKcal === null ? null
-    : kcal === null ? `Your calories will be ${macroKcal} kcal, from your macros.`
-    : Math.abs(macroKcal - kcal) > kcal * 0.05 ? `Your macros add up to ${macroKcal} kcal, which differs from ${Math.round(kcal)} kcal.`
-    : null;
-
-  const save = (next: Pick<Profile, Field['key']>) => {
-    void repos.profile.saveProfile({ ...profile, ...next });
-    onClose();
+  const numbers = Object.fromEntries(FIELDS.map((f) => [f.key, typed[f.key].trim() === '' ? null : parseNumber(typed[f.key])])) as Record<TargetKey, number | null>;
+  const isValid = ({ key, min, max }: Field) => {
+    const n = numbers[key];
+    return typed[key].trim() === '' || (n !== null && n >= min && n <= max);
   };
+  const own = Object.fromEntries(FIELDS.map((f) => [f.key, isValid(f) ? numbers[f.key] : null])) as Record<TargetKey, number | null>;
+  const result = targetsForProfile({ ...profile, ...own }, weightKg, ageOn(profile, today()))?.nutrients;
 
+  const kcalOf = (m: Macro) => (result ? result[m.nutrient] * m.kcalPerGram : 0);
+  const macroKcal = MACROS.reduce((total, m) => total + kcalOf(m), 0);
+  const shareOf = (m: Macro) => (macroKcal > 0 ? kcalOf(m) / macroKcal : 0);
+  const save = (next: Pick<Profile, TargetKey>) => { void repos.profile.saveProfile({ ...profile, ...next }); onClose(); };
+
+  const kcal = own.customKcal ?? result?.kcal ?? USUAL_KCAL;
+  const moveKcal = (to: number) => set('customKcal', String(Math.min(Math.max(to, CALORIES.min), CALORIES.max)));
+
+  const input = (f: Field, className: string) => (
+    <input className={className} inputMode="decimal" aria-label={`${f.label} (${f.unit})`} value={typed[f.key]} maxLength={6}
+      placeholder={result ? String(Math.round(result[f.nutrient])) : '–'} aria-invalid={!isValid(f)} aria-describedby={isValid(f) ? undefined : `${f.key}-error`}
+      onFocus={(e) => e.target.select()} onChange={(e) => set(f.key, e.target.value)} />
+  );
+  const auto = (f: Field) => {
+    const isAuto = typed[f.key].trim() === '';
+    return (
+      <button type="button" className={`auto-pill ${isAuto ? 'on' : ''}`} aria-label={`Automatic ${f.label.toLowerCase()}`} aria-pressed={isAuto} disabled={isAuto && !result}
+        onClick={() => set(f.key, isAuto ? String(Math.round(result![f.nutrient])) : '')}>Auto</button>
+    );
+  };
+  const error = (f: Field) => !isValid(f) && <p id={`${f.key}-error`} className="danger-text small">Between {f.min} and {f.max} {f.unit}.</p>;
+
+  let drawn = 0;
   return (
     <Modal title="Daily targets" onClose={onClose}>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) save({ customKcal: kcal, customProtein: protein, customCarbs: carbs, customFat: fat });
-        }}
-      >
-        <p className="small muted">
-          Set your own numbers, for example from a dietitian. Anything you leave empty stays automatic.
-        </p>
-        {FIELDS.map((f) => {
-          const entry = parsed.find((p) => p.field.key === f.key)!;
-          const auto = automatic?.[AUTO_VALUE[f.key]];
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (FIELDS.every(isValid)) save(numbers); }}>
+        <div className="target-kcal">
+          <button type="button" className="step-btn" aria-label="Less: Calories" onClick={() => moveKcal(Math.ceil(kcal / KCAL_STEP) * KCAL_STEP - KCAL_STEP)}>−</button>
+          <div className="target-ring">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r={RING_RADIUS} stroke="var(--track)" />
+              {MACROS.map((m) => {
+                const length = shareOf(m) * RING_LENGTH;
+                const start = drawn;
+                drawn += length;
+                return length > RING_GAP && (
+                  <circle key={m.key} cx="100" cy="100" r={RING_RADIUS} stroke={m.color} transform="rotate(-90 100 100)"
+                    strokeDasharray={`${length - RING_GAP} ${RING_LENGTH}`} strokeDashoffset={-start} />
+                );
+              })}
+            </svg>
+            <div className="target-center">{input(CALORIES, 'target-number')}<span className="small muted">kcal a day</span>{auto(CALORIES)}</div>
+          </div>
+          <button type="button" className="step-btn" aria-label="More: Calories" onClick={() => moveKcal(Math.floor(kcal / KCAL_STEP) * KCAL_STEP + KCAL_STEP)}>+</button>
+        </div>
+        {error(CALORIES)}
+
+        {MACROS.map((m) => {
+          const grams = Math.round(own[m.key] ?? result?.[m.nutrient] ?? 0);
+          const max = Math.max(m.sliderMax, grams);
           return (
-            <div key={f.key} className="stack">
-              <label className="stack">
-                <span className="small muted">{f.label} ({f.unit})</span>
-                <input
-                  className="field"
-                  inputMode="decimal"
-                  value={values[f.key]}
-                  aria-invalid={!entry.valid}
-                  aria-describedby={entry.valid ? undefined : `${f.key}-error`}
-                  placeholder={auto === undefined ? 'automatic' : `automatic: ${Math.round(auto)}`}
-                  onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-                />
-              </label>
-              {!entry.valid && <span id={`${f.key}-error`} className="danger-text small">Between {f.min} and {f.max} {f.unit}.</span>}
+            <div key={m.key} className="target-macro" style={{ '--color': m.color, '--fill': `${(grams / max) * 100}%` } as CSSProperties}>
+              <div className="row">
+                <span className="grow"><i className="target-dot" /><b>{m.label}</b> <span className="small muted">{Math.round(shareOf(m) * 100)}%</span></span>
+                {auto(m)}
+                <span className="target-grams">{input(m, '')} g</span>
+              </div>
+              <input type="range" className="target-slider" aria-label={`${m.label} slider`} aria-valuetext={`${grams} g`} min={0} max={max} value={grams}
+                onChange={(e) => set(m.key, e.target.value)} />
+              {error(m)}
             </div>
           );
         })}
-        {hint && <p className="small muted" role="status">{hint}</p>}
-        <div className="actions">
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={FIELDS.every((f) => profile[f.key] === null)}
-            onClick={() => save({ customKcal: null, customProtein: null, customCarbs: null, customFat: null })}
-          >
-            Reset to automatic
-          </button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+
+        {result && Math.abs(macroKcal - result.kcal) > result.kcal * 0.05 && (
+          <p className="small muted" role="status">Your macros add up to {Math.round(macroKcal)} kcal, which differs from {Math.round(result.kcal)} kcal.</p>
+        )}
+        <button type="button" className="link target-reset" disabled={FIELDS.every((f) => profile[f.key] === null)} onClick={() => save(AUTOMATIC)}>Reset to automatic</button>
+        <RoundActions label="Save" disabled={!FIELDS.every(isValid)} onClose={onClose} />
       </form>
     </Modal>
   );
