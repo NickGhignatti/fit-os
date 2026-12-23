@@ -217,9 +217,9 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
   );
 };
 
-/** What a new exercise trains, then its sets, reps, weight and rests. [onSubmit] also says whether to pick another one next. */
+/** What a new exercise trains, then its sets, reps, weight and rests. */
 const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
-  exercise: ExerciseInfo; onSubmit: (plan: ExercisePlan, pickAnother: boolean) => void; onClose: () => void;
+  exercise: ExerciseInfo; onSubmit: (plan: ExercisePlan) => void; onClose: () => void;
 }) => {
   const [title, setTitle] = useState(exercise.name);
   const [renaming, setRenaming] = useState(false);
@@ -241,11 +241,11 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
   const valid = title.trim() !== '' && count > 0 && planned.length === count;
   const names = (muscles: readonly Muscle[]) => muscles.map((m) => MUSCLE_LABEL[m]).join(', ');
 
-  const submit = (pickAnother: boolean) => {
+  const submit = () => {
     if (!valid) return;
     onSubmit({
       name: title.trim(), notes: notes.trim(), catalogId: exercise.id, restSeconds: rest, restAfterSeconds: restAfter, sets: planned,
-    }, pickAnother);
+    });
     onClose();
   };
   const endRenaming = () => {
@@ -254,7 +254,7 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
   };
   return (
     <Modal title="Add exercise" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(false); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="add-head">
           {exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
           <div className="grow">
@@ -272,11 +272,14 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
         <Segmented<'sets' | 'rest'> label="Set up" value={tab} onChange={setTab} options={[{ value: 'sets', label: 'Sets' }, { value: 'rest', label: 'Rest' }]} />
         {tab === 'sets' ? (
           <>
-            <Stepper label="Sets" value={sets} onChange={setSets} />
-            <label className="either"><span className={timed ? 'muted' : ''}>Reps</span>
-              <input type="checkbox" className="switch" aria-label="Time instead of reps" checked={timed}
-                onChange={(e) => setAmounts(amounts.map((a) => ({ ...a, seconds: e.target.checked ? DEFAULT_HOLD : null })))} />
-              <span className={timed ? '' : 'muted'}>Time</span></label>
+            <div className="sets-row">
+              <Stepper label="Sets" value={sets} onChange={setSets} />
+              <button type="button" className={`icon-btn ${perSet ? 'on' : ''}`} aria-label="Edit each set on its own" aria-pressed={perSet} onClick={() => setPerSet(!perSet)}>{Icons.pencil}</button>
+            </div>
+            <div className="two-way">
+              <Segmented<'reps' | 'time'> label="Counted in" value={timed ? 'time' : 'reps'} options={[{ value: 'reps', label: 'Reps' }, { value: 'time', label: 'Time' }]}
+                onChange={(mode) => { if ((mode === 'time') !== timed) setAmounts(amounts.map((a) => ({ ...a, seconds: timed ? null : DEFAULT_HOLD }))); }} />
+            </div>
             {perSet ? (
               <ol className="set-rows">
                 {Array.from({ length: count }, (_, i) => (
@@ -284,8 +287,6 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
                 ))}
               </ol>
             ) : <RepsAndLoad value={amountOf(0)} onChange={(a) => changeAmount(0, a)} />}
-            <button type="button" className="link" onClick={() => { setPerSet(!perSet); setAmounts([amounts[0]!]); }}>
-              {perSet ? 'Same for all sets' : 'Different for each set'}</button>
           </>
         ) : (
           <>
@@ -296,7 +297,6 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
         <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="row between">
           <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>
-          <button type="button" className="btn secondary" disabled={!valid} onClick={() => submit(true)}>Add and pick another</button>
           <button type="submit" className="round-btn yes" aria-label="Add" disabled={!valid}>{Icons.check}</button>
         </div>
       </form>
@@ -313,15 +313,12 @@ export const ExercisePicker = () => {
   const navigate = useNavigate();
   const { repos } = useContainer();
   const [chosen, setChosen] = useState<ExerciseInfo | null>(null);
-  const [added, setAdded] = useState<readonly string[]>([]);
-  // On an empty day the first exercise makes the workout, and the next ones join it.
-  const [startedId, setStartedId] = useState<string | null>(null);
-  const workoutId = params.get('workout') ?? startedId;
+  const workoutId = params.get('workout');
   const planId = params.get('plan');
   const day = Number(params.get('day') ?? 0) as PlanDay;
   const date = params.get('date');
 
-  const add = async (plan: ExercisePlan, pickAnother: boolean) => {
+  const add = async (plan: ExercisePlan) => {
     await repos.transaction.run(async () => {
       if (workoutId) {
         const workout = await repos.workouts.getWorkout(workoutId);
@@ -330,23 +327,19 @@ export const ExercisePicker = () => {
         const target = await repos.trainingPlans.getPlan(planId);
         if (target) await repos.trainingPlans.save(addPlannedExercise(target, day, plan));
       } else if (date) {
-        const started = newWorkout(date, 'Workout', [plan]);
-        await repos.workouts.save(started);
-        setStartedId(started.id);
+        await repos.workouts.save(newWorkout(date, 'Workout', [plan]));
       }
     });
-    if (pickAnother) setAdded([...added, plan.name]);
-    else navigate(-1);
+    navigate(-1);
   };
 
   if (!workoutId && !planId && !date) return <Empty>Choose where to add exercises from a workout or a plan.</Empty>;
 
   return (
     <>
-      <PageHeader back title="Add exercise" subtitle={added.length > 0 ? `${added.length} added: ${added.join(', ')}` : undefined}
-        actions={added.length > 0 && <button className="btn small" onClick={() => navigate(-1)}>Done</button>} />
+      <PageHeader back title="Add exercise" />
       <ExerciseBrowser onPick={setChosen} />
-      {chosen && <AddExerciseDialog exercise={chosen} onClose={() => setChosen(null)} onSubmit={(p, pickAnother) => void add(p, pickAnother)} />}
+      {chosen && <AddExerciseDialog exercise={chosen} onClose={() => setChosen(null)} onSubmit={(p) => void add(p)} />}
     </>
   );
 };

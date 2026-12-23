@@ -472,21 +472,22 @@ const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180, 240, 300];
 export const restChoices = (value: number | null): number[] =>
   [...new Set(value === null ? REST_CHOICES : [...REST_CHOICES, value])].sort((a, b) => a - b);
 
-const QUICK_RESTS = [0, 45, 60, 90, 120, 180];
-
-/** A rest time on wheels, with the usual times a tap away; [value] is null when none is picked. */
-export const RestWheel = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => (
-  <div className="rest-wheel">
-    <div className="title" aria-hidden="true">{label}</div>
-    <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
-    <div className="quick-times" role="radiogroup" aria-label={label}>
-      {QUICK_RESTS.map((s) => (
-        <button key={s} type="button" role="radio" aria-checked={s === value} className={`quick-time ${s === value ? 'on' : ''}`}
-          onClick={() => onChange(s)}>{formatRest(s)}</button>
-      ))}
+/** A rest time on wheels, with a button for no rest; [value] is null when none is picked. */
+export const RestWheel = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => {
+  // The time to go back to when Off is tapped again.
+  const lastOn = useRef(value || DEFAULT_REST);
+  if (value) lastOn.current = value;
+  return (
+    <div className="rest-wheel">
+      <div className="title" aria-hidden="true">{label}</div>
+      <div className="rest-wheel-row">
+        <button type="button" className={`off-btn ${value === 0 ? 'on' : ''}`} aria-label={`${label}: off`} aria-pressed={value === 0}
+          onClick={() => onChange(value === 0 ? lastOn.current : 0)}>Off</button>
+        <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** The same on one line, opened by a tap. [value] is null when none is picked (say, exercises that differ). */
 export const RestPicker = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => {

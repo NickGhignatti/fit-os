@@ -712,6 +712,15 @@ describe('the + while training', () => {
   });
 });
 
+/** Spins the minutes and seconds wheels, as a finger would; the seconds go by 5. */
+const spinTo = (clock: HTMLElement, minutes: number, seconds: number) => {
+  for (const [name, row] of [['Minutes', minutes], ['Seconds', seconds / 5]] as const) {
+    const wheel = within(clock).getByRole('spinbutton', { name });
+    wheel.scrollTop = row * 40;
+    fireEvent.scroll(wheel);
+  }
+};
+
 describe('resting between sets', () => {
   it('counts down after each set, gathers finished exercises, offers the rest before the next, and keeps rests per exercise', async () => {
     const user = userEvent.setup();
@@ -766,9 +775,9 @@ describe('resting between sets', () => {
     await chooseFromMenu(user, 'Squat options', 'Edit');
     const edit = await dialog('Edit exercise');
     await user.click(within(edit).getByRole('button', { name: /^Rest between sets/ }));
-    await user.click(within(within(edit).getByRole('radiogroup', { name: 'Rest between sets' })).getByRole('radio', { name: '45s' }));
+    spinTo(within(edit).getByRole('group', { name: 'Rest between sets' }), 0, 45);
     await user.click(within(edit).getByRole('button', { name: /^Rest after the exercise/ }));
-    await user.click(within(within(edit).getByRole('radiogroup', { name: 'Rest after the exercise' })).getByRole('radio', { name: '3m' }));
+    spinTo(within(edit).getByRole('group', { name: 'Rest after the exercise' }), 3, 0);
     await user.click(within(edit).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Squat' })).toHaveTextContent('Rest 45s between sets · 3m after'));
   });

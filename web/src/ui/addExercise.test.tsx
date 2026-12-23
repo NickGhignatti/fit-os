@@ -39,11 +39,14 @@ describe('adding an exercise', () => {
     const rest = within(form).getByRole('group', { name: 'Rest between sets' });
     spin(within(rest).getByRole('spinbutton', { name: 'Minutes' }), 2);
     spin(within(rest).getByRole('spinbutton', { name: 'Seconds' }), 3); // every 5 seconds: 15
+    const off = within(form).getByRole('button', { name: 'Rest after the exercise: off' });
+    await user.click(off);
+    expect(off).toHaveAttribute('aria-pressed', 'true');
     await user.click(within(form).getByRole('button', { name: 'Add' }));
 
     await waitFor(async () => {
       const [w] = await device.repos.workouts.getWorkouts(today());
-      expect(w!.exercises[0]!.restSeconds).toBe(135);
+      expect(w!.exercises[0]).toMatchObject({ restSeconds: 135, restAfterSeconds: 0 });
       expect(w!.exercises[0]!.sets.map((s) => [s.plannedReps, s.plannedWeight, s.plannedSeconds])).toEqual(Array(4).fill([9, 5, null]));
     });
   });
@@ -54,7 +57,7 @@ describe('adding an exercise', () => {
     renderApp(`/exercises/pick?date=${today()}`, device);
     const form = await pick(user, 'Barbell Squat');
     await user.type(within(form).getByLabelText('kg'), '60');
-    await user.click(within(form).getByRole('button', { name: 'Different for each set' }));
+    await user.click(within(form).getByRole('button', { name: 'Edit each set on its own' }));
     await user.click(within(form).getByRole('button', { name: 'More: kg, set 2' }));
     await user.click(within(form).getByRole('button', { name: 'Less: Reps, set 3' }));
     await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
@@ -70,13 +73,13 @@ describe('adding an exercise', () => {
     const device = makeDevice();
     renderApp(`/exercises/pick?date=${today()}`, device);
     const form = await pick(user, 'Plank');
-    const hold = within(form).getByRole('checkbox', { name: 'Time instead of reps' });
+    const [reps, time] = ['Reps', 'Time'].map((name) => within(form).getByRole('radio', { name })) as [HTMLElement, HTMLElement];
     await user.click(within(form).getByRole('button', { name: 'More: Reps' }));
-    await user.click(hold);
+    await user.click(time);
     expect(within(form).queryByLabelText('Reps')).not.toBeInTheDocument();
-    await user.click(hold);
+    await user.click(reps);
     expect(within(form).getByLabelText('Reps')).toHaveValue('11');
-    await user.click(hold);
+    await user.click(time);
     await user.clear(within(form).getByLabelText('Seconds'));
     expect(within(form).getByRole('button', { name: 'Add' })).toBeDisabled(); // no time at all
     await user.type(within(form).getByLabelText('Seconds'), '40');
@@ -103,18 +106,5 @@ describe('adding an exercise', () => {
       const [w] = await device.repos.workouts.getWorkouts(today());
       expect(w!.exercises[0]).toMatchObject({ name: 'Long plank', notes: 'Hips low' });
     });
-  });
-
-  it('adds several in a row to the same new workout', async () => {
-    const user = userEvent.setup();
-    const device = makeDevice();
-    renderApp(`/exercises/pick?date=${today()}`, device);
-    await user.click(within(await pick(user, 'Plank')).getByRole('button', { name: 'Add and pick another' }));
-    expect(await screen.findByText('1 added: Plank')).toBeInTheDocument();
-    await user.click(within(await pick(user, 'Pullups')).getByRole('button', { name: 'Add and pick another' }));
-    expect(await screen.findByText('2 added: Plank, Pullups')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
-    const workouts = await device.repos.workouts.getWorkouts(today());
-    expect(workouts.map((w) => w.exercises.map((e) => e.name))).toEqual([['Plank', 'Pullups']]);
   });
 });

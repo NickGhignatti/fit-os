@@ -342,12 +342,13 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 }
 .wheel-row.on { font-size: 30px; font-weight: 700; color: var(--ink); }
 .wheel-colon { height: 120px; line-height: 116px; font-size: 28px; font-weight: 700; }
-.quick-times { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.quick-time {
-  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; line-height: 1.1;
-  background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+.rest-wheel-row { display: flex; align-items: flex-end; justify-content: center; gap: 20px; }
+/* Level with the middle row of the wheels. */
+.off-btn {
+  flex: none; width: 72px; height: 72px; margin-bottom: 24px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--surface-muted); color: var(--ink); font: inherit; font-weight: 600;
 }
-.quick-time.on { background: var(--accent); color: var(--on-accent); }
+.off-btn.on { background: var(--ink); color: var(--ink-inverse); }
 
 .rest-wheel { text-align: center; }
 .more-toggle + .rest-wheel > .title { display: none; }
@@ -381,9 +382,19 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .add-head { display: flex; align-items: center; gap: 16px; }
 .add-head .muscle-map { flex: none; width: 128px; }
 .add-title { display: flex; align-items: center; gap: 4px; }
-.either { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 600; cursor: pointer; }
-/* Two equal choices, not on and off: the track stays the same. */
-.either .switch, .either .switch:checked { background: var(--accent); }
+.sets-row { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding-left: 52px; } /* the pencil's room, so the number stays centred */
+.sets-row .icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.sets-row .icon-btn.on { background: var(--ink); color: var(--ink-inverse); }
+/* Two choices and a thumb that slides between them. */
+.two-way { align-self: center; width: 200px; }
+.two-way .seg { position: relative; margin: 4px 0; }
+.two-way .seg::before {
+  content: ''; position: absolute; inset: 4px 50% 4px 4px; border-radius: 999px; background: var(--ink); transition: transform 0.2s ease;
+}
+.two-way .seg:has(button:last-child.on)::before { transform: translateX(100%); }
+.two-way .seg button { position: relative; }
+.two-way .seg button.on { background: none; box-shadow: none; color: var(--ink-inverse); }
+@media (prefers-reduced-motion: reduce) { .two-way .seg::before { transition: none; } }
 .round-btn { flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer; }
 .round-btn svg { width: 26px; height: 26px; }
 .round-btn.yes { background: var(--accent); }
