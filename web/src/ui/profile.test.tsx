@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTACT_EMAIL } from './Legal';
 import { makeDevice, renderApp } from './testing';
@@ -10,13 +11,23 @@ afterEach(cleanup);
 describe('the order of the profile page', () => {
   const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
-  it('puts you on top, then the stats, and your data at the bottom with the legal links', async () => {
+  it('is about you and your stats; the gear opens what is about the app, with the legal links', async () => {
+    const user = userEvent.setup();
     renderApp('/profile', makeDevice());
     await screen.findByRole('button', { name: 'Set up profile' });
-    expect(sections()).toEqual(['Stats', 'Your data']);
+    expect(sections()).toEqual(['Stats']);
+    expect(await screen.findByRole('region', { name: 'Activity' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Daily goal' })).not.toBeInTheDocument(); // the goal lives on the Tracker, the weight on Diet
+    expect(screen.queryByRole('link', { name: 'Privacy Policy' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(sections()).toEqual(['Your data']);
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('button', { name: 'Set up profile' })).toBeInTheDocument();
   });
 });
 

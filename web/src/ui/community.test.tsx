@@ -36,8 +36,8 @@ const signIn = async (user: ReturnType<typeof userEvent.setup>) => {
 
 describe('builds without accounts', () => {
   it('show no account section and explain the community is unavailable', async () => {
-    renderApp('/profile', makeDevice());
-    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
+    renderApp('/settings', makeDevice());
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Account' })).not.toBeInTheDocument();
     cleanup();
     renderApp('/community', makeDevice());
@@ -49,7 +49,7 @@ describe('signing in with Google', () => {
   it('needs explicit agreement first, then shows only the chosen handle', async () => {
     const user = userEvent.setup();
     const fake = new FakeCommunity();
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(null, fake));
 
     const account = await screen.findByRole('region', { name: 'Account' });
     await openAccount(user);
@@ -74,7 +74,7 @@ describe('signing in with Google', () => {
 
   it('lets a signed-in user sign out again', async () => {
     const user = userEvent.setup();
-    renderApp('/profile', makeDevice(null, new FakeCommunity()));
+    renderApp('/settings', makeDevice(null, new FakeCommunity()));
     await signIn(user);
     await openAccount(user);
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
@@ -88,7 +88,7 @@ describe('signing in with Google', () => {
     await fake.signInWithGoogle();
     await fake.signOut();
     fake.nextUser = 'user_aaaa1111';
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(null, fake));
     await signIn(user);
 
     await openAccount(user);
@@ -121,7 +121,7 @@ describe('the account card', () => {
     const fake = new FakeCommunity();
     fake.nextUser = 'nick';
     await fake.signInWithGoogle();
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(null, fake));
 
     const toggle = await screen.findByRole('button', { name: 'Account options' });
     expect(toggle).toHaveTextContent('@nick');
@@ -135,7 +135,7 @@ describe('the account card', () => {
     }
     cleanup();
 
-    renderApp('/profile', makeDevice(null, fake)); // later, folded again
+    renderApp('/settings', makeDevice(null, fake)); // later, folded again
     expect(await screen.findByRole('button', { name: 'Account options' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
   });
@@ -176,7 +176,7 @@ describe('publishing', () => {
   it('lists my published plans and unpublishes one', async () => {
     const user = userEvent.setup();
     const fake = new FakeCommunity();
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(null, fake));
     await signIn(user);
     await fake.publish({ kind: 'diet', title: 'My cut', description: '', payload: {} });
 
@@ -305,7 +305,7 @@ describe('deleting the account', () => {
   it('asks for confirmation, then removes the account and its published plans', async () => {
     const user = userEvent.setup();
     const fake = new FakeCommunity();
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(null, fake));
     await signIn(user);
     await fake.publish({ kind: 'training', title: 'Mine', description: '', payload: {} });
 
@@ -326,7 +326,7 @@ describe('deleting the account', () => {
     const fake = new FakeCommunity();
     const device = makeDevice(null, fake);
     await device.repos.trainingPlans.save(newTrainingPlan('Local plan', 'daily'));
-    renderApp('/profile', device);
+    renderApp('/settings', device);
     await signIn(user);
     await openAccount(user);
     await user.click(await screen.findByRole('button', { name: 'Delete account' }));
@@ -360,31 +360,30 @@ describe('legal pages', () => {
   });
 
   it('are reachable from the account card', async () => {
-    renderApp('/profile', makeDevice(null, new FakeCommunity()));
+    renderApp('/settings', makeDevice(null, new FakeCommunity()));
     const account = await screen.findByRole('region', { name: 'Account' });
     expect(account).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Privacy Policy' })[0]).toHaveAttribute('href', '/privacy');
   });
 });
 
-describe('the order of the profile page', () => {
+describe('the order of the settings page', () => {
   const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
-  it('puts you on top, then the account, and your data at the bottom', async () => {
-    renderApp('/profile', makeDevice(null, new FakeCommunity()));
+  it('puts the account on top, then your data', async () => {
+    renderApp('/settings', makeDevice(null, new FakeCommunity()));
     await screen.findByRole('region', { name: 'Account' });
-    expect(screen.getByRole('button', { name: 'Set up profile' }).compareDocumentPosition(screen.getByRole('region', { name: 'Account' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(sections()).toEqual(['Account', 'Stats', 'Your data']);
+    expect(sections()).toEqual(['Account', 'Your data']);
     // the legal links close the page, after the data section
     const links = screen.getAllByRole('link', { name: 'Privacy Policy' });
     expect(links.at(-1)!.compareDocumentPosition(screen.getByRole('heading', { name: 'Your data' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it('starts with the details when the build has no accounts, and still shows the legal links', async () => {
-    renderApp('/profile', makeDevice());
-    await screen.findByRole('button', { name: 'Set up profile' });
-    expect(sections()).toEqual(['Stats', 'Your data']);
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
+  it('shows who is signed in on Profile, where Google sends you back', async () => {
+    const fake = new FakeCommunity();
+    fake.nextUser = 'user_aaaa1111';
+    await fake.signInWithGoogle();
+    renderApp('/profile', makeDevice(null, fake));
+    expect(await screen.findByText('@user_aaaa1111')).toBeInTheDocument();
   });
 });

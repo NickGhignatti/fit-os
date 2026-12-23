@@ -1,7 +1,7 @@
 /** What a person can agree to share, each on its own: a yes to one is never a yes to the other. */
 export type Shared = 'meal-photos' | 'exercises';
 
-/** The answer on this device, changed in Profile. Null until asked. */
+/** The answer on this device, changed in Settings. Null until asked. */
 export type Sharing = 'yes' | 'no' | null;
 
 const keyOf = (what: Shared): string => `fit-os.share-${what}`;

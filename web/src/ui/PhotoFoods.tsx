@@ -238,7 +238,7 @@ export const PhotoFoods = () => {
           <p className="small muted">
             When you log a meal from a photo, a small copy of the photo and the foods you confirmed are sent to us, with no
             name, account or location. We use them only to teach the food recogniser, and never publish them. You can stop
-            at any time in Profile.
+            at any time in Settings.
           </p>
           <div className="actions">
             <button className="btn secondary" onClick={() => { writeSharing('meal-photos', 'no'); setSharing('no'); }}>No thanks</button>

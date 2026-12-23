@@ -38,12 +38,12 @@ describe('sharing exercises', () => {
     expect(sent).toEqual([]);
   });
 
-  it('is turned on in Profile, then sends each new exercise', async () => {
+  it('is turned on in Settings, then sends each new exercise', async () => {
     const user = userEvent.setup();
     const { sent, device } = sharingDevice();
-    const profile = renderApp('/profile', device);
+    const settings = renderApp('/settings', device);
     await user.click(await screen.findByRole('checkbox', { name: 'Share exercises you add to grow the catalogue' }));
-    profile.unmount();
+    settings.unmount();
 
     renderApp('/workouts?tab=library', device);
     await add(user, 'Sled push');

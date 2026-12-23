@@ -58,7 +58,7 @@ const SendDialog = ({ kind, data, onClose }: { kind: TransferKind; data: unknown
     <Modal title={`Send this ${KIND_LABEL[kind]}`} onClose={onClose}>
       {state.status === 'sent' ? (
         <>
-          <p className="muted">On your other device open Profile → Receive, then type this code or scan the QR.</p>
+          <p className="muted">On your other device open Profile → Settings → Receive, then type this code or scan the QR.</p>
           <div className="code" aria-label="Transfer code">{state.sent.code}</div>
           <QrImage text={state.sent.code} />
           <p className="small muted" style={{ textAlign: 'center' }}>

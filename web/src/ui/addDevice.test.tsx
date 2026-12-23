@@ -34,7 +34,7 @@ const codeFromOldPhone = async (user: ReturnType<typeof userEvent.setup>, server
   const old = makeDevice(null, fake);
   await old.repos.trainingPlans.save(plan);
   await old.repos.profile.setWeight('2026-10-20', 80);
-  renderApp('/profile', old);
+  renderApp('/settings', old);
   await openAccount(user);
     await user.click(await screen.findByRole('button', { name: 'Add a device' }));
   const dialog = await screen.findByRole('dialog', { name: 'Add a device' });
@@ -78,7 +78,7 @@ describe('adding a device', () => {
     fake.nextUser = 'someone_else';
     await fake.signInWithGoogle();
     const fresh = makeDevice(null, fake);
-    renderApp('/profile', fresh);
+    renderApp('/settings', fresh);
     await openAccount(user);
     await user.click(await screen.findByRole('button', { name: 'Get data from another device' }));
     await user.type(await screen.findByLabelText('Device code'), code);

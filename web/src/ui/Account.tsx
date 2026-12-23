@@ -158,7 +158,7 @@ const Row = ({ icon, title, line, onClick }: { icon: ReactNode; title: string; l
 );
 
 /**
- * The account card on the Profile screen: who you are on top, and what an account can do folded
+ * The account card on the Settings screen: who you are on top, and what an account can do folded
  * away below it, folded again each time the screen opens. Hidden in builds without accounts.
  */
 export const AccountSection = () => {

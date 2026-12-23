@@ -47,7 +47,7 @@ export const renderApp = (route = '/', device: Container = makeDevice()) => ({
   ),
 });
 
-/** Unfolds the account card on Profile. */
+/** Unfolds the account card in Settings. */
 export const openAccount = async (user: { click: (element: Element) => Promise<void> }) => {
   await user.click(await screen.findByRole('button', { name: 'Account options' }));
 };

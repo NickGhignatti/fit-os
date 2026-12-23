@@ -1,14 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
-import { exportBackup } from '../data/backup';
 import { ACTIVITY_FACTOR, PACE_KG_PER_WEEK, ageOn, type ActivityLevel, type GoalPace, type Profile, type Sex } from '../domain/profile';
-import { AccountSection } from './Account';
+import { useAuth } from './Account';
 import { ACTIVITY_LABEL, PACE_LABEL, SEX_LABEL, formatKg, parseNumber, today } from './format';
-import { Icons, Loading, Modal, PageHeader, type FabAction } from './kit';
-import { LegalLinks } from './Legal';
-import { readSharing, writeSharing, type Shared } from './sharing';
+import { Icons, Loading, Modal, PageHeader } from './kit';
 import { TrainingOverview } from './TrainingOverview';
-import { useImportFileAction, useReceiveAction, useShareFile } from './Transfer';
 
 const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => void; onClose: () => void }) => {
   const [sex, setSex] = useState<Sex | ''>(profile.sex ?? '');
@@ -53,84 +50,12 @@ const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave:
   );
 };
 
-const DataSection = () => {
-  const { store } = useContainer();
-  const share = useShareFile();
-  const [importFile, importing] = useImportFileAction();
-  const [receive, receiving] = useReceiveAction();
-  const tools: FabAction[] = [
-    { label: 'Export backup', icon: Icons.download, onSelect: () => void exportBackup(store).then((b) => share(`Tracker backup ${today()}`, JSON.stringify(b))) },
-    importFile,
-    receive,
-  ];
-
-  return (
-    <>
-      <h2>Your data</h2>
-      <section className="card">
-        <p className="muted">
-          Everything is stored on this device only. Export a backup now and then, in case the browser clears its storage. On
-          another phone, import the file, or share it to Tracker, to bring everything there.
-        </p>
-        <div className="tools">
-          {tools.map((t) => (
-            <button key={t.label} className="tool" aria-label={t.label} title={t.label} disabled={t.disabled} onClick={t.onSelect}>{t.icon}</button>
-          ))}
-        </div>
-      </section>
-      {importing}
-      {receiving}
-    </>
-  );
-};
-
-const SharingSwitch = ({ what, label, children }: { what: Shared; label: string; children: ReactNode }) => {
-  const [sharing, setSharing] = useState(() => readSharing(what));
-  return (
-    <div className="stack">
-      <label className="row">
-        <span className="grow">{label}</span>
-        <input type="checkbox" className="switch" checked={sharing === 'yes'} onChange={(e) => {
-          const choice = e.target.checked ? 'yes' : 'no';
-          writeSharing(what, choice);
-          setSharing(choice);
-        }} />
-      </label>
-      <p className="small muted">{children}</p>
-    </div>
-  );
-};
-
-/** What the person agrees to send, one switch each. Hidden when there is nowhere to send it. */
-const SharingSection = () => {
-  const { photoContributions, exerciseContributions } = useContainer();
-  if (!photoContributions && !exerciseContributions) return null;
-  return (
-    <>
-      <h2>Help improve the app</h2>
-      <section className="card stack">
-        {photoContributions && (
-          <SharingSwitch what="meal-photos" label="Share photos of logged meals to improve recognition">
-            A small copy of each photo you log, with the foods you confirmed, and no name, account or location. Turning this
-            off stops new photos; ones already sent cannot be told apart from anyone else's, so they stay.
-          </SharingSwitch>
-        )}
-        {exerciseContributions && (
-          <SharingSwitch what="exercises" label="Share exercises you add to grow the catalogue">
-            The name, muscles and equipment of each new exercise you add, without your notes, name or account. We check them,
-            and may add them to the catalogue everyone sees. Turning this off stops new ones; ones already sent stay.
-          </SharingSwitch>
-        )}
-      </section>
-    </>
-  );
-};
-
 export const ProfileScreen = () => {
   const { repos } = useContainer();
   const date = today();
   const profile = useStream((c) => c.repos.profile.observeProfile());
   const weights = useStream((c) => c.repos.profile.observeWeights());
+  const auth = useAuth();
   const [editing, setEditing] = useState(false);
 
   if (!profile || !weights) return <Loading />;
@@ -141,7 +66,7 @@ export const ProfileScreen = () => {
 
   return (
     <>
-      <PageHeader title="Profile" />
+      <PageHeader title="Profile" actions={<Link className="icon-btn" aria-label="Settings" to="/settings">{Icons.settings}</Link>} />
 
       <button className="card profile-hero" aria-label={hasDetails ? 'Edit profile' : 'Set up profile'} onClick={() => setEditing(true)}>
         <span className="avatar">{Icons.person}</span>
@@ -152,24 +77,14 @@ export const ProfileScreen = () => {
               ? [profile.sex && SEX_LABEL[profile.sex], age !== null && `${age} years`, profile.heightCm !== null && `${profile.heightCm} cm`, latest && formatKg(latest.kg)].filter(Boolean).join(' · ')
               : 'Tell the app a little about you to get a daily calorie goal.'}
           </span>
+          {auth?.status === 'signedIn' && <span className="hero-line muted">@{auth.account.handle}</span>}
           {hasDetails && <span className="hero-line muted">{ACTIVITY_LABEL[profile.activity].title} · {PACE_LABEL[profile.pace]}</span>}
         </span>
         <span className="muted hero-chevron" aria-hidden="true">›</span>
       </button>
 
-      <AccountSection />
-
       <h2>Stats</h2>
       <TrainingOverview weights={weights} />
-
-      <DataSection />
-
-      <SharingSection />
-
-      <p className="small muted" style={{ marginTop: 24 }}><LegalLinks />.</p>
-      <p className="small muted">
-        Basic foods: CREA, Tabelle di composizione degli alimenti. Packaged products: Open Food Facts (ODbL). Exercises and photos: free-exercise-db (public domain).
-      </p>
 
       {editing && <ProfileDialog profile={profile} onClose={() => setEditing(false)} onSave={(p) => void repos.profile.saveProfile(p)} />}
     </>

@@ -49,7 +49,7 @@ export const AddDeviceDialog = ({ handle, onClose }: { handle: string; onClose: 
         <>
           <ol className="steps">
             <li>On the new device, open Tracker and sign in with Google as <strong>@{handle}</strong>.</li>
-            <li>Go to Profile → <strong>Get data from another device</strong> and scan this code. Or scan it with the camera app.</li>
+            <li>Go to Profile → Settings → Account → <strong>Get data from another device</strong> and scan this code. Or scan it with the camera app.</li>
           </ol>
           <QrImage text={state.link.url} />
           <div className="code" aria-label="Device code">{state.link.code}</div>
@@ -163,7 +163,7 @@ export const LinkScreen = () => {
       <PageHeader back title="Get your data" subtitle="From another device" />
       <section className="card">
         <p className="muted">
-          On the device that has your data, open Profile → <strong>Add a device</strong>, then scan its code here. Everything is
+          On the device that has your data, open Profile → Settings → Account → <strong>Add a device</strong>, then scan its code here. Everything is
           added to what this device already has.
         </p>
         {auth.status === 'signedIn' ? (

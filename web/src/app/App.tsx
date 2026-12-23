@@ -10,6 +10,7 @@ import { ToastProvider } from '../ui/hooks';
 import { PrivacyPolicy, TermsOfService } from '../ui/Legal';
 import { PhotoFoods } from '../ui/PhotoFoods';
 import { ProfileScreen } from '../ui/ProfileScreen';
+import { SettingsScreen } from '../ui/SettingsScreen';
 import { ProgressScreen } from '../ui/Progress';
 import { Today } from '../ui/Today';
 import { Tracker } from '../ui/Tracker';
@@ -96,6 +97,7 @@ export const App = () => {
               <Route path="/community/:id" element={<CommunityPlanScreen />} />
               <Route path="/tracker" element={<Tracker />} />
               <Route path="/profile" element={<ProfileScreen />} />
+              <Route path="/settings" element={<SettingsScreen />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="*" element={<Navigate to="/" replace />} />

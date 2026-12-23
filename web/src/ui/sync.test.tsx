@@ -41,7 +41,7 @@ describe('moving data between phones with a file', () => {
     const first = makeDevice();
     await first.repos.trainingPlans.save(plan);
     await first.repos.profile.setWeight('2026-10-20', 80);
-    renderApp('/profile', first);
+    renderApp('/settings', first);
     await user.click(await screen.findByRole('button', { name: 'Export backup' }));
     await waitFor(() => expect(shared).toHaveLength(1));
     expect(shared[0]!.name).toBe(`tracker-backup-${today()}.fitos.txt`); // Chrome on Android refuses to share .json
@@ -75,7 +75,7 @@ describe('moving data between phones with a file', () => {
     cleanup();
 
     const second = makeDevice();
-    renderApp('/profile', second);
+    renderApp('/settings', second);
     await user.upload(await screen.findByLabelText('File to import'), fileOf(text, shared[0]!.name));
     expect(await screen.findByText(`Imported food log “${today()}”`)).toBeInTheDocument();
     const day = await second.repos.foodLog.getDay(today());

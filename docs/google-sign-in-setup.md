@@ -62,12 +62,12 @@ order:
 
 ## 4. Try it
 
-Open the site, go to **Profile → Account → Sign in with Google**, tick the agreement, and sign in.
+Open the site, go to **Profile → Settings → Account → Sign in with Google**, tick the agreement, and sign in.
 You should come back to Profile showing `@user_xxxxxxxx`. Publish a plan from a workout page (the
 share button), then look at it in **Community**.
 
-Then try **Add a device**: on the phone with your data, Profile → Account → Add a device → Create
-code. On the other device, scan the QR with the camera (or open Profile → Get data from another
+Then try **Add a device**: on the phone with your data, Profile → Settings → Account → Add a device → Create
+code. On the other device, scan the QR with the camera (or open Profile → Settings → Account → Get data from another
 device), sign in with the same Google account, and everything arrives.
 
 ## Looking after the community
@@ -79,7 +79,7 @@ All of this is done in the Supabase dashboard (the API cannot do it, on purpose)
   `update public_plans set hidden = false where id = '<id>';`. To remove one: delete the row.
 - **Remove a user:** Authentication → Users → delete. Their profile, plans and reports go with them.
 - **Legal requests:** people write to the contact address in the Privacy Policy. Account deletion
-  is self-service in the app (Profile → Account → Delete account).
+  is self-service in the app (Profile → Settings → Account → Delete account).
 
 ## Before you call it public
 

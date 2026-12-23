@@ -100,7 +100,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
               <span className="grow">Share the exercises I add</span>
               <input type="checkbox" className="switch" checked={sharing} onChange={(e) => { setSharing(e.target.checked); writeSharing('exercises', e.target.checked ? 'yes' : 'no'); }} />
             </label>
-            <p className="small muted">Sends us the name, muscles and equipment, not your notes or who you are. We may add it to the catalogue for everyone. Change this at any time in Profile.</p>
+            <p className="small muted">Sends us the name, muscles and equipment, not your notes or who you are. We may add it to the catalogue for everyone. Change this at any time in Settings.</p>
           </>
         )}
         <div className="actions">
