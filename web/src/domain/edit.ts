@@ -2,7 +2,7 @@ import type { DietPlan, Meal, PlannedFood } from './diet';
 import { newId } from './id';
 import type { Portion } from './nutrition';
 import type { LocalDate, PlanDay, Recurrence } from './plan';
-import type { PlannedExercise, PlannedSet, TrainingPlan } from './trainingPlan';
+import { plannedToPlan, sessionOnDay, type PlannedExercise, type PlannedSet, type TrainingPlan } from './trainingPlan';
 import { isWorkingSet, kindOf, secondsOf, type Exercise, type ExercisePlan, type ExerciseSet, type Progression, type SetPlan, type Workout } from './workout';
 
 /**
@@ -130,6 +130,15 @@ const mapSessions = (plan: TrainingPlan, f: (exercises: readonly PlannedExercise
 export const addPlannedExercise = (plan: TrainingPlan, day: PlanDay, exercise: ExercisePlan): TrainingPlan => ({
   ...plan,
   sessions: { ...plan.sessions, [day]: [...(plan.sessions[day] ?? []), plannedExerciseFrom(exercise)] },
+});
+
+/** Replaces everything planned on the days [to] with copies of [from]'s exercises. */
+export const copySession = (plan: TrainingPlan, from: PlanDay, to: readonly PlanDay[]): TrainingPlan => ({
+  ...plan,
+  sessions: {
+    ...plan.sessions,
+    ...Object.fromEntries(to.map((day) => [day, sessionOnDay(plan, from).map((e) => plannedExerciseFrom(plannedToPlan(e)))])),
+  },
 });
 
 /** What a plan's exercise can change; a progression belongs to plans only. */

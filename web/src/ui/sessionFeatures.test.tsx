@@ -90,6 +90,36 @@ describe('a plan', () => {
   });
 });
 
+describe('a weekly plan', () => {
+  it('changes one day only, and syncs the other days with the same workout when asked', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const plan = newTrainingPlan('Push', 'weekly', { 1: [lift('Bench'), lift('Dip')], 3: [lift('Squat')], 4: [lift('Bench'), lift('Dip')] });
+    await device.repos.trainingPlans.save(plan);
+    renderApp(`/workouts/plan/${plan.id}`, device);
+    const reps = async (day: number) => (await device.repos.trainingPlans.getPlan(plan.id))!.sessions[day]!.map((e) => [e.name, e.sets.length]);
+
+    await user.click(await screen.findByRole('link', { name: 'Monday' }));
+    expect(await screen.findByRole('heading', { name: 'Push - Monday' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Sync/ })).not.toBeInTheDocument(); // Monday and Thursday already match
+
+    await user.click(screen.getByRole('button', { name: /^Bench/ }));
+    const form = await screen.findByRole('dialog', { name: 'Edit exercise' });
+    await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await reps(1)).toEqual([['Bench', 3], ['Dip', 2]]));
+    expect(await reps(4)).toEqual([['Bench', 2], ['Dip', 2]]);
+
+    await user.click(await screen.findByRole('button', { name: 'Sync Thursday' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Sync Thursday too?' })).getByRole('button', { name: 'Sync' }));
+    await waitFor(async () => expect(await reps(4)).toEqual([['Bench', 3], ['Dip', 2]]));
+    expect(await reps(3)).toEqual([['Squat', 2]]);
+    const { sessions } = (await device.repos.trainingPlans.getPlan(plan.id))!;
+    expect(sessions[4]![0]!.id).not.toBe(sessions[1]![0]!.id); // copies, so a later edit stays on its day
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Sync/ })).not.toBeInTheDocument());
+  });
+});
+
 describe('a session', () => {
   it('alternates a superset, resting after the round, where the reps left are logged', async () => {
     const user = userEvent.setup();

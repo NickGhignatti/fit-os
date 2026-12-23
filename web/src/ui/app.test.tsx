@@ -500,8 +500,9 @@ describe('staying on the same day of a weekly plan', () => {
     await device.repos.trainingPlans.save(plan);
     renderApp(`/workouts/plan/${plan.id}`, device);
 
-    await user.click(await screen.findByRole('tab', { name: /Wed/ }));
-    expect(screen.getByRole('tab', { name: /Wed/ })).toHaveAttribute('aria-selected', 'true');
+    await chooseFromMenu(user, 'Add to this workout', 'Add a day');
+    await user.click(within(await dialog('Add a day')).getByRole('button', { name: 'Wednesday' }));
+    expect(await screen.findByRole('heading', { name: 'Split - Wednesday' })).toBeInTheDocument();
 
     await chooseFromMenu(user, 'Add to this workout', 'Add exercise');
     await user.type(await screen.findByLabelText('Search exercises'), 'squat');
@@ -510,8 +511,7 @@ describe('staying on the same day of a weekly plan', () => {
 
     // back on the plan: still Wednesday, and the exercise is there
     expect(await screen.findByText(/3 × 10/)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Wed/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /Mon/ })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('heading', { name: 'Split - Wednesday' })).toBeInTheDocument();
     const saved = (await device.repos.trainingPlans.getPlan(plan.id))!;
     expect(Object.keys(saved.sessions)).toEqual(['3']); // it went into Wednesday
   });
@@ -535,16 +535,18 @@ describe('staying on the same day of a weekly plan', () => {
     expect(screen.getByRole('region', { name: 'Lunch' })).toBeInTheDocument();
   });
 
-  it('opens on the day in the address, and falls back to the first day for a bad one', async () => {
+  it('opens on the day in the address, and falls back to the whole week for a bad one', async () => {
     const device = makeDevice();
-    const plan = newTrainingPlan('Split', 'weekly');
+    const plan = newTrainingPlan('Split', 'weekly', { 2: [{ name: 'Squat', notes: '', catalogId: null, sets: [{ reps: 5, weight: 100 }] }] });
     await device.repos.trainingPlans.save(plan);
     renderApp(`/workouts/plan/${plan.id}?day=5`, device);
-    expect(await screen.findByRole('tab', { name: /Fri/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: 'Split - Friday' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     cleanup();
 
     renderApp(`/workouts/plan/${plan.id}?day=99`, device);
-    expect(await screen.findByRole('tab', { name: /Mon/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: 'Split' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tuesday' })).toBeInTheDocument();
     cleanup();
 
     const daily = newTrainingPlan('Daily', 'daily');

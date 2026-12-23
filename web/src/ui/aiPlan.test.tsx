@@ -63,10 +63,11 @@ describe('creating a plan with an AI', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jump Day' })).toBeInTheDocument();
     expect(screen.getByText('Imported workout plan “Jump Day”')).toBeInTheDocument();
-    expect(screen.getByText(/1 × 1m/)).toBeInTheDocument(); // the wall sit, a timed set
     const [plan] = await device.store.direct.list(Tables.trainingPlans);
     expect(plan).toMatchObject({ name: 'Jump Day', isActive: false });
 
+    await user.click(screen.getByRole('link', { name: 'Monday' }));
+    expect(await screen.findByText(/1 × 1m/)).toBeInTheDocument(); // the wall sit, a timed set
     await user.click(screen.getByRole('button', { name: /^Pull-ups/ }));
     expect(await screen.findByRole('link', { name: 'How to do it' })).toHaveAttribute('href', '/exercises/Pullups'); // linked by name
   });

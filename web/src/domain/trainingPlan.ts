@@ -1,4 +1,5 @@
 import { addDays, daysOf, planDayOn, type LocalDate, type PlanDay, type Recurrence } from './plan';
+import { exerciseKey } from './progress';
 import { kindOf, secondsOf, type ExercisePlan, type Progression, type SetKind, type SetPlan, type Workout } from './workout';
 
 /** An exercise stored in a plan; unlike [ExercisePlan] it has ids, so it can be edited in place. */
@@ -72,6 +73,21 @@ export const plannedToPlan = (e: PlannedExercise): ExercisePlan => ({
   supersetWithNext: e.supersetWithNext ?? false,
   progression: e.progression ?? null,
 });
+
+/**
+ * The other days training the same workout as [day], which is having at least half of the exercises
+ * in common, that no longer match it exactly.
+ */
+export const daysToSync = (plan: TrainingPlan, day: PlanDay): PlanDay[] => {
+  const keys = (d: PlanDay) => new Set(sessionOnDay(plan, d).map((e) => exerciseKey(e.name, e.catalogId)));
+  const content = (d: PlanDay) => JSON.stringify(sessionOnDay(plan, d).map(plannedToPlan));
+  const own = keys(day);
+  return trainingDays(plan).filter((d) => {
+    const other = keys(d);
+    const shared = [...own].filter((k) => other.has(k)).length;
+    return d !== day && shared * 2 >= Math.max(own.size, other.size) && content(d) !== content(day);
+  });
+};
 
 /** A session the active plan asks for, not yet turned into a workout that can be logged. */
 export interface PendingSession {

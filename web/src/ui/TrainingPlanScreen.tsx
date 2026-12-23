@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
-import { deletePlannedExercise, replacePlannedExercise } from '../domain/edit';
-import { daysOf } from '../domain/plan';
-import { sessionOnDay, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
+import { copySession, deletePlannedExercise, replacePlannedExercise } from '../domain/edit';
+import { EVERY_DAY, daysOf, type PlanDay } from '../domain/plan';
+import { daysToSync, sessionOnDay, trainingDays, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
 import type { ExercisePlan } from '../domain/workout';
 import { ExerciseSetupDialog } from './Exercises';
-import { dayName, describeProgression, setSummary, shortDayName } from './format';
-import { useAsync } from './hooks';
-import { ConfirmDialog, Empty, Fab, Icons, Loading, PageHeader } from './kit';
-import { PlanMenu, TRAINING_TEXTS, usePlanDay } from './Plans';
+import { dayName, describeProgression, setSummary } from './format';
+import { useAsync, useToast } from './hooks';
+import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader } from './kit';
+import { SessionMuscles } from './MuscleMap';
+import { PlanMenu, TRAINING_TEXTS } from './Plans';
 import { SetCircles } from './SessionSheet';
 import { ShareButton } from './Transfer';
 import { restLine } from './WorkoutCard';
@@ -24,11 +25,10 @@ const EditExercise = ({ exercise, ...actions }: {
   return <ExerciseSetupDialog exercise={info.state === 'ready' ? info.value : null} current={exercise} {...actions} />;
 };
 
-const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
+/** The exercises of one day of the plan, to add to, change and remove. */
+const DayBody = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
   const { repos } = useContainer();
   const navigate = useNavigate();
-  const days = daysOf(plan.recurrence);
-  const [day, setDay] = usePlanDay(days);
   const [dialog, setDialog] = useState<{ kind: 'edit' | 'delete'; exercise: PlannedExercise } | null>(null);
   const close = () => setDialog(null);
   const session = sessionOnDay(plan, day);
@@ -36,16 +36,6 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
 
   return (
     <>
-      {plan.recurrence === 'weekly' && (
-        <div className="pills" role="tablist" aria-label="Day of the week">
-          {days.map((d) => (
-            <button key={d} role="tab" aria-selected={d === day} className={`pill ${d === day ? 'on' : ''}`} onClick={() => setDay(d)}>
-              {shortDayName(d)}{sessionOnDay(plan, d).length > 0 ? ' •' : ''}
-            </button>
-          ))}
-        </div>
-      )}
-
       {session.length === 0 && (
         <Empty>
           {plan.recurrence === 'daily'
@@ -98,8 +88,62 @@ const PlanBody = ({ plan }: { plan: TrainingPlan }) => {
   );
 };
 
+/** Makes the other days with this same workout match [day] again; nothing when they already do. */
+const SyncDays = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
+  const { repos } = useContainer();
+  const toast = useToast();
+  const [asking, setAsking] = useState(false);
+  const others = daysToSync(plan, day);
+  const names = others.map(dayName).join(' and ');
+  if (others.length === 0) return null;
+  return (
+    <>
+      <button className="icon-btn" aria-label={`Sync ${names}`} onClick={() => setAsking(true)}>{Icons.sync}</button>
+      {asking && (
+        <ConfirmDialog title={`Sync ${names} too?`} confirmLabel="Sync" danger={false} onClose={() => setAsking(false)}
+          message={`Everything planned on ${names} will be replaced with ${dayName(day)}'s exercises, sets and rests.`}
+          onConfirm={() => void repos.trainingPlans.save(copySession(plan, day, others)).then(() => toast(`${names} now the same as ${dayName(day)}`))} />
+      )}
+    </>
+  );
+};
+
+/** A weekly plan at a glance: a card per training day, which opens to be edited on its own. */
+const WeekBody = ({ plan }: { plan: TrainingPlan }) => {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  const days = trainingDays(plan);
+  const restDays = daysOf(plan.recurrence).filter((d) => !days.includes(d));
+  return (
+    <>
+      {days.length === 0 && <Empty>No days yet.<br />Tap + to add the first one.</Empty>}
+      {days.map((d) => (
+        <section key={d} className="card week-card" aria-label={dayName(d)}>
+          <div className="row">
+            <div className="grow">
+              <Link className="meal-name card-link" to={`?day=${d}`}>{dayName(d)}</Link>
+              <div className="small muted">{sessionOnDay(plan, d).map((e) => e.name).join(' · ')}</div>
+            </div>
+            <SessionMuscles exercises={sessionOnDay(plan, d)} />
+          </div>
+        </section>
+      ))}
+      {restDays.length > 0 && <Fab label="Add to this workout" actions={[{ label: 'Add a day', icon: Icons.calendar, onSelect: () => setAdding(true) }]} />}
+      {adding && (
+        <Modal title="Add a day" onClose={() => setAdding(false)}>
+          <div className="stack">
+            {restDays.map((d) => <button key={d} className="menu-item" onClick={() => navigate(`?day=${d}`)}>{dayName(d)}</button>)}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+};
+
+/** A daily plan's exercises; a weekly plan's days, or with ?day=3 only that day. */
 export const TrainingPlanScreen = () => {
   const { id = '' } = useParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { repos } = useContainer();
   const plan = useStream((c) => c.repos.trainingPlans.observePlan(id), [id]);
@@ -109,6 +153,16 @@ export const TrainingPlanScreen = () => {
     return <Empty>This workout no longer exists.<br /><button className="link" onClick={() => navigate('/workouts', { replace: true })}>Back to workouts</button></Empty>;
   }
 
+  const weekday = plan.recurrence === 'weekly' ? daysOf('weekly').find((d) => d === Number(params.get('day'))) : undefined;
+  if (weekday) {
+    return (
+      <>
+        <PageHeader back title={`${plan.name} - ${dayName(weekday)}`} actions={<SyncDays plan={plan} day={weekday} />} />
+        <DayBody key={weekday} plan={plan} day={weekday} />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader back title={plan.name} subtitle={`${plan.recurrence === 'daily' ? 'Daily' : 'Weekly'}${plan.isActive ? ' · Active' : ''}`}
@@ -116,7 +170,7 @@ export const TrainingPlanScreen = () => {
           <ShareButton kind="training_plan" data={plan} title={plan.name} />
           <PlanMenu plan={plan} repo={repos.trainingPlans} texts={TRAINING_TEXTS} afterDelete={() => navigate('/workouts', { replace: true })} />
         </>} />
-      <PlanBody key={plan.id} plan={plan} />
+      {plan.recurrence === 'weekly' ? <WeekBody plan={plan} /> : <DayBody plan={plan} day={EVERY_DAY} />}
     </>
   );
 };
