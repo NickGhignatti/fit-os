@@ -734,11 +734,11 @@ describe('following several workouts at once', () => {
     let sheet = await dialog('Lifting');
     expect(sheet).toHaveTextContent('2 exercises · 3 sets');
     expect(sheet).not.toHaveTextContent('Pogo jump');
-    await user.click(within(sheet).getByRole('button', { name: /^Squat/ }));
-    expect(within(sheet).getByRole('list', { name: 'Sets of Squat' })).toHaveTextContent('Set 1 5 reps 100 kgSet 2 8 reps bodyweight');
+    expect(sheet).not.toHaveTextContent('Slow down');
+    await user.click(within(sheet).getByRole('button', { name: 'Squat 2 × 5–8' }));
     expect(sheet).toHaveTextContent('Slow down');
     await user.click(within(sheet).getByRole('button', { name: /^Bench/ })); // one at a time
-    expect(within(sheet).queryByRole('list', { name: 'Sets of Squat' })).not.toBeInTheDocument();
+    expect(sheet).not.toHaveTextContent('Slow down');
     await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
@@ -750,7 +750,7 @@ describe('following several workouts at once', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // starting replaced the sheet
   });
 
-  it('keeps a long workout short behind dots, and leads from the card to its day', async () => {
+  it('keeps a long workout short behind dots, and leads from the card to editing the plan', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     const names = ['Squat', 'Bench', 'Row', 'Press', 'Curl', 'Plank'];
@@ -769,7 +769,7 @@ describe('following several workouts at once', () => {
     expect(within(card).queryByRole('link', { name: 'Open day' })).not.toBeInTheDocument();
 
     await user.click(within(card).getByRole('link', { name: 'Lifting' }));
-    await user.click(within(await dialog('Lifting')).getByRole('link', { name: 'Open day' }));
+    await user.click(within(await dialog('Lifting')).getByRole('link', { name: 'Edit Lifting' }));
     expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 });

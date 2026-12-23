@@ -48,6 +48,14 @@ export const setSummary = (all: readonly { reps: number; weight: number | null; 
   return workSummary(all.filter(isWorkingSet)) + extras;
 };
 
+/** The working sets as two short texts, "3" and "10": how many, and the work of each ("8–12" when they differ). */
+export const setsAndWork = (all: readonly { reps: number; weight: number | null; seconds?: number | null; kind?: SetKind | null }[]): { count: number; work: string } => {
+  const working = all.filter(isWorkingSet);
+  const sets = [...(working.length > 0 ? working : all)].sort((a, b) => a.reps * (a.seconds ?? 1) - b.reps * (b.seconds ?? 1));
+  const [least, most] = [sets[0], sets.at(-1)].map((s) => (s ? setWork(s) : '–'));
+  return { count: sets.length, work: least === most ? least! : `${least}–${most}` };
+};
+
 const workSummary = (sets: readonly { reps: number; weight: number | null; seconds?: number | null }[]): string => {
   const [first] = sets;
   if (!first) return 'no sets';

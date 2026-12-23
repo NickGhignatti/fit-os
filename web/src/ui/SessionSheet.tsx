@@ -4,8 +4,7 @@ import { useContainer } from '../app/hooks';
 import { planDayOn } from '../domain/plan';
 import { sessionOn } from '../domain/trainingPlan';
 import { startPlannedSession, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
-import { kindOf } from '../domain/workout';
-import { KIND_LABEL, dateTitle, formatKg, setSummary, setWork } from './format';
+import { dateTitle, setSummary, setsAndWork } from './format';
 import { Icons, Modal, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { restLine } from './WorkoutCard';
@@ -28,8 +27,8 @@ export const SessionAction = ({ week, day, replace = false }: { week: TrainingWe
 };
 
 /**
- * One workout of the week, opened from its card: tap an exercise to unfold its sets and see on the
- * body what it trains. Leaving for the day replaces the sheet, so Back does not reopen it.
+ * One workout of the week, opened from its card: tap an exercise to unfold its notes and see on the
+ * body what it trains. Starting it replaces the sheet, so Back does not reopen it.
  */
 export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: TrainingWeekDay; onClose: () => void }) => {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -44,41 +43,27 @@ export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: 
         <div className="sheet-scroll">
           <div className="sheet-top">
             <SessionMuscles exercises={chosen?.catalogId ? [chosen] : exercises} />
-            <div>
+            <div className="grow">
               <div className="title">{dateTitle(day.date)}</div>
               <div className="small muted">{exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {sets} {sets === 1 ? 'set' : 'sets'}</div>
             </div>
+            <Link className="icon-btn round" aria-label={`Edit ${plan.name}`} to={`/workouts/plan/${plan.id}?day=${planDayOn(plan.recurrence, day.date)}`}>{Icons.pencil}</Link>
           </div>
           <ol className="sheet-list">
             {exercises.map((e, i) => {
               const open = e.id === openId;
+              const { count, work } = setsAndWork(e.sets);
               return (
                 <li key={e.id} className={open ? 'open' : ''}>
                   <button className="sheet-exercise" aria-expanded={open} onClick={() => setOpenId(open ? null : e.id)}>
-                    <span className="sheet-number" aria-hidden="true">{i + 1}</span>
-                    <span className="grow">
-                      <span className="title">{e.name}</span>{' '}
-                      <span className="small muted">{setSummary(e.sets)}</span>
-                    </span>
-                    <span className="chevron">{Icons.chevron}</span>
+                    <span className="grow title">{e.name}</span>{' '}
+                    <span className="sheet-round">{count}</span>{' '}<span className="muted">×</span>{' '}<span className="sheet-round work">{work}</span>
                   </button>
                   {open && (
                     <div className="sheet-detail">
-                      <ul className="sheet-sets" aria-label={`Sets of ${e.name}`}>
-                        {e.sets.map((s, n) => {
-                          const kind = kindOf(s);
-                          return (
-                            <li key={s.id}>
-                              <span className="small muted">{kind ? KIND_LABEL[kind] : `Set ${n + 1}`}</span>{' '}
-                              <b>{setWork(s)}{s.seconds == null ? ' reps' : ''}</b>{' '}
-                              <span className="small">{s.weight === null ? 'bodyweight' : formatKg(s.weight)}</span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      {restLine(e) && <p className="small muted">Rest {restLine(e)}</p>}
+                      <p>{e.notes || <span className="muted">No notes.</span>}</p>
+                      <p className="small muted">{setSummary(e.sets)}{restLine(e) ? ` · Rest ${restLine(e)}` : ''}</p>
                       {e.supersetWithNext && exercises[i + 1] && <p className="small muted">Superset with {exercises[i + 1]!.name}</p>}
-                      {e.notes && <p className="small">{e.notes}</p>}
                       {e.catalogId && <Link className="small" to={`/exercises/${encodeURIComponent(e.catalogId)}`}>How to do it</Link>}
                     </div>
                   )}
@@ -87,11 +72,7 @@ export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: 
             })}
           </ol>
         </div>
-        <div className="sheet-foot">
-          <Link className="sheet-link" to={`/workouts/plan/${plan.id}?day=${planDayOn(plan.recurrence, day.date)}`}>{Icons.pencil}Edit</Link>
-          <Link className="sheet-link" to={`/day/${day.date}`} replace>{Icons.calendar}Open day</Link>
-          <SessionAction week={week} day={day} replace />
-        </div>
+        <div className="sheet-foot"><SessionAction week={week} day={day} replace /></div>
       </div>
     </Modal>
   );
