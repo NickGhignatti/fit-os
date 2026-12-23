@@ -10,7 +10,7 @@ import { doneSetsOf, totalSetsOf } from '../domain/workout';
 import { workoutPath } from './Day';
 import { DEFAULT_MEALS, dateTitle, formatKcal, formatKg, parseNumber, shortDayName, today } from './format';
 import { useToast } from './hooks';
-import { EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon, ProgressRing } from './kit';
+import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon, ProgressRing } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
@@ -121,6 +121,7 @@ export const Today = () => {
   const targets = useStream((c) => observeDailyTargets(c.repos.profile, date), [date]);
   const weights = useStream((c) => c.repos.profile.observeWeights());
   const [weighing, setWeighing] = useState(false);
+  const [slide, setSlide] = useState(0);
 
   // `null` means "not enough data"; `undefined` means "still loading".
   if (!agenda || !calories || weeks === undefined || targets === undefined || !weights) return <Loading />;
@@ -136,6 +137,43 @@ export const Today = () => {
   const nextMeal = calories.meals[mealAt(calories.meals.map((m) => ({ name: m.name, time: m.planned?.time })), clockNow())];
   const foodLink = (extra = '') => (nextMeal ? `/food/pick?date=${date}&meal=${encodeURIComponent(nextMeal.name)}${extra}` : '/tracker');
 
+  // What is already under way comes first.
+  const sessions = [
+    ...unfinished.map((w) => ({ title: w.title, card: (
+      <div key={w.id} className="session">
+        <div className="grow">
+          <div className="eyebrow">In progress</div>
+          <div className="session-title">{w.title}</div>
+          <div className="session-meta">{doneSetsOf(w)} of {totalSetsOf(w)} sets done</div>
+          <div className="session-bar"><span style={{ width: `${percentOf({ done: doneSetsOf(w), total: totalSetsOf(w) })}%` }} /></div>
+        </div>
+        <div className="session-side">
+          <SessionMuscles exercises={w.exercises} />
+          <Link className="play" aria-label={`Continue ${w.title}`} to={workoutPath(date, w.id)}><PlayIcon /></Link>
+        </div>
+      </div>
+    ) })),
+    ...agenda.pendingSessions.map((session) => ({ title: session.title, card: (
+      <div key={session.planId} className="session">
+        <div className="grow">
+          <div className="eyebrow">Up next</div>
+          <div className="session-title">{session.title}</div>
+          <div className="session-meta">
+            {session.exercises.length} {session.exercises.length === 1 ? 'exercise' : 'exercises'} · {session.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
+          </div>
+          <div className="session-names">{session.exercises.map((e) => e.name).join(' · ')}</div>
+        </div>
+        <div className="session-side">
+          <SessionMuscles exercises={session.exercises} />
+          <button className="play" aria-label={`Start ${session.title}`}
+            onClick={() => void startPlannedSession(repos, date, session.planId).then((id) => id && navigate(workoutPath(date, id)))}>
+            <PlayIcon />
+          </button>
+        </div>
+      </div>
+    ) })),
+  ];
+
   const training = (
     <>
       <h2>Training</h2>
@@ -146,39 +184,11 @@ export const Today = () => {
         </div>
       ) : (
         <section className="today-todo" aria-label="Training to do">
-          {agenda.pendingSessions.map((session) => (
-            <div key={session.planId} className="session">
-              <div className="grow">
-                <div className="eyebrow">Up next</div>
-                <div className="session-title">{session.title}</div>
-                <div className="session-meta">
-                  {session.exercises.length} {session.exercises.length === 1 ? 'exercise' : 'exercises'} · {session.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
-                </div>
-                <div className="session-names">{session.exercises.map((e) => e.name).join(' · ')}</div>
-              </div>
-              <div className="session-side">
-                <SessionMuscles exercises={session.exercises} />
-                <button className="play" aria-label={`Start ${session.title}`}
-                  onClick={() => void startPlannedSession(repos, date, session.planId).then((id) => id && navigate(workoutPath(date, id)))}>
-                  <PlayIcon />
-                </button>
-              </div>
-            </div>
-          ))}
-          {unfinished.map((w) => (
-            <div key={w.id} className="session">
-              <div className="grow">
-                <div className="eyebrow">In progress</div>
-                <div className="session-title">{w.title}</div>
-                <div className="session-meta">{doneSetsOf(w)} of {totalSetsOf(w)} sets done</div>
-                <div className="session-bar"><span style={{ width: `${percentOf({ done: doneSetsOf(w), total: totalSetsOf(w) })}%` }} /></div>
-              </div>
-              <div className="session-side">
-                <SessionMuscles exercises={w.exercises} />
-                <Link className="play" aria-label={`Continue ${w.title}`} to={workoutPath(date, w.id)}><PlayIcon /></Link>
-              </div>
-            </div>
-          ))}
+          {sessions.length === 1 ? sessions[0]!.card : (
+            <Carousel label="Sessions to do" titles={sessions.map((s) => s.title)} index={Math.min(slide, sessions.length - 1)} onIndex={setSlide}>
+              {sessions.map((s) => s.card)}
+            </Carousel>
+          )}
         </section>
       )}
     </>

@@ -471,8 +471,17 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 /* The megaphone in the header, with a dot while the newest release notes are unread. */
 .whats-new { position: relative; }
 .whats-new-dot { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--on-accent-container); border: 2px solid var(--canvas); box-sizing: content-box; }
-.release + .release { padding-top: 14px; border-top: 1px solid var(--border); }
-.release-body { margin: 4px 0 0; white-space: pre-line; }
+.release-day + .release-day { margin-top: 24px; }
+.release-day h3 { margin: 0 0 4px; }
+.release summary { display: flex; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; }
+.release summary::-webkit-details-marker { display: none; }
+.release summary:focus-visible { outline: 2px solid var(--ink); border-radius: var(--radius-sm); }
+.release-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--surface-muted); font-size: 22px; }
+.release[open] .release-icon { background: var(--accent-container); }
+/* Lined up under the headline, past the icon and its gap. */
+.release-body { margin: 0 0 14px; padding-left: 56px; color: var(--ink-secondary); line-height: 1.5; }
+.release-body p { margin: 0 0 8px; white-space: pre-line; }
+.release-body b { color: var(--ink); }
 
 /* An exercise in the review of a plan about to be imported: its load and rests, editable in place. */
 .review-exercise { padding: 10px 0 12px; border-top: 1px solid var(--border); }
@@ -592,6 +601,17 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 
 /* What is left to train: a tile per session, with a play button. */
 .today-todo .session { margin-bottom: 10px; }
+/* With several, one at a time: swipe sideways, with a dot for each below. */
+.today-todo .carousel { display: flex; flex-direction: column-reverse; }
+.today-todo .carousel-track { padding-bottom: 8px; }
+.today-todo .carousel-slide > .session { flex: 1; min-width: 0; margin: 0; }
+.today-todo .carousel-tabs { justify-content: center; gap: 0; margin: 0; }
+.today-todo .carousel-tabs button { width: 28px; height: 28px; padding: 0; font-size: 0; }
+.today-todo .carousel-tabs button::after {
+  content: ''; position: absolute; inset: 0; width: 8px; height: 8px; margin: auto; border-radius: 999px;
+  background: var(--border); transition: width 0.2s ease, background 0.2s ease;
+}
+.today-todo .carousel-tabs button.on::after { inset: 0; width: 20px; height: 8px; margin: auto; background: var(--accent); }
 .session {
   margin-bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 18px 18px 18px 20px; border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);

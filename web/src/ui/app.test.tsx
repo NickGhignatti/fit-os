@@ -665,6 +665,7 @@ describe('following several workouts at once', () => {
 
     const todo = await screen.findByRole('region', { name: 'Training to do' });
     expect(within(todo).getByRole('button', { name: 'Start Lifting' })).toBeInTheDocument();
+    expect(within(within(todo).getByRole('tablist', { name: 'Sessions to do' })).getAllByRole('tab')).toHaveLength(2); // side by side, not stacked
     expect(screen.queryByRole('region', { name: 'Lifting, this week' })).not.toBeInTheDocument(); // folded until asked
     await user.click(screen.getByRole('button', { name: /^This week:/ }));
     expect(screen.getByRole('region', { name: 'Lifting, this week' })).toBeInTheDocument();
