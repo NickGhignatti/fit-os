@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../domain/edit';
 import { packWeek } from '../domain/diet';
 import { daysOf, weekdayOf } from '../domain/plan';
+import { defaultProfile } from '../domain/profile';
 import { InMemoryTransferGateway } from '../transfer/gateway';
 import { envelopeFile } from '../transfer/transfer';
 import { WEEKDAYS, today } from './format';
@@ -666,10 +667,6 @@ describe('following several workouts at once', () => {
     const todo = await screen.findByRole('region', { name: 'Training to do' });
     expect(within(todo).getByRole('button', { name: 'Start Lifting' })).toBeInTheDocument();
     expect(within(within(todo).getByRole('tablist', { name: 'Sessions to do' })).getAllByRole('tab')).toHaveLength(2); // side by side, not stacked
-    expect(screen.queryByRole('region', { name: 'Lifting, this week' })).not.toBeInTheDocument(); // folded until asked
-    await user.click(screen.getByRole('button', { name: /^This week:/ }));
-    expect(screen.getByRole('region', { name: 'Lifting, this week' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Volleyball, this week' })).toBeInTheDocument();
 
     await user.click(within(todo).getByRole('button', { name: 'Start Volleyball' })); // opens that workout, on its own
     expect(await screen.findByRole('region', { name: 'Volleyball' })).toBeInTheDocument();
@@ -682,32 +679,24 @@ describe('following several workouts at once', () => {
     expect(await screen.findByRole('button', { name: 'Start Lifting' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start Volleyball' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Continue Volleyball' })).not.toBeInTheDocument(); // done, nothing left
-    await user.click(screen.getByRole('button', { name: /^This week:/ }));
-    expect(await screen.findByRole('link', { name: /^Volleyball, .*, completed$/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Lifting, .*, completed$/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /^Lifting, .*, 0% done$/ })[0]).toHaveStyle({ '--fill': '0%' });
-    expect(screen.getAllByRole('link', { name: /^Volleyball, .*, completed$/ })[0]).toHaveStyle({ '--fill': '100%' });
   });
 
-  it('sums today and the week of every plan in two rings that open to show what is left', async () => {
+  it('shows the week of every plan together as a circle per day', async () => {
     const user = userEvent.setup();
     const device = await twoPlans();
     for (const plan of await device.store.direct.list(Tables.trainingPlans)) await device.repos.trainingPlans.setPlanActive(plan.id, true);
     renderApp('/', device);
 
-    expect(await screen.findByRole('button', { name: 'Today: 0%, 0 of 2 sets' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: 'This week: 0%, 0 of 14 sessions' })).toBeInTheDocument();
+    const week = await screen.findByRole('region', { name: 'Training week' });
+    expect(week).toHaveTextContent('0 of 14 sessions');
+    expect(within(week).getAllByRole('link', { name: /, 0% done$/ })).toHaveLength(7);
 
     await user.click(screen.getByRole('button', { name: 'Start Volleyball' }));
     await user.click(await screen.findByRole('button', { name: 'Set 1 not done' }));
     await screen.findByText('1/1 sets done');
     await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(await screen.findByRole('button', { name: 'Today: 50%, 1 of 2 sets' }));
-
-    const detail = screen.getByRole('region', { name: 'Training progress' });
-    expect(within(detail).getByText('Done ✓')).toBeInTheDocument(); // Volleyball
-    expect(within(detail).getByText('Not started · 1 sets')).toBeInTheDocument(); // Lifting
-    expect(screen.getByRole('button', { name: 'This week: 7%, 1 of 14 sessions' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Training week' })).toHaveTextContent('1 of 14 sessions'));
+    expect(screen.getByRole('link', { name: /, 50% done$/ })).toHaveAttribute('href', `/workouts?date=${today()}`); // Lifting is still to do
   });
 
   it('can start both on the same day, and goes back to an unfinished one', async () => {
@@ -1066,11 +1055,51 @@ describe('widgets', () => {
     await user.click(within(board).getByRole('button', { name: 'Add widget' }));
     await user.click(within(await dialog('Add a widget')).getByRole('button', { name: 'Add Weight' }));
     await user.click(within(board).getByRole('button', { name: 'Make Weight small' }));
+    await user.click(within(board).getByRole('button', { name: 'Add widget' }));
+    await user.click(within(await dialog('Add a widget')).getByRole('button', { name: 'Add Water' }));
+    within(board).getByRole('button', { name: 'Move Water' }).focus();
+    await user.keyboard('{ArrowUp}'); // what dragging it over Weight does
     await user.click(within(board).getByRole('button', { name: 'Done' }));
 
     expect(within(board).queryByRole('region', { name: /Energy consumed/ })).not.toBeInTheDocument();
     expect(within(board).getByRole('region', { name: 'Weight' })).toHaveTextContent('80 kg');
-    await waitFor(async () => expect((await device.store.direct.get(Tables.profile, 'me'))?.layout?.today?.at(-1)).toEqual({ id: 'weight', size: 'half' }));
+    expect(within(board).getByRole('region', { name: 'Water' })).toHaveTextContent('0 L today');
+    await waitFor(async () => expect((await device.store.direct.get(Tables.profile, 'me'))?.layout?.today?.slice(-2)).toEqual([{ id: 'water', size: 'half' }, { id: 'weight', size: 'half' }]));
+  });
+
+  it('drags a widget by its handle, and saves where it was let go', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    renderApp('/', device);
+    const board = await screen.findByRole('region', { name: 'Widgets' });
+    await user.click(within(board).getByRole('button', { name: 'Edit widgets' }));
+
+    // jsdom has no layout: say which widget lies under the finger
+    const under = (id: string) => { document.elementFromPoint = () => board.querySelector(`[data-widget="${id}"]`); };
+    fireEvent.pointerDown(within(board).getByRole('button', { name: 'Move Energy' }));
+    under('training');
+    fireEvent.pointerMove(document);
+    fireEvent.pointerMove(document); // still over it: does not swap back
+    fireEvent.pointerUp(document);
+    await waitFor(async () => expect((await device.store.direct.get(Tables.profile, 'me'))?.layout?.today?.map((s) => s.id)).toEqual(['training', 'energy', 'progress', 'meals']));
+  });
+
+  it('fills the new widgets from what was trained and eaten', async () => {
+    const device = makeDevice();
+    const chicken = { id: 'crea:1' as const, name: 'Pollo', brand: null, per100g: { kcal: 110, protein: 23, carbs: 0, fat: 1.5 }, servingGrams: null };
+    const meals = ['Breakfast', 'Dinner'].map((name) => ({ ...newMeal(name, name === 'Dinner' ? '23:59' : '00:01'), foods: [{ id: name, name: 'Pollo', quantity: '', portion: { food: chicken, grams: 200 } }] }));
+    const diet = meals.reduce((p, meal) => putMeal(p, meal, daysOf('weekly')), newDietPlan('Cut'));
+    await device.repos.dietPlans.save({ ...packWeek(diet), isActive: true });
+    await device.repos.foodLog.saveDay({ date: today(), entries: [{ id: 'e', meal: 'Breakfast', portion: { food: chicken, grams: 100 } }] });
+    const squat = { id: 'x', name: 'Squat', notes: '', catalogId: 'Barbell_Squat', restSeconds: null, restAfterSeconds: null, sets: [{ id: 's', plannedReps: 5, plannedWeight: 100, actualReps: 5, actualWeight: 100, done: true, note: '' }] };
+    await device.repos.workouts.save({ id: 'w', date: today(), title: 'Legs', planId: null, elapsedMs: 0, runningSince: null, exercises: [squat] });
+    await device.repos.profile.saveProfile({ ...defaultProfile, layout: { today: ['macros', 'muscles', 'streak', 'meals'].map((id) => ({ id, size: 'half' as const })) } });
+    renderApp('/', device);
+
+    expect(await screen.findByRole('region', { name: 'Macros' })).toHaveTextContent('Protein 23 g');
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Muscles this week' })).toHaveTextContent('Most: Quads'));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Streak' })).toHaveTextContent('1week in a row'));
+    expect(screen.getByRole('region', { name: 'Next meal' })).toHaveTextContent(/Dinner.*Pollo.*220 kcal/);
   });
 
   it('shows the body on Diet, and every chart in Stats', async () => {

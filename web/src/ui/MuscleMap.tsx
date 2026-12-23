@@ -18,6 +18,12 @@ export const levelsOf = (exercises: readonly Pick<ExerciseInfo, 'primaryMuscles'
     ...exercises.flatMap((e) => e.primaryMuscles.map((m) => [m, 1] as const)),
   ]);
 
+/** Muscles coloured by their [sets], the one with most in full. */
+export const levelsBySets = (sets: ReadonlyMap<Muscle, number>): MuscleLevels => {
+  const most = Math.max(...sets.values());
+  return new Map([...sets].map(([m, n]) => [m, 0.2 + 0.8 * (n / most)]));
+};
+
 interface Coloring {
   readonly levels: MuscleLevels;
   readonly onPick?: (muscle: Muscle) => void;

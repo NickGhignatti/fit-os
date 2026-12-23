@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { WidgetSize, WidgetSlot } from '../domain/profile';
 import { Icons, Modal } from './kit';
 
@@ -13,18 +13,29 @@ export interface WidgetKind {
 }
 
 const HOLD_MS = 500;
+/** How close to the top or bottom of the screen a dragged widget scrolls the page, past the bars there. */
+const SCROLL_EDGE_PX = 120;
+
+/** The board with the widget [id] taken out and put back at [index]. */
+const moved = (slots: readonly WidgetSlot[], id: string, index: number): WidgetSlot[] => {
+  const slot = slots.find((s) => s.id === id)!;
+  const rest = slots.filter((s) => s !== slot);
+  return [...rest.slice(0, index), slot, ...rest.slice(index)];
+};
 
 /**
  * Widgets in two columns, filling from the top: a half-width one moves up into any gap, so there
- * are never holes and nothing is placed by hand. Holding any widget (or "Edit widgets") starts
- * editing, as on a phone's home screen: widgets wiggle, a red button removes one, another
- * switches its width, and "Add widget" opens the ones not on the board.
+ * are never holes. Holding any widget (or "Edit widgets") starts editing, as on a phone's home
+ * screen: widgets wiggle, a red button removes one, another switches its width, the handle in the
+ * middle drags it elsewhere (or the arrow keys do), and "Add widget" opens the ones not on the board.
  */
 export const WidgetBoard = ({ label, kinds, slots, onChange }: {
   label: string; kinds: readonly WidgetKind[]; slots: readonly WidgetSlot[]; onChange: (slots: WidgetSlot[]) => void;
 }) => {
   const [editing, setEditingState] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const board = useRef<HTMLElement>(null);
   // While editing, the board follows its own copy, so quick taps build on each other instead of
   // on a layout that is still being saved.
   const [draft, setDraft] = useState<WidgetSlot[] | null>(null);
@@ -38,7 +49,7 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
 
   useEffect(() => {
     if (!editing) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setEditing(false);
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setEditing(false);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [editing]);
@@ -60,13 +71,44 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
   const move = (e: PointerEvent) => {
     if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancel();
   };
+  // Followed on the document: moving a widget in the page would end the pointer events it gets itself.
+  const latest = useRef({ shown, change });
+  latest.current = { shown, change };
+  useEffect(() => {
+    if (!dragging) return;
+    let over: string | null = null;
+    const onMove = (e: globalThis.PointerEvent) => {
+      const by = e.clientY < SCROLL_EDGE_PX ? -12 : e.clientY > window.innerHeight - SCROLL_EDGE_PX ? 12 : 0;
+      if (by !== 0) board.current?.closest('.screen')?.scrollBy?.(0, by);
+      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-widget]')?.dataset.widget;
+      // A widget just passed can still lie under the finger: it counts again only once left.
+      if (!target || target === over) return;
+      over = target === dragging ? null : target;
+      if (over) setDraft(moved(latest.current.shown, dragging, latest.current.shown.findIndex((s) => s.id === over)));
+    };
+    const onUp = () => { latest.current.change(latest.current.shown); setDragging(null); };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+    };
+  }, [dragging]);
+  const moveByKey = (e: KeyboardEvent, id: string, i: number) => {
+    const to = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? i + 1 : -1;
+    if (to < 0 || to >= shown.length) return;
+    e.preventDefault();
+    change(moved(shown, id, to));
+  };
   const resize = (slot: WidgetSlot, size: WidgetSize) => change(shown.map((s) => (s.id === slot.id ? { ...s, size } : s)));
 
   return (
-    <section className={`board ${editing ? 'editing' : ''}`} aria-label={label}>
+    <section ref={board} className={`board ${editing ? 'editing' : ''}`} aria-label={label}>
       {editing && (
         <div className="board-bar">
-          <span className="grow small muted">Remove, resize or add widgets</span>
+          <span className="grow small muted">Drag to move, resize, add or remove</span>
           <button className="btn small" onClick={() => setEditing(false)}>Done</button>
         </div>
       )}
@@ -79,7 +121,7 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
           if (content === null && !editing) return null;
           const other = kind.sizes.find((s) => s !== slot.size);
           return (
-            <div key={slot.id} className={`widget ${slot.size}`} style={{ '--i': i } as CSSProperties}>
+            <div key={slot.id} data-widget={slot.id} className={`widget ${slot.size} ${slot.id === dragging ? 'dragging' : ''}`} style={{ '--i': i } as CSSProperties}>
               <div className="widget-body" aria-hidden={editing || undefined}>
                 {content ?? <div className="card widget-empty"><div className="title">{kind.title}</div><div className="small muted">Nothing to show today</div></div>}
               </div>
@@ -87,6 +129,9 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
                 <>
                   <button className="widget-remove" aria-label={`Remove ${kind.title}`} onClick={() => change(shown.filter((s) => s.id !== slot.id))}>
                     <span aria-hidden="true">−</span>
+                  </button>
+                  <button className="widget-move" aria-label={`Move ${kind.title}`} onPointerDown={() => setDragging(slot.id)} onKeyDown={(e) => moveByKey(e, slot.id, i)}>
+                    {Icons.move}
                   </button>
                   {other && (
                     <button className="widget-size" aria-label={`Make ${kind.title} ${other === 'full' ? 'wide' : 'small'}`} onClick={() => resize(slot, other)}>

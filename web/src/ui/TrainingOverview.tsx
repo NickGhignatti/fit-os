@@ -8,7 +8,7 @@ import { FIRST_DAY, setsPerMuscle, trainingStats } from '../domain/trainingHisto
 import { doneSetsOf, type Workout } from '../domain/workout';
 import { MUSCLE_LABEL, dateTitle, formatKg, today } from './format';
 import { Icons, Segmented } from './kit';
-import { MuscleMap, useMuscleLookup } from './MuscleMap';
+import { MuscleMap, levelsBySets, useMuscleLookup } from './MuscleMap';
 
 const WEEKS = 53;
 const CELL = 14;
@@ -75,7 +75,7 @@ const MuscleBalance = ({ workouts, date }: { workouts: readonly Workout[]; date:
     <section className="card" aria-label="Muscle balance">
       <div style={{ marginBottom: 10 }}><span className="title">Muscle balance</span> <span className="small muted">by sets worked</span></div>
       <Segmented<Span> label="Period" value={span} onChange={setSpan} options={SPANS} />
-      <MuscleMap label={span === 'all' ? 'Sets per muscle, all time' : `Sets per muscle, last ${span} days`} levels={new Map(ranked.map(([m, n]) => [m, 0.2 + 0.8 * (n / most)]))} />
+      <MuscleMap label={span === 'all' ? 'Sets per muscle, all time' : `Sets per muscle, last ${span} days`} levels={levelsBySets(sets)} />
       {ranked.length === 0 ? <p className="small muted">No sets of library exercises in this period.</p> : (
         <>
           <ul className="muscle-sets">

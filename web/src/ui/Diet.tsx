@@ -243,7 +243,7 @@ const MealSheet = ({ plan, meal, date, onClose }: { plan: DietPlan; meal: Meal; 
 const GLASS_ML = 250;
 
 /** Water drunk today, a glass at a time. */
-const WaterCard = ({ date }: { date: LocalDate }) => {
+export const WaterCard = ({ date }: { date: LocalDate }) => {
   const { repos } = useContainer();
   const day = useStream((c) => c.repos.foodLog.observeDay(date), [date]);
   const ml = day?.waterMl ?? 0;

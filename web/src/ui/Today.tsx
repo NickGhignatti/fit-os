@@ -1,17 +1,18 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { mealNutrients } from '../domain/diet';
 import { clockNow, mealAt } from '../domain/mealTime';
-import { weekdayOf } from '../domain/plan';
 import type { WidgetSlot } from '../domain/profile';
-import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTrainingWeeks, startPlannedSession, type TrainingWeek } from '../domain/useCases';
+import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTrainingWeeks, startPlannedSession } from '../domain/useCases';
 import { doneSetsOf, totalSetsOf } from '../domain/workout';
 import { workoutPath } from './Day';
-import { DEFAULT_MEALS, dateTitle, formatKcal, formatKg, parseNumber, shortDayName, today } from './format';
+import { DEFAULT_MEALS, dateTitle, formatKcal, today } from './format';
 import { useToast } from './hooks';
-import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon, ProgressRing } from './kit';
+import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
+import { MacrosWidget, MusclesWidget, NextMealWidget, StreakWidget, WeekWidget } from './TodayWidgets';
+import { WaterCard } from './Diet';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
 import { mealNamesOf } from './Tracker';
@@ -27,86 +28,11 @@ interface Count { readonly done: number; readonly total: number }
 
 const percentOf = (c: Count): number => (c.total > 0 ? Math.round(Math.min(c.done / c.total, 1) * 100) : 0);
 
-const Chevron = () => (
-  <svg className="chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
     <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
-/**
- * Two rings for every active plan together: today's sets, and this week's sessions. Tapping a ring
- * opens what it counts, plan by plan, so you see what is done and what is left.
- */
-const TrainingProgress = ({ weeks }: { weeks: readonly TrainingWeek[] }) => {
-  const [open, setOpen] = useState<'day' | 'week' | null>(null);
-  const planned = weeks.filter((w) => w.todaySets !== null);
-  const day = planned.reduce<Count>((c, w) => ({ done: c.done + w.todaySets!.done, total: c.total + w.todaySets!.total }), { done: 0, total: 0 });
-  const week = weeks.reduce<Count>((c, w) => ({ done: c.done + w.completedCount, total: c.total + w.days.length }), { done: 0, total: 0 });
-
-  const ring = (key: 'day' | 'week', label: string, count: Count, caption: string) => (
-    <button className="ring-btn" aria-expanded={open === key} aria-controls={`training-${key}`}
-      aria-label={`${label}: ${count.total > 0 ? `${percentOf(count)}%, ` : ''}${caption}`}
-      onClick={() => setOpen(open === key ? null : key)}>
-      <ProgressRing value={count.done} max={count.total} />
-      <span className="ring-text">
-        <span className="title">{label} <Chevron /></span>
-        <span className="small muted">{caption}</span>
-      </span>
-    </button>
-  );
-
-  return (
-    <section className="card training-progress" aria-label="Training progress">
-      <div className="rings">
-        {ring('day', 'Today', day, planned.length === 0 ? 'Rest day' : `${day.done} of ${day.total} sets`)}
-        {ring('week', 'This week', week, `${week.done} of ${week.total} sessions`)}
-      </div>
-      {open === 'day' && (
-        <div id="training-day" className="ring-detail">
-          {planned.length === 0 && <p className="small muted">No session planned today.</p>}
-          {planned.map((w) => {
-            const sets = w.todaySets!;
-            const done = sets.total > 0 && sets.done === sets.total;
-            return (
-              <div key={w.plan.id} className="list-item" style={{ cursor: 'default' }}>
-                <span className="grow title">{w.plan.name}</span>
-                {done ? <span className="badge">Done ✓</span>
-                  : <span className="small muted">{w.hasPendingSessionToday ? `Not started · ${sets.total} sets` : `${sets.done} of ${sets.total} sets`}</span>}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {open === 'week' && (
-        <div id="training-week" className="ring-detail">
-          {weeks.map((w) => (
-            <section key={w.plan.id} aria-label={`${w.plan.name}, this week`}>
-              <div className="row between">
-                <span className="title">{w.plan.name}</span>
-                <span className="small muted">{w.completedCount} of {w.days.length} sessions</span>
-              </div>
-              <div className="week" style={{ marginTop: 10 }}>
-                {w.days.map((d) => (
-                  <Link key={d.date} to={d.workoutId ? workoutPath(d.date, d.workoutId) : `/workouts?plan=${w.plan.id}&date=${d.date}`} className={`day ${d.isCompleted ? 'done' : ''} ${d.isToday ? 'today' : ''}`}
-                    style={{ '--fill': `${percentOf(d.sets)}%` } as CSSProperties}
-                    aria-label={`${w.plan.name}, ${dateTitle(d.date)}, ${d.isCompleted ? 'completed' : `${percentOf(d.sets)}% done`}`}>
-                    {shortDayName(weekdayOf(d.date))}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-};
 
 export const Today = () => {
   const date = today();
@@ -134,7 +60,9 @@ export const Today = () => {
   const eatsByPlan = calories.hasDietPlan && calories.meals.length > 0;
   const loggedMeals = calories.meals.filter((m) => m.entries.length > 0).length;
   // The meal for the time of day: marked in the list, and where food from the + goes (the picker can change it).
-  const nextMeal = calories.meals[mealAt(calories.meals.map((m) => ({ name: m.name, time: m.planned?.time })), clockNow())];
+  const nextIndex = mealAt(calories.meals.map((m) => ({ name: m.name, time: m.planned?.time })), clockNow());
+  const nextMeal = calories.meals[nextIndex];
+  const mealsLeft = calories.meals.slice(nextIndex).filter((m) => m.entries.length === 0);
   const foodLink = (extra = '') => (nextMeal ? `/food/pick?date=${date}&meal=${encodeURIComponent(nextMeal.name)}${extra}` : '/tracker');
 
   // What is already under way comes first.
@@ -239,19 +167,26 @@ export const Today = () => {
 
       <WidgetBoard label="Widgets" kinds={[
         {
-          id: 'energy', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full'],
+          id: 'energy', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full', 'half'],
           render: () => (
             <EnergyCard label="Energy consumed" eaten={calories.eaten} goal={targets?.nutrients.kcal} macroGoals={targets?.nutrients}>
               <span><Link to="/profile">Set up your profile</Link> to get a daily goal.</span>
             </EnergyCard>
           ),
         },
-        { id: 'training', title: 'Training', description: 'The sessions left to do today, or a rest-day note', sizes: ['full'], render: () => (trainsToday ? training : restDay) },
+        { id: 'training', title: 'Training', description: 'The sessions left to do today, or a rest-day note', sizes: ['full', 'half'], render: () => (trainsToday ? training : restDay) },
         {
-          id: 'progress', title: 'Training progress', description: "Today's sets and this week's sessions, as rings", sizes: ['full'],
-          render: () => (trainsToday && weeks.length > 0 ? <TrainingProgress weeks={weeks} /> : null),
+          id: 'progress', title: 'Training week', description: 'A circle for each day, filling up as you train', sizes: ['full', 'half'],
+          render: (size) => (weeks.length > 0 ? <WeekWidget weeks={weeks} date={date} size={size} /> : null),
         },
-        { id: 'meals', title: 'Meals', description: 'Your diet’s meals for today, ticked off as you log them', sizes: ['full'], render: () => (eatsByPlan ? meals : null) },
+        {
+          id: 'meals', title: 'Meals', description: 'Your diet’s meals for today, ticked off as you log them; just the next one when small', sizes: ['full', 'half'],
+          render: (size) => (!eatsByPlan ? null : size === 'full' ? meals : <NextMealWidget meal={mealsLeft[0]} />),
+        },
+        { id: 'macros', title: 'Macros', description: 'Protein, carbs and fat as rings that close at your goal', sizes: ['half', 'full'], render: () => <MacrosWidget eaten={calories.eaten} goals={targets?.nutrients} /> },
+        { id: 'water', title: 'Water', description: 'What you drank today, a glass at a time', sizes: ['half', 'full'], render: () => <WaterCard date={date} /> },
+        { id: 'muscles', title: 'Muscles this week', description: 'The body coloured by what you trained since Monday', sizes: ['half', 'full'], render: () => <MusclesWidget date={date} /> },
+        { id: 'streak', title: 'Streak', description: 'Weeks in a row with training', sizes: ['half', 'full'], render: () => <StreakWidget date={date} /> },
         ...metricWidgets(weights),
       ]} slots={profile?.layout?.today ?? DEFAULT_TODAY}
         onChange={(today) => { if (profile) void repos.profile.saveProfile({ ...profile, layout: { ...profile.layout, today } }); }} />

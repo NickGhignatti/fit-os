@@ -603,15 +603,16 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .today-todo .session { margin-bottom: 10px; }
 /* With several, one at a time: swipe sideways, with a dot for each below. */
 .today-todo .carousel { display: flex; flex-direction: column-reverse; }
-.today-todo .carousel-track { padding-bottom: 8px; }
+.today-todo .carousel-track { gap: calc(2 * var(--gutter)); padding-bottom: 8px; }
+.today-todo .carousel-slide { flex-basis: 100%; }
 .today-todo .carousel-slide > .session { flex: 1; min-width: 0; margin: 0; }
 .today-todo .carousel-tabs { justify-content: center; gap: 0; margin: 0; }
 .today-todo .carousel-tabs button { width: 28px; height: 28px; padding: 0; font-size: 0; }
 .today-todo .carousel-tabs button::after {
-  content: ''; position: absolute; inset: 0; width: 8px; height: 8px; margin: auto; border-radius: 999px;
-  background: var(--border); transition: width 0.2s ease, background 0.2s ease;
+  content: ''; position: absolute; inset: 0; width: 8px; height: 8px; margin: auto; border-radius: 50%;
+  background: var(--border); transition: background 0.2s ease;
 }
-.today-todo .carousel-tabs button.on::after { inset: 0; width: 20px; height: 8px; margin: auto; background: var(--accent); }
+.today-todo .carousel-tabs button.on::after { inset: 0; width: 8px; height: 8px; margin: auto; background: var(--accent); }
 .session {
   margin-bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 18px 18px 18px 20px; border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);
@@ -641,40 +642,11 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
 }
 
-/* Two halves of one card, split by a hairline; the open one sits on a soft grey. */
-.card.training-progress { padding: 12px; }
-.rings { display: flex; gap: 8px; }
-.rings > * + * { position: relative; }
-.rings > * + *::before { content: ''; position: absolute; left: -4px; top: 14px; bottom: 14px; width: 1px; background: var(--divider); }
-.ring-btn {
-  flex: 1; min-width: 0; appearance: none; border: 0; background: transparent; border-radius: 16px;
-  padding: 8px 6px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: inherit; text-align: left;
-  transition: background 0.15s ease;
-}
-.ring-btn[aria-expanded='true'] { background: var(--surface-muted); }
-.ring-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ring-text .title { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-.ring-text .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chevron { flex: none; color: var(--ink-tertiary); transition: transform 0.2s ease; }
-.ring-btn[aria-expanded='true'] .chevron { transform: rotate(180deg); color: var(--ink); }
-.ring-detail { padding: 0 6px 6px; }
 .ring { flex: none; width: 46px; height: 46px; }
 .ring-track { fill: none; stroke: var(--border); stroke-width: 8; }
 .ring-fill { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.3s; }
 .ring text { font-size: 17px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.ring-detail { margin-top: 14px; }
-.ring-detail section + section { margin-top: 14px; }
-
-.week { display: flex; gap: 6px; }
-/* A day fills from the left as its sets get done; Today sets --fill. */
-.week .day {
-  flex: 1; text-align: center; padding: 10px 0; border-radius: 12px; text-decoration: none;
-  background: linear-gradient(to right, var(--accent-container) var(--fill, 0%), var(--track) var(--fill, 0%));
-  font-size: 12px; font-weight: 500; color: var(--ink-secondary);
-}
-.week .day.done { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.week .day.today { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 600; }
-
 /* Meals as a day's timeline: a line through the dots, ticked as each meal is logged. */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 0; }
@@ -760,7 +732,8 @@ svg.chart { width: 100%; height: auto; }
   overscroll-behavior-x: contain;
 }
 .carousel-track::-webkit-scrollbar { display: none; }
-.carousel-slide { flex: 0 0 calc(100% - 28px); scroll-snap-align: start; display: flex; }
+/* min-width: a long line that is cut short would otherwise still stretch its card. */
+.carousel-slide { flex: 0 0 calc(100% - 28px); min-width: 0; scroll-snap-align: start; display: flex; }
 .carousel-slide > .card { flex: 1; margin: 0; display: flex; flex-direction: column; }
 
 /* A meal on its card: status and name on the left, its calories big on the right. */
@@ -1083,12 +1056,51 @@ a.chip { text-decoration: none; }
 
 /* ---- Widget boards ---------------------------------------------------------------------- */
 /* Two columns that fill from the top: "dense" pulls a half-width widget up into any gap, so a
-   board never has holes and nothing is placed by hand. */
-.board-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; align-items: start; }
+   board never has holes. Two side by side are as tall as each other. */
+.board-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
 .widget { position: relative; grid-column: span 1; min-width: 0; }
 .widget.full { grid-column: 1 / -1; }
 .widget-body > .card, .widget-body > section, .widget-body > .energy { margin: 0; }
 .widget-body > h2:first-child, .widget-body > .section-head:first-child { margin-top: 4px; }
+.widget.half .widget-body { display: flex; flex-direction: column; height: 100%; min-height: 168px; }
+.widget.half .widget-body > :last-child { flex: 1; }
+.widget-card { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 16px; }
+.widget-big-ring { display: grid; place-items: center; }
+.widget-big-ring .ring { width: 92px; height: 92px; }
+.day-circles { display: flex; justify-content: space-between; }
+.day-circles a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink-secondary); text-decoration: none; }
+.day-circles a.today { color: var(--ink); font-weight: 700; }
+.day-circle, .rest-dot { width: 36px; height: 36px; }
+.day-circle :is(.ring-track, .ring-fill) { stroke-width: 5; }
+.day-circle.completed .ring-track { fill: var(--accent); stroke: var(--accent); }
+.day-circle path { fill: none; stroke: var(--on-accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.rest-dot { display: grid; place-items: center; }
+.rest-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.macro-rings { display: flex; align-items: center; gap: 24px; }
+.macro-rings svg { flex: none; width: 116px; height: 116px; }
+.macro-rings circle { fill: none; stroke: var(--color); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+.macro-rings circle.track { opacity: 0.15; }
+.macro-rings ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.9; font-variant-numeric: tabular-nums; }
+.macro-rings i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.widget.half .macro-rings { flex-direction: column; gap: 10px; }
+.widget.half .macro-rings ul { flex: none; font-size: 12px; line-height: 1.6; }
+.widget-card .muscle-map svg { max-width: 110px; }
+.streak { display: flex; align-items: center; gap: 8px; color: var(--ink-tertiary); }
+.streak svg { width: 40px; height: 40px; }
+.streak.on svg { color: var(--carbs); }
+.streak b { font-size: 48px; letter-spacing: -0.04em; line-height: 1; }
+.streak.on b { color: var(--ink); }
+.next-meal-name { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.next-meal-foods { font-size: 14px; color: var(--ink-secondary); text-decoration: none; }
+/* Wide widgets squeezed to half: the essentials only. */
+.widget.half .energy-body { justify-content: center; }
+.widget.half .energy-macros, .widget.half .session-names, .widget.half .session-muscles, .widget.half .widget-body > h2 { display: none; }
+.widget.half .energy-foot { flex-wrap: wrap; }
+.widget.half .today-todo { display: flex; flex-direction: column; }
+.widget.half .session { flex: 1; flex-direction: column; align-items: stretch; justify-content: space-between; margin: 0; padding: 16px; }
+.widget.half .session-side { align-items: flex-end; }
+.widget.half .carousel { flex: 1; }
+.widget.half .carousel-track { flex: 1; gap: 12px; margin: 0; padding: 0; scroll-padding-inline: 0; }
 .widget-empty { padding: 16px; border: 1.5px dashed var(--border); box-shadow: none; background: none; }
 .board-edit {
   display: block; margin: 18px auto 0; padding: 6px 14px; border: 0; border-radius: 999px; background: none;
@@ -1102,13 +1114,16 @@ a.chip { text-decoration: none; }
 .board.editing .widget-body { pointer-events: none; animation: wiggle 0.32s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -70ms); }
 @keyframes wiggle { from { transform: rotate(-0.7deg); } to { transform: rotate(0.7deg); } }
 @media (prefers-reduced-motion: reduce) { .board.editing .widget-body { animation: none; } }
-.widget-remove, .widget-size {
+.widget-remove, .widget-size, .widget-move {
   position: absolute; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0;
   border-radius: 50%; cursor: pointer; box-shadow: var(--shadow-raised); animation: fade 0.15s ease-out both;
 }
 .widget-remove { top: -8px; right: -8px; background: var(--danger); color: #fff; font-size: 22px; font-weight: 700; line-height: 1; }
 .widget-size { bottom: -8px; right: -8px; background: var(--surface); color: var(--ink); }
 .widget-size svg { width: 15px; height: 15px; }
+.widget-move { inset: 0; width: 52px; height: 52px; margin: auto; background: var(--ink); color: var(--ink-inverse); cursor: grab; touch-action: none; }
+.widget-move svg { width: 24px; height: 24px; }
+.widget.dragging { z-index: 3; opacity: 0.75; transform: scale(1.03); }
 .widget-add {
   grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px;
   border: 1.5px dashed var(--border); border-radius: var(--radius); background: none; color: var(--ink-secondary);
