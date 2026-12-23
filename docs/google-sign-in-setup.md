@@ -29,6 +29,9 @@ order:
    step 2 (without it they show "@…" and cannot save a handle). Harmless to run again.
 5. `20261116000000_abuse_limits.sql`: limits on transfers, plan reports and the size of the library.
 6. `20261128000000_photo_contributions.sql`: the private bucket for meal photos people share.
+7. `20261223000000_exercise_contributions.sql`: the exercises people share.
+8. `20261224000000_sync.sql`: Sync (encrypted copies, at most 10 MB per account and 300 MB in all), and
+   lower limits for the older tables so that everything fits in the free 500 MB.
 
 ## 2. Google Cloud: the consent screen and the client
 

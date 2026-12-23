@@ -42,8 +42,8 @@ export const PrivacyPolicy = () => (
 
     <h2>2. The short version</h2>
     <ul>
-      <li>Your workouts, diets, food log, weight and targets stay <strong>on your device</strong>. We do not receive them.</li>
-      <li>You do not need an account to use the app. An account is only for publishing plans for others.</li>
+      <li>Your workouts, diets, food log, weight and targets stay <strong>on your device</strong>, unless you turn on Sync. Even then we only hold an encrypted copy that we cannot read.</li>
+      <li>You do not need an account to use the app. An account is only for Sync, for adding a device and for publishing plans for others.</li>
       <li>Meal photos are sent to us only if you choose to share them, to teach the food recogniser.</li>
       <li>Exercises you add are sent to us only if you choose to share them, to grow the catalogue.</li>
       <li>There is no advertising, no analytics and no tracking.</li>
@@ -60,7 +60,7 @@ export const PrivacyPolicy = () => (
     </p>
     <p>
       This information includes health-related details. It is processed only on your device, under your control. We
-      cannot see it, and we do not use it. It leaves your device only when <em>you</em> choose to send or publish
+      cannot see it, and we do not use it. It leaves your device only when <em>you</em> choose to sync, send or publish
       something, as described below. Clearing your browser’s site data deletes it, so use <em>Export backup</em> in
       Settings to keep a copy.
     </p>
@@ -105,6 +105,15 @@ export const PrivacyPolicy = () => (
       Only your account can fetch it, on the device where you scan the code. It is deleted from our server as soon as that
       device has it, when you start another one, and in any case within 30 minutes.
     </p>
+    <h3>Sync</h3>
+    <p>
+      Sync is off unless you turn it on. While it is on, your plans, workouts, food log, foods, weight, progress, exercises
+      and settings are encrypted in your browser with a key made from your recovery code, and only the encrypted data is
+      uploaded, each time something changes. We cannot read it: the code is never sent to us. For the same reason we cannot
+      recover the data if you lose the code. We can see which account the data belongs to, how large it is and when it is
+      transferred. It stays on our server until you delete it, with “Delete synced copy” in Sync, or delete your account.
+      Turning Sync off on one device does not delete it.
+    </p>
     <h3>Sharing meal photos</h3>
     <p>
       The photo screen asks once whether you want to help the food recogniser learn; the answer is no unless you choose
@@ -131,7 +140,7 @@ export const PrivacyPolicy = () => (
     <p>These services receive your IP address and what is needed for the request, as with any website:</p>
     <ul>
       <li><strong>Cloudflare</strong> hosts the app’s files. It processes technical request data such as IP address and browser type to deliver the site and protect it.</li>
-      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, add a device, share a meal photo or an exercise, or browse, publish or report community plans.</li>
+      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, add a device, share a meal photo or an exercise, or browse, publish or report community plans.</li>
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
@@ -147,6 +156,7 @@ export const PrivacyPolicy = () => (
     <ul>
       <li>To provide the app and your account (performance of a contract).</li>
       <li>To sign you in with Google and to publish what you choose to publish (your consent, which you can withdraw by signing out or deleting your account).</li>
+      <li>To keep the encrypted copy of your data for Sync, which can include health-related details (your explicit consent, given when you turn Sync on; withdraw it by deleting the synced copy).</li>
       <li>To improve the food recogniser with the meal photos you choose to share (your consent, which you can withdraw in Settings).</li>
       <li>To grow the exercise catalogue with the exercises you choose to share (your consent, which you can withdraw in Settings).</li>
       <li>To keep the service secure, prevent abuse and handle reports (our legitimate interest).</li>
@@ -156,7 +166,8 @@ export const PrivacyPolicy = () => (
     <h2>7. How long we keep it</h2>
     <ul>
       <li>Items in transit: until received, and at most 24 hours. Data for a new device: until it is fetched, and at most 30 minutes.</li>
-      <li>Account, profile, published plans and reports you made: until you delete your account. Deletion is immediate and removes the account, the public profile, your published plans and your reports. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
+      <li>The encrypted copy for Sync: until you delete it or your account.</li>
+      <li>Account, profile, published plans and reports you made: until you delete your account. Deletion is immediate and removes the account, the public profile, your published plans, your reports and the synced copy of your data. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
       <li>Reports about a plan are deleted together with that plan.</li>
       <li>Shared meal photos: as long as they help train the recogniser, and at most three years. Because nothing links a photo to you, we cannot find yours to delete it later; turning sharing off stops new ones.</li>
       <li>Shared exercises: those added to the catalogue stay in it; the others until we have checked them, and at most three years. Nothing links them to you, so we cannot find yours to delete them later.</li>
@@ -188,7 +199,7 @@ export const PrivacyPolicy = () => (
 
     <h2>11. Security</h2>
     <p>
-      Items you send, and data for a new device, are end-to-end encrypted. Connections use HTTPS. Access to community data is limited by database
+      Items you send, data for a new device and synced data are end-to-end encrypted. Connections use HTTPS. Access to community data is limited by database
       rules so that people can read public plans but only change their own. No system is perfectly secure; keep your
       Google account protected and your backups private.
     </p>

@@ -1,4 +1,4 @@
-import { DeviceLinkError, type DeviceLinkGateway } from './deviceLink';
+import type { DeviceLinkGateway } from './deviceLink';
 import { TransferError, type TransferGateway } from './gateway';
 
 /** A gateway that keeps everything in memory, with the server's semantics; for tests and offline development. */
@@ -58,7 +58,7 @@ export class InMemoryDeviceLinks implements DeviceLinkGateway {
       for (const [k, row] of this.rows) if (row.owner === me) this.rows.delete(k);
     } else {
       const first = this.rows.get(`${id}/0`);
-      if (!first || first.owner !== me || first.parts !== parts) throw new DeviceLinkError('link not started');
+      if (!first || first.owner !== me || first.parts !== parts) throw new Error('link not started');
       expiresAt = first.expiresAt;
     }
     this.rows.set(`${id}/${part}`, { owner: me, parts, payload, expiresAt });
@@ -84,7 +84,7 @@ export class InMemoryDeviceLinks implements DeviceLinkGateway {
 
   private signedIn(): string {
     const me = this.owner();
-    if (!me) throw new DeviceLinkError('not signed in');
+    if (!me) throw new Error('not signed in');
     return me;
   }
 

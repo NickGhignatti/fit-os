@@ -19,6 +19,7 @@ import { CacheSharedFileInbox, type SharedFileInbox } from '../data/importFile';
 import type { Store } from '../data/store';
 import type { Community } from '../community/ports';
 import { createCommunity } from '../community/supabase';
+import { Sync } from '../sync/sync';
 import { SupabaseTransferGateway, type TransferGateway } from '../transfer/gateway';
 import type { AppConfig } from './config';
 
@@ -45,6 +46,8 @@ export interface Container {
   readonly transfer: TransferGateway | null;
   /** Accounts, the public plan library and "Add a device". Null when no Supabase is configured. */
   readonly community: Community | null;
+  /** Keeps the devices of an account equal. Null when there are no accounts. */
+  readonly sync: Sync | null;
   readonly foodRecognizer: FoodRecognizer;
   /** Where shared meal photos go. Null when no Supabase is configured: the app then never asks. */
   readonly photoContributions: PhotoContributions | null;
@@ -56,6 +59,7 @@ export interface Container {
 
 export const createContainer = (config: AppConfig, store: Store): Container => {
   const customExercises = new SqlCustomExercises(store);
+  const community = config.transferEnabled ? createCommunity(config.supabaseUrl, config.supabaseKey) : null;
   return {
   store,
   repos: {
@@ -75,7 +79,8 @@ export const createContainer = (config: AppConfig, store: Store): Container => {
     savedProducts: new SqlSavedProducts(store),
   },
   transfer: config.transferEnabled ? new SupabaseTransferGateway(config.supabaseUrl, config.supabaseKey) : null,
-  community: config.transferEnabled ? createCommunity(config.supabaseUrl, config.supabaseKey) : null,
+  community,
+  sync: community && new Sync(store, community.blocks, community.auth),
   foodRecognizer: new OnnxFoodRecognizer(),
   photoContributions: config.transferEnabled ? new SupabasePhotoContributions(config.supabaseUrl, config.supabaseKey) : null,
   exerciseContributions: config.transferEnabled ? new SupabaseExerciseContributions(config.supabaseUrl, config.supabaseKey) : null,

@@ -12,6 +12,8 @@ import type {
   PublishResult,
 } from './ports';
 import { PAGE_SIZE } from './ports';
+import { InMemorySyncServer } from '../sync/fake';
+import type { SyncGateway } from '../sync/gateway';
 import { InMemoryDeviceLinks } from '../transfer/fake';
 
 interface Stored extends PublicPlan {
@@ -28,9 +30,11 @@ export class FakeCommunity implements Community, AuthGateway, CommunityRepositor
   readonly plans: CommunityRepository = this;
   /** Device links as the account signed in here sees them. Pass one server to two fakes to play two devices. */
   readonly devices: InMemoryDeviceLinks;
+  readonly blocks: SyncGateway;
 
-  constructor(links: InMemoryDeviceLinks = new InMemoryDeviceLinks(() => null)) {
+  constructor(links: InMemoryDeviceLinks = new InMemoryDeviceLinks(() => null), sync = new InMemorySyncServer()) {
     this.devices = links.forOwner(() => this.me()?.id ?? null);
+    this.blocks = sync.forOwner(() => this.me()?.id ?? null);
   }
 
   private state: AuthState = { status: 'signedOut' };

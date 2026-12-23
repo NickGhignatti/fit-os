@@ -9,6 +9,7 @@ import { ContainerProvider } from '../app/hooks';
 import { ExerciseLibrary, OpenFoodFactsRepository, StaticBasicFoods, StaticExerciseCatalog } from '../data/catalog';
 import { testStore } from '../data/testStore';
 import type { Community } from '../community/ports';
+import { Sync } from '../sync/sync';
 import type { TransferGateway } from '../transfer/gateway';
 
 // Each device opens a real SQLite database; the first screen of a test waits for it to start,
@@ -32,6 +33,7 @@ export const makeDevice = (transfer: TransferGateway | null = null, community: C
     },
     transfer,
     community,
+    sync: community && new Sync(base.store, community.blocks, community.auth),
   };
 };
 

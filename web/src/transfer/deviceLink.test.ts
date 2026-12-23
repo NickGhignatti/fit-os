@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackup, type Backup } from '../data/backup';
 import { LinkTooLargeError, MAX_PARTS, SupabaseDeviceLinks, codeFromText, startLink, takeLink } from './deviceLink';
+import { accountRpc } from '../data/supabaseRpc';
 import { InMemoryDeviceLinks } from './fake';
 
 const backupOf = (weights: number): Backup => {
@@ -93,7 +94,7 @@ describe('the Supabase gateway', () => {
       calls.push({ url, headers: init.headers as Record<string, string>, body });
       return respond(body);
     }) as unknown as typeof fetch;
-    return { gateway: new SupabaseDeviceLinks('https://x.supabase.co', 'sb_publishable_key', async () => token, fetchImpl), calls };
+    return { gateway: new SupabaseDeviceLinks(accountRpc('https://x.supabase.co', 'sb_publishable_key', async () => token, fetchImpl)), calls };
   };
 
   it('calls the database functions as the signed-in user', async () => {

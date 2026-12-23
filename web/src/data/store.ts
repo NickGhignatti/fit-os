@@ -1,6 +1,6 @@
 import type { CommonPowerSyncDatabase, LockContext, Transaction } from '@powersync/common';
 import type { Stream } from '../domain/repositories';
-import type { DocTable, TableName } from './schema';
+import { SYNCED_TABLES, SYNC_SETTINGS, blockOf, type DocTable, type TableName } from './schema';
 
 /** Something SQL runs on: the database itself, or a transaction open on it. */
 type Executor = Pick<LockContext, 'getAll' | 'getOptional' | 'execute'>;
@@ -36,18 +36,46 @@ export class Docs {
     return this.first(table, 'id = ?', [id]);
   }
 
-  /** Stores [value], replacing the row with the same id. */
-  async put<T>(table: DocTable<T>, value: T, now = Date.now()): Promise<void> {
-    const columns = { ...table.columns(value), data: JSON.stringify(value), updated_at: now };
+  /**
+   * Stores [value], replacing the row with the same id. [at] is when it changed, for a change that
+   * comes from another device; left out, it is now.
+   */
+  async put<T>(table: DocTable<T>, value: T, at?: number): Promise<void> {
+    const id = table.id(value);
+    const columns = { ...table.columns(value), data: JSON.stringify(value) };
     const names = Object.keys(columns);
+    const time = this.changeTime(table.name, id, at);
     await this.q.execute(
-      `INSERT OR REPLACE INTO ${table.name} (id, ${names.join(', ')}) VALUES (?${', ?'.repeat(names.length)})`,
-      [table.id(value), ...Object.values(columns)],
+      `INSERT OR REPLACE INTO ${table.name} (id, ${names.join(', ')}, updated_at) VALUES (?${', ?'.repeat(names.length)}, ${time.sql})`,
+      [id, ...Object.values(columns), ...time.params],
     );
   }
 
+  /** Deletes a row; while Sync is on, also notes it for the other devices. */
   async delete<T>(table: DocTable<T>, id: string): Promise<void> {
+    if ((SYNCED_TABLES as readonly string[]).includes(table.name) && await this.q.getOptional('SELECT id FROM meta WHERE id = ?', [SYNC_SETTINGS])) {
+      const value = await this.get(table, id);
+      if (value !== undefined) await this.noteDeleted(table, id, blockOf(table.name, table.columns(value).date));
+    }
     await this.q.execute(`DELETE FROM ${table.name} WHERE id = ?`, [id]);
+  }
+
+  /** Remembers that a row of [block] was deleted, [at] a time or now. */
+  async noteDeleted<T>(table: DocTable<T>, id: string, block: string, at?: number): Promise<void> {
+    const time = this.changeTime(table.name, id, at);
+    await this.q.execute(
+      `INSERT OR REPLACE INTO deleted_docs (id, block, doc_id, updated_at) VALUES (?, ?, ?, ${time.sql})`,
+      [`${table.name}/${id}`, block, id, ...time.params],
+    );
+  }
+
+  /** Always later than the row's previous change, even on a device whose clock is behind. */
+  private changeTime(table: TableName, id: string, at: number | undefined): { sql: string; params: unknown[] } {
+    if (at !== undefined) return { sql: '?', params: [at] };
+    return {
+      sql: `MAX(?, 1 + COALESCE((SELECT updated_at FROM ${table} WHERE id = ?), 0), 1 + COALESCE((SELECT updated_at FROM deleted_docs WHERE id = ?), 0))`,
+      params: [Date.now(), id, `${table}/${id}`],
+    };
   }
 
   async count(table: TableName): Promise<number> {
@@ -83,6 +111,14 @@ export class Store {
         this.tx = null;
       }
     });
+  }
+
+  /**
+   * Like [transaction], for work in the background: calls made elsewhere meanwhile do not join it, they
+   * wait. [block] must use only the [Docs] it is given.
+   */
+  background<R>(block: (docs: Docs) => Promise<R>): Promise<R> {
+    return this.db.writeTransaction((tx) => block(new Docs(tx)));
   }
 
   /** A Stream that runs [query] now, and again whenever one of [tables] changes. */

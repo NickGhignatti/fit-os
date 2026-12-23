@@ -30,7 +30,7 @@ mise exec -- npm run typecheck
 ```mermaid
 flowchart LR
   push[Push to master] --> build[Cloudflare: test and build] --> site[Static site]
-  site --> supabase[Supabase: accounts, community, sending]
+  site --> supabase[Supabase: accounts, sync, community, sending]
   photos[Shared meal photos in Supabase] --> retrain[GitHub Actions, weekly: retrain] --> push
 ```
 
@@ -52,5 +52,6 @@ A new computer needs none of these again.
 ## More
 
 - [Supabase, Google sign-in and the community](docs/google-sign-in-setup.md)
+- [How Sync works](docs/sync.md)
 - [Photo food recogniser](tools/food-model/README.md)
 - [Licence](LICENSE) and [third-party material](NOTICE)

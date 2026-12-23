@@ -24,8 +24,8 @@ const DataSection = () => {
       <h2>Your data</h2>
       <section className="card">
         <p className="muted">
-          Everything is stored on this device only. Export a backup now and then, in case the browser clears its storage. On
-          another phone, import the file, or share it to Tracker, to bring everything there.
+          Everything is stored on this device, and nowhere else unless you turn on Sync. Export a backup now and then, in case
+          the browser clears its storage. On another phone, import the file, or share it to Tracker, to bring everything there.
         </p>
         <Tiles actions={tools} />
       </section>

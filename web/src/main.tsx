@@ -48,4 +48,7 @@ const render = () => {
 
 // Data from before SQLite is copied over first, so the screens open on all of it. A failed copy
 // is retried on the next start; the app opens anyway.
-void copyLegacyData(store).catch((cause: unknown) => console.error('Could not copy the old data', cause)).finally(render);
+void copyLegacyData(store).catch((cause: unknown) => console.error('Could not copy the old data', cause)).finally(() => {
+  render();
+  void container.sync?.start();
+});

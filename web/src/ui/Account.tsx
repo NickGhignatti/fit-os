@@ -7,6 +7,7 @@ import { AddDeviceDialog } from './AddDevice';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Icons, Modal, RoundActions, Tiles } from './kit';
 import { LegalLinks, MIN_AGE } from './Legal';
+import { SyncDialog, syncLine, useSync } from './Sync';
 
 const signedOut: Stream<AuthState> = {
   subscribe(next) {
@@ -63,8 +64,8 @@ export const SignInDialog = ({ onClose, returnTo, onLeave }: { onClose: () => vo
   return (
     <Modal title="Sign in" onClose={onClose}>
       <p className="muted">
-        An account lets you publish plans to the community and move everything to a new device. You do not need one to use
-        the app or to copy plans. Your workouts, food and weight stay on your device.
+        An account lets you keep your devices in sync and publish plans to the community. You do not need one to use the app
+        or to copy plans. Your workouts, food and weight stay on your device unless you turn on Sync.
       </p>
       <p className="small muted">
         Google tells us who you are; other people only ever see a handle that you choose. We never show your Google
@@ -154,11 +155,12 @@ const MyPlansDialog = ({ onClose }: { onClose: () => void }) => {
  * away below it, folded again each time the screen opens. Hidden in builds without accounts.
  */
 export const AccountSection = () => {
-  const { community } = useContainer();
+  const { community, sync } = useContainer();
   const toast = useToast();
   const navigate = useNavigate();
   const auth = useAuth();
-  const [dialog, setDialog] = useState<'signIn' | 'profile' | 'plans' | 'device' | 'delete' | null>(null);
+  const syncState = useSync();
+  const [dialog, setDialog] = useState<'signIn' | 'profile' | 'plans' | 'device' | 'sync' | 'delete' | null>(null);
   const [open, setOpen] = useState(false);
   const panel = useId();
   if (!community || !auth) return null;
@@ -176,7 +178,7 @@ export const AccountSection = () => {
               <span className="avatar small" aria-hidden="true">{Icons.person}</span>
               <span className="grow">
                 <span className="hero-title">Not signed in</span>
-                <span className="hero-line muted">Publish plans, move to a new phone</span>
+                <span className="hero-line muted">Sync your devices, publish plans</span>
               </span>
               <span className="chevron" aria-hidden="true">{Icons.chevron}</span>
             </button>
@@ -184,7 +186,7 @@ export const AccountSection = () => {
             {open && (
               <div id={panel} className="stack">
                 <p className="small muted">
-                  Sign in to publish your plans and to move everything to a new phone. Not needed to use the app or to copy plans.
+                  Sign in to keep your devices in sync and to publish your plans. Not needed to use the app or to copy plans.
                 </p>
                 <Tiles actions={[
                   { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
@@ -207,6 +209,7 @@ export const AccountSection = () => {
             {open && (
               <div id={panel} className="stack">
                 <Tiles actions={[
+                  { label: 'Sync', line: syncLine(syncState), icon: Icons.sync, onSelect: () => setDialog('sync') },
                   { label: 'Edit public profile', line: 'Your handle and name', icon: Icons.person, onSelect: () => setDialog('profile') },
                   { label: 'Add a device', line: 'Copy everything to your new phone', icon: Icons.device, onSelect: () => setDialog('device') },
                   { label: 'Get data from another device', line: 'On the new phone', icon: Icons.receive, onSelect: () => navigate('/link') },
@@ -225,13 +228,17 @@ export const AccountSection = () => {
       {dialog === 'profile' && auth.status === 'signedIn' && <ProfileDialog account={auth.account} onClose={() => setDialog(null)} />}
       {dialog === 'plans' && <MyPlansDialog onClose={() => setDialog(null)} />}
       {dialog === 'device' && auth.status === 'signedIn' && <AddDeviceDialog handle={auth.account.handle} onClose={() => setDialog(null)} />}
+      {dialog === 'sync' && <SyncDialog onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
           title="Delete your account?"
-          message="This permanently removes your account, your public profile, the plans you published and the reports you sent. Your workouts, food and weight on this device are not touched. This cannot be undone."
+          message="This permanently removes your account, your public profile, the plans you published, the reports you sent and the synced copy of your data. Your workouts, food and weight on this device are not touched. This cannot be undone."
           confirmLabel="Delete account"
           onClose={() => setDialog(null)}
-          onConfirm={() => void community.auth.deleteAccount().then((r) => toast(r === 'ok' ? 'Account deleted' : 'Could not delete the account. Try again.'))}
+          onConfirm={() => void community.auth.deleteAccount().then(async (r) => {
+            if (r === 'ok') await sync?.turnOff();
+            toast(r === 'ok' ? 'Account deleted' : 'Could not delete the account. Try again.');
+          })}
         />
       )}
     </>

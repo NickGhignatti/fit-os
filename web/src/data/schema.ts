@@ -13,9 +13,8 @@ import type { Workout } from '../domain/workout';
  * `data`, next to the few columns that are searched or sorted on; `updated_at` (epoch ms) says
  * when a row last changed, ready for syncing.
  *
- * All tables are local-only for now: nothing is queued for upload, and the database works with no
- * server. To sync later, add synced twins of these tables and copy the rows across on sign-in, as
- * PowerSync's "local-only usage" guide describes.
+ * All tables are local-only for PowerSync: it queues nothing for upload. Syncing is the app's own, in
+ * `sync/`, because the server must only ever hold encrypted data.
  */
 const table = (columns: Record<string, typeof column.text>, indexes: Record<string, string[]> = {}) =>
   new Table({ ...columns, data: column.text, updated_at: column.integer }, { localOnly: true, indexes });
@@ -34,6 +33,10 @@ export const AppSchema = new Schema({
   custom_exercises: table({ name: column.text }),
   // Bookkeeping such as "the old IndexedDB data was copied": never exported, never synced.
   meta: table({}),
+  // While Sync is on: what was deleted and when, so other devices delete it too.
+  deleted_docs: table({ block: column.text, doc_id: column.text }, { by_block: ['block'] }),
+  // While Sync is on: what the server had of each block when it was last seen.
+  sync_blocks: table({}),
 });
 
 export type TableName = keyof (typeof AppSchema)['props'];
@@ -44,6 +47,22 @@ export interface DocTable<T> {
   readonly id: (value: T) => string;
   readonly columns: (value: T) => Readonly<Record<string, string | number | null>>;
 }
+
+/** The tables Sync keeps equal on every device. */
+export const SYNCED_TABLES = [
+  'workouts', 'training_plans', 'diet_plans', 'food_log_days', 'custom_foods', 'favorite_foods', 'weight_entries', 'profile',
+  'records', 'custom_exercises',
+] as const satisfies readonly TableName[];
+
+/** The tables that grow every day are synced a month at a time; the others whole. */
+export const MONTHLY_TABLES: readonly TableName[] = ['workouts', 'food_log_days'];
+
+/** The block a row is synced in: "workouts/2026-12", or just the table's name. */
+export const blockOf = (table: TableName, date: unknown): string =>
+  MONTHLY_TABLES.includes(table) ? `${table}/${String(date).slice(0, 7)}` : table;
+
+/** The row of `meta` that exists while Sync is on. */
+export const SYNC_SETTINGS = 'sync';
 
 /** A food the user marked as favourite; [addedAt] orders the list, newest first. */
 export interface FavoriteRow {

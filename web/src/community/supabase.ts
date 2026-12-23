@@ -1,6 +1,8 @@
 import type { GoTrueClient, Session } from '@supabase/auth-js';
 import type { Stream } from '../domain/repositories';
 import type { Account, AuthGateway, AuthState, Community, ProfileEdit } from './ports';
+import { accountRpc } from '../data/supabaseRpc';
+import { SupabaseSync } from '../sync/gateway';
 import { SupabaseDeviceLinks } from '../transfer/deviceLink';
 import { RestCommunity, type SessionInfo } from './rest';
 
@@ -153,6 +155,6 @@ export class SupabaseAuth implements AuthGateway {
 
 export const createCommunity = (url: string, key: string, fetchImpl?: typeof fetch): Community => {
   const auth = new SupabaseAuth(url, key, fetchImpl);
-  const token = async () => (await auth.session())?.accessToken ?? null;
-  return { auth, plans: new RestCommunity(url, key, () => auth.session(), fetchImpl), devices: new SupabaseDeviceLinks(url, key, token, fetchImpl) };
+  const rpc = accountRpc(url, key, async () => (await auth.session())?.accessToken ?? null, fetchImpl);
+  return { auth, plans: new RestCommunity(url, key, () => auth.session(), fetchImpl), devices: new SupabaseDeviceLinks(rpc), blocks: new SupabaseSync(rpc) };
 };

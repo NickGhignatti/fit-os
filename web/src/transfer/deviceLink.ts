@@ -1,5 +1,5 @@
 import { parseBackup, type Backup } from '../data/backup';
-import { supabaseHeaders } from '../data/supabaseHeaders';
+import type { Rpc } from '../data/supabaseRpc';
 import { formatCode, generateCode, normalizeCode } from './code';
 import { deriveKeys, open, seal } from './crypto';
 
@@ -85,19 +85,9 @@ export const takeLink = async (gateway: DeviceLinkGateway, input: string): Promi
   return { status: 'ok', backup: parsed.backup };
 };
 
-export class DeviceLinkError extends Error {}
-
-/** The signed-in user's token, or null. */
-export type AccessToken = () => Promise<string | null>;
-
-/** Talks to the device_links functions over PostgREST, as the signed-in user. Plain fetch: no SDK. */
+/** Talks to the device_links functions, as the signed-in user. */
 export class SupabaseDeviceLinks implements DeviceLinkGateway {
-  constructor(
-    private readonly url: string,
-    private readonly key: string,
-    private readonly token: AccessToken,
-    private readonly fetchImpl: typeof fetch = (...args) => fetch(...args),
-  ) {}
+  constructor(private readonly rpc: Rpc) {}
 
   async put(id: string, part: number, parts: number, payload: string): Promise<Date> {
     return new Date(await this.rpc<string>('put_device_link', { p_id: id, p_part: part, p_parts: parts, p_payload: payload }));
@@ -110,18 +100,5 @@ export class SupabaseDeviceLinks implements DeviceLinkGateway {
 
   async finish(id: string): Promise<void> {
     await this.rpc<null>('finish_device_link', { p_id: id });
-  }
-
-  private async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-    const token = await this.token();
-    if (!token) throw new DeviceLinkError('not signed in');
-    const response = await this.fetchImpl(`${this.url}/rest/v1/rpc/${name}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...supabaseHeaders(this.key, token) },
-      body: JSON.stringify(args),
-    });
-    if (!response.ok) throw new DeviceLinkError(`${name} failed: ${response.status} ${await response.text()}`);
-    const text = await response.text();
-    return (text ? JSON.parse(text) : null) as T;
   }
 }
