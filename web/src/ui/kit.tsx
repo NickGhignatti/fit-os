@@ -125,7 +125,6 @@ export const Icons = {
   weight: <Glyph d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 10a4 4 0 0 1 8 0zM12 10l1.5-2.5" />,
   receive: <Glyph d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 6v7M9.5 10.5 12 13l2.5-2.5M11 18h2" />,
   download: <Glyph d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
-  upload: <Glyph d="M12 15V3M7 8l5-5 5 5M5 21h14" />,
   share: <Glyph d="M18 2.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM6 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM18 16.1a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1" />,
   file: <Glyph d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5" />,
   list: <Glyph d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
@@ -139,7 +138,6 @@ export const Icons = {
   community: <Glyph d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6" />,
   device: <Glyph d="M7 2h8a2 2 0 0 1 2 2v6M11 22H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2M10 18h1M18 14v8M14 18h8" />,
   signOut: <Glyph d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />,
-  copy: <Glyph d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   megaphone: <Glyph d="M3 10v4h3l8 4V6L6 10H3zM18 8.5a5 5 0 0 1 0 7M7 14l1.5 6h2.5l-1-4.5" />,
   /** Sparkles: things made with an AI. */
   ai: <Glyph d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />,
@@ -349,6 +347,26 @@ export const MacroLine = ({ n }: { n: Nutrients }) => (
     {MACRO_DOTS.map((m) => <span key={m.key}><i style={{ background: m.color }} />{m.label} {Math.round(n[m.key])} g</span>)}
   </div>
 );
+
+/** A value at a moment of a [LineChart]; [title] is what a pointer resting on it says. */
+export interface ChartPoint { readonly id: string; readonly date: string; readonly value: number; readonly title: string }
+
+/** A value over time as a line, [points] oldest first; nothing until there are two of them. */
+export const LineChart = ({ label, points, height }: { label: string; points: readonly ChartPoint[]; height: number }) => {
+  if (points.length < 2) return null;
+  const [w, pad] = [320, 10];
+  const values = points.map((p) => p.value);
+  const [lo, hi] = [Math.min(...values), Math.max(...values)];
+  const [t0, t1] = [Date.parse(points[0]!.date), Date.parse(points.at(-1)!.date)];
+  const x = (p: ChartPoint) => pad + (t1 === t0 ? 0.5 : (Date.parse(p.date) - t0) / (t1 - t0)) * (w - 2 * pad);
+  const y = (p: ChartPoint) => height - pad - (hi === lo ? 0.5 : (p.value - lo) / (hi - lo)) * (height - 2 * pad);
+  return (
+    <svg className="chart" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
+      <polyline points={points.map((p) => `${x(p).toFixed(1)},${y(p).toFixed(1)}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {points.map((p) => <circle key={p.id} cx={x(p)} cy={y(p)} r="3.5" fill="var(--accent)"><title>{p.title}</title></circle>)}
+    </svg>
+  );
+};
 
 export const ProgressBar = ({ value, max, label, color }: { value: number; max: number; label: string; color?: string }) => (
   <div className="progress" role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemax={Math.round(max)}>

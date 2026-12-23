@@ -74,10 +74,3 @@ export const fixPrompt = (problems: readonly string[]): string => [
   problems.map((p) => `- ${p}`).join('\n'),
   'Fix these problems and reply with the whole corrected JSON in one ```json code block, nothing else.',
 ].join('\n');
-
-/** What to send back when the plan imported but some of its fields were not understood. */
-export const ignoredPrompt = (ignored: readonly string[]): string => [
-  'fit-os imported the plan but ignored fields it does not know:',
-  ignored.map((p) => `- ${p}`).join('\n'),
-  'Rewrite the plan using only the fields of the format (for example "seconds" for timed sets) and reply with the whole JSON in one ```json code block.',
-].join('\n');

@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
-import { restoreBackup, type Backup } from '../data/backup';
+import { backupSummary, restoreBackup, type Backup } from '../data/backup';
 import { readFileContents } from '../data/importFile';
 import { importEnvelope, prepareTrainingPlan, storeTrainingPlan, type PlanPreparation } from '../data/importItem';
 import { fixPrompt } from '../data/importProblems';
@@ -91,19 +91,6 @@ const SendDialog = ({ kind, data, onClose }: { kind: TransferKind; data: unknown
         </>
       )}
     </Modal>
-  );
-};
-
-/** "Send to another device": shown next to anything that can be moved. Hidden-safe when sending is off. */
-export const SendButton = ({ kind, data, label = 'Send to another device' }: { kind: TransferKind; data: unknown; label?: string }) => {
-  const { transfer } = useContainer();
-  const [open, setOpen] = useState(false);
-  if (!transfer) return null;
-  return (
-    <>
-      <button className="menu-item" onClick={() => setOpen(true)}>{label}</button>
-      {open && <SendDialog kind={kind} data={data} onClose={() => setOpen(false)} />}
-    </>
   );
 };
 
@@ -292,11 +279,6 @@ export const ShareButton = (shared: Shared) => {
   );
 };
 
-const summarize = (b: Backup): string => {
-  const d = b.data;
-  return `${d.trainingPlans.length} workout plans, ${d.dietPlans.length} diets, ${d.workouts.length} workouts, ${d.foodLogDays.length} food-log days and ${d.weights.length} weigh-ins`;
-};
-
 /** Where to look at what a file brought in. */
 const SCREEN_OF: Record<TransferKind | 'backup', string> = {
   training_plan: '/workouts', workout: '/workouts', diet_plan: '/food', food_log_day: '/tracker', backup: '/',
@@ -334,7 +316,7 @@ export const useFileImport = (onDone: (screen: string | null) => void = () => {}
     <>
       {backup && (
         <ConfirmDialog title="Import this backup?" confirmLabel="Import" danger={false}
-          message={`It contains ${summarize(backup)}. Items with the same id are replaced; everything else on this device is kept.`}
+          message={`It contains ${backupSummary(backup)}. Items with the same id are replaced; everything else on this device is kept.`}
           onClose={() => { setBackup(null); onDone(null); }}
           onConfirm={() => void restoreBackup(store, backup).then(() => { toast('Backup imported'); onDone(SCREEN_OF.backup); })} />
       )}

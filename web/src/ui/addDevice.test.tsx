@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FakeCommunity } from '../community/fake';
 import { Tables } from '../data/schema';
 import { newTrainingPlan } from '../domain/edit';
-import { InMemoryDeviceLinks } from '../transfer/deviceLink';
+import { InMemoryDeviceLinks } from '../transfer/fake';
 import { makeDevice, openAccount, renderApp } from './testing';
 
 // jsdom lacks WebCrypto and Blob streams, which the encryption needs; Node has both.

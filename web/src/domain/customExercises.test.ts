@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { exportBackup, parseBackup, restoreBackup } from '../data/backup';
 import { ExerciseLibrary, StaticExerciseCatalog } from '../data/catalog';
 import { Tables } from '../data/schema';
-import type { Store } from '../data/store';
 import { copyLegacyData } from '../data/legacy';
 import { testStore } from '../data/testStore';
 import { importEnvelope } from '../data/importItem';

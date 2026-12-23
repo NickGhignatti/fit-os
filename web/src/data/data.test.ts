@@ -7,7 +7,7 @@ import type { Stream } from '../domain/repositories';
 import type { TrainingPlan } from '../domain/trainingPlan';
 import type { Workout } from '../domain/workout';
 import { receiveTransfer, sendTransfer } from '../transfer/transfer';
-import { InMemoryTransferGateway } from '../transfer/gateway';
+import { InMemoryTransferGateway } from '../transfer/fake';
 import { exportBackup, parseBackup, restoreBackup } from './backup';
 import { Tables } from './schema';
 import type { Store } from './store';
@@ -25,7 +25,6 @@ import {
 } from './repositories';
 
 let db: Store;
-let counter = 0;
 
 beforeEach(() => {
   db = testStore();
@@ -128,13 +127,13 @@ describe('plans', () => {
 
     await repo.setPlanActive(lifting.id, true);
     await repo.setPlanActive(volley.id, true);
-    expect((await repo.getActivePlans()).map((p) => p.name)).toEqual(['Lifting', 'Volleyball']); // by name, both on
+    expect((await nextWhere(repo.observeActivePlans(), () => true)).map((p) => p.name)).toEqual(['Lifting', 'Volleyball']); // by name, both on
 
     await repo.setPlanActive(lifting.id, false); // turning one off leaves the other alone
-    expect((await repo.getActivePlans()).map((p) => p.name)).toEqual(['Volleyball']);
+    expect((await nextWhere(repo.observeActivePlans(), () => true)).map((p) => p.name)).toEqual(['Volleyball']);
 
     await repo.save({ ...rest, isActive: true }); // saving an active plan does not switch the others off
-    expect((await repo.getActivePlans()).map((p) => p.name)).toEqual(['Mobility', 'Volleyball']);
+    expect((await nextWhere(repo.observeActivePlans(), () => true)).map((p) => p.name)).toEqual(['Mobility', 'Volleyball']);
 
     const seen = new Promise<string[]>((resolve) => {
       const stop = repo.observeActivePlans().subscribe((plans) => { if (plans.length === 0) { stop(); resolve([]); } });
@@ -151,18 +150,18 @@ describe('plans', () => {
     await repo.save(a);
     await repo.save(b);
 
-    await repo.setActivePlan(a.id);
-    expect((await repo.getActivePlan())?.id).toBe(a.id);
+    await repo.setPlanActive(a.id, true);
+    expect((await nextWhere(repo.observeActivePlan(), () => true))?.id).toBe(a.id);
     await repo.setPlanActive(b.id, true); // activating one switches the other off
-    expect((await repo.getActivePlan())?.id).toBe(b.id);
+    expect((await nextWhere(repo.observeActivePlan(), () => true))?.id).toBe(b.id);
     expect((await repo.getPlan(a.id))?.isActive).toBe(false);
 
     await repo.save({ ...a, isActive: true }); // saving an active diet takes over
-    expect((await repo.getActivePlan())?.id).toBe(a.id);
+    expect((await nextWhere(repo.observeActivePlan(), () => true))?.id).toBe(a.id);
     expect((await repo.getPlan(b.id))?.isActive).toBe(false);
 
-    await repo.setActivePlan(undefined);
-    expect(await repo.getActivePlan()).toBeUndefined();
+    await repo.setPlanActive(a.id, false);
+    expect(await nextWhere(repo.observeActivePlan(), () => true)).toBeUndefined();
   });
 
   it('emits null for a deleted plan; diet and training plans are separate', async () => {

@@ -48,15 +48,11 @@ export interface PlanRepository<P> {
 export interface TrainingPlanRepository extends PlanRepository<TrainingPlan> {
   /** Every active plan, sorted by name. */
   observeActivePlans(): Stream<TrainingPlan[]>;
-  getActivePlans(): Promise<TrainingPlan[]>;
 }
 
 /** Diets: only one can be active, because a day is eaten once. */
 export interface DietPlanRepository extends PlanRepository<DietPlan> {
   observeActivePlan(): Stream<DietPlan | undefined>;
-  getActivePlan(): Promise<DietPlan | undefined>;
-  /** Makes [id] the only active diet, or deactivates every diet when undefined. */
-  setActivePlan(id: string | undefined): Promise<void>;
 }
 
 /** What was eaten, one document per day. */

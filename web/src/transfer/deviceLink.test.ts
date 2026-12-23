@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackup, type Backup } from '../data/backup';
-import { InMemoryDeviceLinks, LinkTooLargeError, MAX_PARTS, SupabaseDeviceLinks, codeFromText, startLink, takeLink } from './deviceLink';
+import { LinkTooLargeError, MAX_PARTS, SupabaseDeviceLinks, codeFromText, startLink, takeLink } from './deviceLink';
+import { InMemoryDeviceLinks } from './fake';
 
 const backupOf = (weights: number): Backup => {
   const parsed = parseBackup(JSON.stringify({

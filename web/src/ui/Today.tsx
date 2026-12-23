@@ -8,7 +8,6 @@ import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTraini
 import { doneSetsOf, totalSetsOf } from '../domain/workout';
 import { workoutPath } from './Day';
 import { DEFAULT_MEALS, dateTitle, formatKcal, mealNamesOf, today } from './format';
-import { useToast } from './hooks';
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NextMealWidget, foodWidgets } from './FoodWidgets';
@@ -37,7 +36,6 @@ const CheckIcon = () => (
 export const Today = () => {
   const date = today();
   const { repos } = useContainer();
-  const toast = useToast();
   const navigate = useNavigate();
   const agenda = useStream((c) => observeDayAgenda(c.repos, date), [date]);
   const weeks = useStream((c) => observeTrainingWeeks(c.repos, date), [date]);

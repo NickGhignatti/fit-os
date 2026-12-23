@@ -14,7 +14,7 @@ import {
   METRIC_LABEL, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, relativeDay, today,
 } from './format';
 import { useAsync, useToast } from './hooks';
-import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, RoundActions, PageHeader, useDebounced, type FabAction } from './kit';
+import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, LineChart, Loading, Modal, RoundActions, PageHeader, useDebounced, type FabAction } from './kit';
 import { Stepper } from './SetFields';
 import { CSV_FILE, useShareFile } from './Transfer';
 
@@ -186,24 +186,11 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
   );
 };
 
-/** A value over time as a line. Lifts are charted by the one-rep max they imply. */
-const TrendChart = ({ entries, metric }: { entries: readonly ProgressEntry[]; metric: Metric }) => {
-  const points = oldestFirst(entries).map((e) => ({
-    id: e.id, date: e.date, y: metric === 'weight' ? oneRepMax(e.value, e.reps ?? 1) : e.value,
-  }));
-  if (points.length < 2) return null;
-  const [w, h, pad] = [320, 120, 12];
-  const [lo, hi] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))];
-  const [t0, t1] = [Date.parse(points[0]!.date), Date.parse(points.at(-1)!.date)];
-  const x = (date: string) => pad + ((t1 === t0 ? 0.5 : (Date.parse(date) - t0) / (t1 - t0)) * (w - 2 * pad));
-  const y = (v: number) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
-  return (
-    <svg className="chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${METRIC_LABEL[metric]} trend over ${points.length} entries`}>
-      <polyline points={points.map((p) => `${x(p.date).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p) => <circle key={p.id} cx={x(p.date)} cy={y(p.y)} r="3.5" fill="var(--accent)"><title>{p.date}</title></circle>)}
-    </svg>
-  );
-};
+/** Lifts are charted by the one-rep max they imply. */
+const TrendChart = ({ entries, metric }: { entries: readonly ProgressEntry[]; metric: Metric }) => (
+  <LineChart height={120} label={`${METRIC_LABEL[metric]} trend over ${entries.length} entries`}
+    points={oldestFirst(entries).map((e) => ({ id: e.id, date: e.date, title: e.date, value: metric === 'weight' ? oneRepMax(e.value, e.reps ?? 1) : e.value }))} />
+);
 
 const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: TrackedEntry; isBest: boolean; onEdit: () => void; onDelete: () => void }) => (
   <div className="list-item" style={{ cursor: 'default' }}>

@@ -7,6 +7,7 @@ import {
   type PublicPlanSummary,
   type PublishResult,
 } from './ports';
+import { supabaseHeaders } from '../data/supabaseHeaders';
 
 export interface SessionInfo {
   readonly accessToken: string;
@@ -138,10 +139,7 @@ export class RestCommunity implements CommunityRepository {
     me: SessionInfo | null,
     extra: Record<string, string> = {},
   ): Promise<Response> {
-    const headers: Record<string, string> = { apikey: this.key, ...extra };
-    // A publishable key ("sb_publishable_…") is not a JWT and must not be sent as a bearer token.
-    if (me) headers.authorization = `Bearer ${me.accessToken}`;
-    else if (this.key.startsWith('eyJ')) headers.authorization = `Bearer ${this.key}`;
+    const headers: Record<string, string> = { ...supabaseHeaders(this.key, me?.accessToken), ...extra };
     if (body !== undefined) headers['content-type'] = 'application/json';
     const query = params ? `?${params.toString()}` : '';
     return this.fetchImpl(`${this.url}/rest/v1/${table}${query}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });

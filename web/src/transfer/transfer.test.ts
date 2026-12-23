@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CODE_LENGTH, formatCode, generateCode, normalizeCode } from './code';
 import { deriveKeys, open, seal } from './crypto';
-import { InMemoryTransferGateway, SupabaseTransferGateway, TransferError } from './gateway';
+import { InMemoryTransferGateway } from './fake';
+import { SupabaseTransferGateway, TransferError } from './gateway';
 import { receiveTransfer, sendTransfer } from './transfer';
 
 const plan = { name: 'Strength', sessions: { 1: [{ name: 'Squat', sets: [{ reps: 5, weight: 100 }] }] } };

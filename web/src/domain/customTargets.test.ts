@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { Tables } from '../data/schema';
-import type { Store } from '../data/store';
 import { testStore } from '../data/testStore';
 import { parseBackup } from '../data/backup';
 import { SqlProfileRepository } from '../data/repositories';

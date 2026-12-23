@@ -114,20 +114,16 @@ class SqlPlanRepository<P extends PlanLike> implements PlanRepository<P> {
   setPlanActive(id: string, active: boolean): Promise<void> {
     return this.store.transaction(async () => {
       if (this.exclusive && active) await this.deactivateAllExcept(id);
-      await this.markActive(id, active);
+      const plan = await this.store.docs.get(this.table, id);
+      if (plan) await this.store.docs.put(this.table, { ...plan, isActive: active });
     });
-  }
-
-  protected async markActive(id: string, active: boolean): Promise<void> {
-    const plan = await this.store.docs.get(this.table, id);
-    if (plan) await this.store.docs.put(this.table, { ...plan, isActive: active });
   }
 
   protected activePlans(docs: Docs): Promise<P[]> {
     return docs.list(this.table, 'is_active = 1').then((plans) => plans.sort(byName));
   }
 
-  protected async deactivateAllExcept(id: string | undefined): Promise<void> {
+  private async deactivateAllExcept(id: string): Promise<void> {
     for (const plan of await this.activePlans(this.store.docs)) {
       if (plan.id !== id) await this.store.docs.put(this.table, { ...plan, isActive: false });
     }
@@ -142,10 +138,6 @@ class SqlTrainingPlans extends SqlPlanRepository<TrainingPlan> implements Traini
   observeActivePlans(): Stream<TrainingPlan[]> {
     return this.store.live([this.table.name], (docs) => this.activePlans(docs));
   }
-
-  getActivePlans(): Promise<TrainingPlan[]> {
-    return this.activePlans(this.store.docs);
-  }
 }
 
 class SqlDietPlans extends SqlPlanRepository<DietPlan> implements DietPlanRepository {
@@ -155,17 +147,6 @@ class SqlDietPlans extends SqlPlanRepository<DietPlan> implements DietPlanReposi
 
   observeActivePlan(): Stream<DietPlan | undefined> {
     return this.store.live([this.table.name], async (docs) => (await this.activePlans(docs))[0]);
-  }
-
-  async getActivePlan(): Promise<DietPlan | undefined> {
-    return (await this.activePlans(this.store.docs))[0];
-  }
-
-  setActivePlan(id: string | undefined): Promise<void> {
-    return this.store.transaction(async () => {
-      await this.deactivateAllExcept(id);
-      if (id !== undefined) await this.markActive(id, true);
-    });
   }
 }
 

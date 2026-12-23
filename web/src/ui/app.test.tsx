@@ -9,7 +9,7 @@ import { newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../d
 import { packWeek } from '../domain/diet';
 import { addDays, daysOf, weekdayOf } from '../domain/plan';
 import { defaultProfile } from '../domain/profile';
-import { InMemoryTransferGateway } from '../transfer/gateway';
+import { InMemoryTransferGateway } from '../transfer/fake';
 import { envelopeFile } from '../transfer/transfer';
 import { WEEKDAYS, today } from './format';
 import { restQuoteFor } from './restDay';

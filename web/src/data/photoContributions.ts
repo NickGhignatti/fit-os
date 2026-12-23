@@ -1,3 +1,5 @@
+import { supabaseHeaders } from './supabaseHeaders';
+
 /** Sends meal photos, with the foods the person confirmed in them, to help retrain the food recogniser. */
 export interface PhotoContributions {
   /**
@@ -38,12 +40,9 @@ export class SupabasePhotoContributions implements PhotoContributions {
   ) {}
 
   async send(photo: Blob, classIds: readonly string[]): Promise<void> {
-    // publishable keys go in `apikey` alone; the older anon key is a JWT and is also the bearer
-    const headers: Record<string, string> = { apikey: this.key, 'content-type': 'image/jpeg' };
-    if (this.key.startsWith('eyJ')) headers.authorization = `Bearer ${this.key}`;
     const name = contributionName(crypto.randomUUID(), classIds);
     const response = await this.fetchImpl(`${this.url}/storage/v1/object/${BUCKET}/${name}`, {
-      method: 'POST', headers, body: await smallJpeg(photo),
+      method: 'POST', headers: { 'content-type': 'image/jpeg', ...supabaseHeaders(this.key) }, body: await smallJpeg(photo),
     });
     if (!response.ok) throw new Error(`photo contribution failed: ${response.status} ${await response.text()}`);
   }

@@ -3,8 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lookUpBarcode, noFilter, searchFoods } from '../domain/catalog';
 import { foodItemSchema } from '../domain/schemas';
-import { Tables } from './schema';
-import type { Store } from './store';
 import { testStore } from './testStore';
 import {
   SqlSavedProducts,

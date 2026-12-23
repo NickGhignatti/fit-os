@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { exportBackup, parseBackup, restoreBackup } from '../data/backup';
 import { Tables } from '../data/schema';
-import type { Store } from '../data/store';
 import { copyLegacyData } from '../data/legacy';
 import { testStore } from '../data/testStore';
 import { progressCsv } from '../data/progressExport';

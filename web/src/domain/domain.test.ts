@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { mealNutrients, nutrientsOnDay, type DietPlan, type Meal } from './diet';
-import { parseFoodId, portionNutrients, portionOf, type FoodItem } from './nutrition';
+import { portionNutrients, portionOf, type FoodItem } from './nutrition';
 import { addDays, mondayOnOrBefore, planDayOn, weekdayOf } from './plan';
 import { rank } from './textSearch';
-import { nextSessionFrom, pendingSessionOn, trainingDays, type TrainingPlan } from './trainingPlan';
+import { pendingSessionOn, trainingDays, type TrainingPlan } from './trainingPlan';
 import {
   actualSecondsOf,
   deviatesFromPlan,
@@ -152,11 +152,6 @@ describe('training plans', () => {
     expect(trainingDays(weekly)).toEqual([1, 4]);
   });
 
-  it('looks ahead up to a week for the next session', () => {
-    expect(nextSessionFrom(weekly, '2026-10-13')).toHaveLength(1); // Tue -> Thu
-    expect(nextSessionFrom({ ...weekly, sessions: {} }, '2026-10-13')).toEqual([]);
-  });
-
   it('has a pending session until a workout was started from the plan', () => {
     expect(pendingSessionOn(weekly, '2026-10-12', [])).toMatchObject({ planId: 'plan', title: 'Strength' });
     expect(pendingSessionOn(weekly, '2026-10-13', [])).toBeNull(); // rest day
@@ -177,11 +172,6 @@ describe('nutrition', () => {
   it('scales per-100g values by the portion', () => {
     expect(portionNutrients(portionOf(chicken, 200))).toEqual({ kcal: 220, protein: 46, carbs: 0, fat: 3 });
     expect(() => portionOf(chicken, 0)).toThrow();
-  });
-
-  it('parses food ids', () => {
-    expect(parseFoodId('off:8076800195057')).toEqual({ source: 'off', key: '8076800195057' });
-    expect(() => parseFoodId('nope:1')).toThrow();
   });
 
   it('counts only foods that have nutrition data', () => {

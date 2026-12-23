@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { newTrainingPlan } from '../domain/edit';
-import { weekdayOf, type LocalDate } from '../domain/plan';
+import { weekdayOf, type LocalDate, type Recurrence } from '../domain/plan';
 import { sessionOn, sessionOnDay, trainingDays, type TrainingPlan } from '../domain/trainingPlan';
 import { observeTrainingWeeks, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
 import { ExerciseBrowser } from './Exercises';
 import { WEEKDAYS, setSummary, shortDayName, today } from './format';
-import { Carousel, Empty, Fab, Icons, Loading, Modal, PageHeader, Tiles, type FabAction } from './kit';
+import { Carousel, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, Segmented, Tiles, type FabAction } from './kit';
 import { SessionMuscles } from './MuscleMap';
-import { PlanRows, TRAINING_TEXTS, usePlanCreation } from './Plans';
+import { PlanRows, TRAINING_TEXTS } from './Plans';
 import { AddEntryDialog, ProgressTab } from './Progress';
 import { useCreateWithAiAction } from './AiPlan';
 import { SessionAction, SessionSheet } from './SessionSheet';
@@ -80,6 +80,35 @@ const WeekCarousel = ({ weeks, date, start }: { weeks: readonly TrainingWeek[]; 
   );
 };
 
+const planPath = (p: TrainingPlan) => `/workouts/plan/${p.id}`;
+
+/** Names a workout and says how it repeats; it opens right away, to add its exercises. */
+const NewWorkoutDialog = ({ onClose }: { onClose: () => void }) => {
+  const { repos } = useContainer();
+  const navigate = useNavigate();
+  const [name, setName] = useState('Workout');
+  const [recurrence, setRecurrence] = useState<Recurrence>('daily');
+  const create = () => {
+    if (!name.trim()) return;
+    const plan = newTrainingPlan(name.trim(), recurrence);
+    void repos.trainingPlans.save(plan).then(() => navigate(planPath(plan)));
+    onClose();
+  };
+  return (
+    <Modal title="New workout" onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); create(); }}>
+        <label className="stack"><span className="small muted">Name</span>
+          <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+        <span className="small muted">Repeats</span>
+        <Segmented<Recurrence> label="Repeats" value={recurrence} onChange={setRecurrence}
+          options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }]} />
+        <p className="small muted">{recurrence === 'daily' ? 'The same workout every day' : 'Its own workout on each day of the week'}</p>
+        <RoundActions label="Create" disabled={!name.trim()} onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
 export const Workouts = () => {
   const [params] = useSearchParams();
   const tab = params.get('tab');
@@ -88,10 +117,8 @@ export const Workouts = () => {
   const { repos, community } = useContainer();
   const plans = useStream((c) => c.repos.trainingPlans.observePlans());
   const weeks = useStream((c) => observeTrainingWeeks(c.repos, date), [date]);
-  const [open, setOpen] = useState<'list' | 'add' | 'record' | null>(null);
+  const [open, setOpen] = useState<'list' | 'add' | 'new' | 'record' | null>(null);
   const close = () => setOpen(null);
-  const href = (p: TrainingPlan) => `/workouts/plan/${p.id}`;
-  const [create, creating] = usePlanCreation({ repo: repos.trainingPlans, texts: TRAINING_TEXTS, icon: Icons.workout, create: newTrainingPlan, href });
   const [importFile, importing] = useImportFileAction();
   const [receive, receiving] = useReceiveAction();
   const [withAi, writingWithAi] = useCreateWithAiAction();
@@ -102,7 +129,8 @@ export const Workouts = () => {
   if (tab === 'progress') return <><PageHeader back title="Progress" /><ProgressTab /></>;
 
   const waysToAdd: FabAction[] = [
-    create, withAi, importFile, receive,
+    { label: 'New workout', icon: Icons.workout, onSelect: () => setOpen('new') },
+    withAi, importFile, receive,
     ...(community ? [{ label: 'Community workouts', icon: Icons.community, onSelect: () => navigate('/community') }] : []),
   ];
   // The open card lives in the address, so the phone's Back button closes it.
@@ -131,6 +159,7 @@ export const Workouts = () => {
         { label: 'Create workout', icon: Icons.createWorkout, onSelect: () => setOpen('add') },
       ]} />
       {openWeek && openDay && <SessionSheet week={openWeek} day={openDay} onClose={() => navigate(-1)} />}
+      {open === 'new' && <NewWorkoutDialog onClose={close} />}
       {open === 'record' && <AddEntryDialog onClose={close} />}
       {open === 'add' && (
         <Modal title="Create workout" onClose={close}>
@@ -141,10 +170,9 @@ export const Workouts = () => {
         <Modal title="Your workouts" onClose={close}>
           {sorted.length === 0
             ? <p className="muted">No workouts yet. <button className="link" onClick={() => setOpen('add')}>Create one</button></p>
-            : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={(p) => `${p.recurrence === 'daily' ? 'Daily' : 'Weekly'} · ${trainingSummary(p)}`} href={href} onOpen={close} />}
+            : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={(p) => `${p.recurrence === 'daily' ? 'Daily' : 'Weekly'} · ${trainingSummary(p)}`} href={planPath} onOpen={close} />}
         </Modal>
       )}
-      {creating}
       {importing}
       {receiving}
       {writingWithAi}

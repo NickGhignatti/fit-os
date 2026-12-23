@@ -1,4 +1,5 @@
 import type { CustomExercise } from '../domain/catalog';
+import { supabaseHeaders } from './supabaseHeaders';
 
 /** Sends exercises people made up, to be checked by hand and added to everyone's catalogue. */
 export interface ExerciseContributions {
@@ -15,11 +16,8 @@ export class SupabaseExerciseContributions implements ExerciseContributions {
   ) {}
 
   async send(exercise: CustomExercise): Promise<void> {
-    // publishable keys go in `apikey` alone; the older anon key is a JWT and is also the bearer
-    const headers: Record<string, string> = { apikey: this.key, 'content-type': 'application/json' };
-    if (this.key.startsWith('eyJ')) headers.authorization = `Bearer ${this.key}`;
     const response = await this.fetchImpl(`${this.url}/rest/v1/rpc/share_exercise`, {
-      method: 'POST', headers, body: JSON.stringify({
+      method: 'POST', headers: { 'content-type': 'application/json', ...supabaseHeaders(this.key) }, body: JSON.stringify({
         p_name: exercise.name, p_muscle: exercise.muscle, p_secondary_muscles: exercise.secondaryMuscles ?? [], p_equipment: exercise.equipment,
       }),
     });

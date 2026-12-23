@@ -23,9 +23,6 @@ export const emptyDay = (date: LocalDate): FoodLogDay => ({ date, entries: [] })
 
 export const eaten = (entries: readonly FoodLogEntry[]): Nutrients => sum(entries.map((e) => portionNutrients(e.portion)));
 
-/** The entries logged under [meal], in order. */
-export const entriesOfMeal = (day: FoodLogDay, meal: string): FoodLogEntry[] => day.entries.filter((e) => e.meal === meal);
-
 export const withEntry = (day: FoodLogDay, entry: FoodLogEntry): FoodLogDay => ({ ...day, entries: [...day.entries, entry] });
 
 /** The day with [ml] more water, or less when negative. */

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { useContainer } from '../app/hooks';
 import { noFilter, type ExerciseInfo, type Muscle } from '../domain/catalog';
 import type { MuscleLookup } from '../domain/trainingHistory';

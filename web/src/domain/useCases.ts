@@ -23,33 +23,26 @@ import { doneSetsOf, isWorkingSet, kindOf, markedDone, plannedSecondsOf, seconds
 // ---- Observing --------------------------------------------------------------
 
 /**
- * A day's agenda: its workouts, the session of every active training plan that has not been started,
- * and the active diet plan's meals. Plans are never copied ahead of time, so switching plan takes
- * effect immediately.
+ * A day's agenda: its workouts, and the session of every active training plan that has not been
+ * started. Plans are never copied ahead of time, so switching plan takes effect immediately.
  */
 export interface DayAgenda {
   readonly date: LocalDate;
   readonly workouts: readonly Workout[];
   /** One per active plan that has a session today and has not started it. */
   readonly pendingSessions: readonly PendingSession[];
-  readonly meals: readonly Meal[];
-  readonly hasTrainingPlan: boolean;
-  readonly hasDietPlan: boolean;
 }
 
 export const observeDayAgenda = (
-  repos: { workouts: WorkoutRepository; trainingPlans: TrainingPlanRepository; dietPlans: DietPlanRepository },
+  repos: { workouts: WorkoutRepository; trainingPlans: TrainingPlanRepository },
   date: LocalDate,
 ): Stream<DayAgenda> =>
   combine(
-    [repos.workouts.observeWorkouts(date), repos.trainingPlans.observeActivePlans(), repos.dietPlans.observeActivePlan()],
-    (workouts, trainingPlans, dietPlan): DayAgenda => ({
+    [repos.workouts.observeWorkouts(date), repos.trainingPlans.observeActivePlans()],
+    (workouts, trainingPlans): DayAgenda => ({
       date,
       workouts,
       pendingSessions: trainingPlans.flatMap((plan) => pendingSessionOn(plan, date, workouts) ?? []),
-      meals: dietPlan ? mealsOn(dietPlan, date) : [],
-      hasTrainingPlan: trainingPlans.length > 0,
-      hasDietPlan: dietPlan !== undefined,
     }),
   );
 
@@ -142,8 +135,6 @@ export interface TrainingWeek {
   readonly plan: TrainingPlan;
   /** The days of the week the plan has a session on. */
   readonly days: readonly TrainingWeekDay[];
-  /** Today has a session in the plan that has not been started yet. */
-  readonly hasPendingSessionToday: boolean;
   readonly completedCount: number;
   /** Today's sets in this plan; null when the plan has no session today. */
   readonly todaySets: SetCount | null;
@@ -176,7 +167,6 @@ export const observeTrainingWeeks = (
         return {
           plan,
           days,
-          hasPendingSessionToday: pendingSessionOn(plan, today, week.filter((w) => w.date === today)) !== null,
           completedCount: days.filter((d) => d.isCompleted).length,
           todaySets: days.find((d) => d.isToday)?.sets ?? null,
         };

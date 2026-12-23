@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
-import { exportBackup, restoreBackup, type Backup } from '../data/backup';
+import { backupSummary, exportBackup, restoreBackup } from '../data/backup';
 import { LinkTooLargeError, codeFromText, startLink, takeLink, type StartedLink } from '../transfer/deviceLink';
 import { GoogleButton, SignInDialog, useAuth } from './Account';
 import { useToast } from './hooks';
@@ -10,9 +10,6 @@ import { ScannerDialog } from './Scanner';
 import { QrImage } from './Transfer';
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-const counts = ({ data: d }: Backup): string =>
-  `${d.trainingPlans.length} workout plans, ${d.dietPlans.length} diets, ${d.workouts.length} workouts, ${d.foodLogDays.length} food-log days and ${d.weights.length} weigh-ins`;
 
 type Sending = { status: 'idle' } | { status: 'sending'; sent: number; parts: number } | { status: 'ready'; link: StartedLink } | { status: 'failed'; message: string };
 
@@ -132,7 +129,7 @@ export const LinkScreen = () => {
       if (result.status !== 'ok') return setProblem(PROBLEMS[result.status]);
       writePending(null);
       await restoreBackup(store, result.backup);
-      toast(`Brought ${counts(result.backup)}`);
+      toast(`Brought ${backupSummary(result.backup)}`);
       navigate('/', { replace: true });
     } catch {
       setProblem(PROBLEMS.offline);

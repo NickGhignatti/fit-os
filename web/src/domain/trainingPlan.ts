@@ -1,4 +1,4 @@
-import { addDays, daysOf, planDayOn, type LocalDate, type PlanDay, type Recurrence } from './plan';
+import { daysOf, planDayOn, type LocalDate, type PlanDay, type Recurrence } from './plan';
 import { exerciseKey } from './progress';
 import { kindOf, secondsOf, type ExercisePlan, type Progression, type SetKind, type SetPlan, type Workout } from './workout';
 
@@ -40,22 +40,11 @@ export interface TrainingPlan {
   readonly sessions: Readonly<Record<number, readonly PlannedExercise[]>>;
 }
 
-const DAYS_AHEAD = 6;
-
 export const sessionOnDay = (plan: TrainingPlan, day: PlanDay): readonly PlannedExercise[] =>
   plan.sessions[day] ?? [];
 
 export const sessionOn = (plan: TrainingPlan, date: LocalDate): readonly PlannedExercise[] =>
   sessionOnDay(plan, planDayOn(plan.recurrence, date));
-
-/** The first session from [date] on, [date] included, looking a week ahead; empty if the plan has none. */
-export const nextSessionFrom = (plan: TrainingPlan, date: LocalDate): readonly PlannedExercise[] => {
-  for (let i = 0; i <= DAYS_AHEAD; i++) {
-    const session = sessionOn(plan, addDays(date, i));
-    if (session.length > 0) return session;
-  }
-  return [];
-};
 
 /** The days with something to do, in week order. */
 export const trainingDays = (plan: TrainingPlan): PlanDay[] =>

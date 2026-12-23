@@ -12,7 +12,7 @@ import type {
   PublishResult,
 } from './ports';
 import { PAGE_SIZE } from './ports';
-import { InMemoryDeviceLinks } from '../transfer/deviceLink';
+import { InMemoryDeviceLinks } from '../transfer/fake';
 
 interface Stored extends PublicPlan {
   readonly ownerId: string;

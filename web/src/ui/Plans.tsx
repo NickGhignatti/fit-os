@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Recurrence } from '../domain/plan';
 import type { PlanRepository } from '../domain/repositories';
-import { Icons, Modal, RoundActions, ActionMenu, ConfirmDialog, PromptDialog, Segmented, type FabAction, type MenuAction } from './kit';
+import { Icons, ActionMenu, ConfirmDialog, PromptDialog } from './kit';
 
 export interface PlanLike {
   readonly id: string;
@@ -15,46 +15,13 @@ interface DeleteText {
   readonly deleteMessage: string;
 }
 
-export interface PlanTexts extends DeleteText {
-  readonly newLabel: string;
-  readonly defaultName: string;
-  readonly daily: string;
-  readonly weekly: string;
-}
-
-export const TRAINING_TEXTS: PlanTexts = {
-  newLabel: 'New workout',
-  defaultName: 'Workout',
-  daily: 'The same workout every day',
-  weekly: 'Its own workout on each day of the week',
-  deleteMessage: 'Its exercises will be removed. Workouts you already logged from it are kept.',
-};
+export const TRAINING_TEXTS: DeleteText = { deleteMessage: 'Its exercises will be removed. Workouts you already logged from it are kept.' };
 
 export const DIET_TEXTS: DeleteText = { deleteMessage: 'Its meals and foods will be removed.' };
 
-export const NewPlanDialog = ({ texts, onCreate, onClose }: {
-  texts: PlanTexts; onCreate: (name: string, recurrence: Recurrence) => void; onClose: () => void;
-}) => {
-  const [name, setName] = useState(texts.defaultName);
-  const [recurrence, setRecurrence] = useState<Recurrence>('daily');
-  return (
-    <Modal title={texts.newLabel} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onCreate(name.trim(), recurrence); onClose(); } }}>
-        <label className="stack"><span className="small muted">Name</span>
-          <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></label>
-        <span className="small muted">Repeats</span>
-        <Segmented<Recurrence> label="Repeats" value={recurrence} onChange={setRecurrence}
-          options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }]} />
-        <p className="small muted">{recurrence === 'daily' ? texts.daily : texts.weekly}</p>
-        <RoundActions label="Create" disabled={!name.trim()} onClose={onClose} />
-      </form>
-    </Modal>
-  );
-};
-
-/** The ⋮ menu of a plan: rename, make active, delete, plus [extra] actions of the screen. */
-export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, extra = [], afterDelete }: {
-  plan: P; repo: PlanRepository<P>; texts: DeleteText; extra?: readonly MenuAction[]; afterDelete?: () => void;
+/** The ⋮ menu of a plan: rename, make active, delete. */
+export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, afterDelete }: {
+  plan: P; repo: PlanRepository<P>; texts: DeleteText; afterDelete?: () => void;
 }) => {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
   return (
@@ -62,7 +29,6 @@ export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, extra = [], af
       <ActionMenu actions={[
         { label: 'Rename', onSelect: () => setDialog('rename') },
         { label: plan.isActive ? 'Deactivate' : 'Set as active', onSelect: () => void repo.setPlanActive(plan.id, !plan.isActive) },
-        ...extra,
         { label: 'Delete', danger: true, onSelect: () => setDialog('delete') },
       ]} />
       {dialog === 'rename' && (
@@ -102,21 +68,4 @@ export const PlanRows = <P extends PlanLike>({ plans, repo, texts, summary, href
       )}
     </>
   );
-};
-
-/** The "New …" action of a +, and the dialog it opens; a new plan opens right away. */
-export const usePlanCreation = <P extends PlanLike>({ repo, texts, icon, create, href }: {
-  repo: PlanRepository<P>; texts: PlanTexts; icon: ReactNode; create: (name: string, recurrence: Recurrence) => P; href: (plan: P) => string;
-}): [FabAction, ReactNode] => {
-  const [creating, setCreating] = useState(false);
-  const navigate = useNavigate();
-  return [
-    { label: texts.newLabel, short: 'New', icon, onSelect: () => setCreating(true) },
-    creating && (
-      <NewPlanDialog texts={texts} onClose={() => setCreating(false)} onCreate={(name, recurrence) => {
-        const plan = create(name, recurrence);
-        void repo.save(plan).then(() => navigate(href(plan)));
-      }} />
-    ),
-  ];
 };

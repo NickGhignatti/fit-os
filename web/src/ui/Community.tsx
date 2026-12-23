@@ -10,7 +10,7 @@ import { sessionOnDay, type TrainingPlan } from '../domain/trainingPlan';
 import { SignInDialog, useAuth } from './Account';
 import { dayName, formatKcal, setSummary } from './format';
 import { useAsync, useToast } from './hooks';
-import { Empty, Icons, Loading, Modal, PageHeader, PromptDialog, Segmented, useDebounced } from './kit';
+import { Empty, Loading, Modal, PageHeader, PromptDialog, Segmented, useDebounced } from './kit';
 import { LegalLinks } from './Legal';
 
 const KINDS = [{ value: 'training', label: 'Workouts' }, { value: 'diet', label: 'Diets' }] as const;

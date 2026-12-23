@@ -19,7 +19,6 @@ import {
   startPlannedSession,
   toggleSetDone,
 } from '../domain/useCases';
-import { Tables } from './schema';
 import type { Store } from './store';
 import { testStore } from './testStore';
 import {
@@ -32,7 +31,6 @@ import {
 } from './repositories';
 
 let db: Store;
-let n = 0;
 const repos = () => ({
   workouts: new SqlWorkoutRepository(db),
   trainingPlans: sqlTrainingPlans(db),
@@ -193,7 +191,7 @@ describe('observing', () => {
     const plan = { ...addPlannedExercise(newTrainingPlan('Strength', 'weekly'), 1, squat), isActive: true };
     await r.trainingPlans.save(plan);
 
-    const before = await nextWhere(observeDayAgenda(r, MONDAY), (a) => a.hasTrainingPlan);
+    const before = await nextWhere(observeDayAgenda(r, MONDAY), (a) => a.pendingSessions.length === 1);
     expect(before.pendingSessions.map((s) => s.title)).toEqual(['Strength']);
     expect(before.workouts).toHaveLength(0);
 
@@ -235,8 +233,6 @@ describe('observing', () => {
     const [s, v] = weeks;
     expect(s!.days.map((d) => [d.date, d.isCompleted, d.isToday])).toEqual([[MONDAY, true, false], ['2026-10-14', false, true]]);
     expect(v!.days.map((d) => [d.date, d.isCompleted])).toEqual([[MONDAY, false], ['2026-10-13', false]]); // Monday not done there
-    expect(s!.hasPendingSessionToday).toBe(true); // Wednesday's session is not started
-    expect(v!.hasPendingSessionToday).toBe(false); // Volleyball has none on Wednesday
     expect(s!.days.map((d) => d.sets)).toEqual([{ done: 1, total: 1 }, { done: 0, total: 1 }]);
     expect(v!.days.map((d) => d.sets)).toEqual([{ done: 0, total: 1 }, { done: 0, total: 1 }]); // started, then planned
     expect(s!.todaySets).toEqual({ done: 0, total: 1 }); // planned, not started
