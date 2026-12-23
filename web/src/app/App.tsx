@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { LinkScreen } from '../ui/AddDevice';
 import { CommunityPlanScreen, CommunityScreen } from '../ui/Community';
@@ -70,7 +70,8 @@ const OldProgressLink = () => {
 export const App = () => {
   // The tab bar belongs to the top-level screens; detail screens have a back button instead.
   const { pathname } = useLocation();
-  const showTabs = TABS.some((t) => t.path === pathname);
+  const at = TABS.findIndex((t) => t.path === pathname);
+  const showTabs = at !== -1;
   return (
     <ToastProvider>
       <div className={`app ${showTabs ? '' : 'no-tabs'}`}>
@@ -102,7 +103,8 @@ export const App = () => {
           </ErrorBoundary>
         </main>
         {showTabs && (
-          <nav className="tabbar" aria-label="Main">
+          <nav className="tabbar" aria-label="Main" style={{ '--at': at } as CSSProperties}>
+            <span className="tab-hump" aria-hidden="true"><svg viewBox="0 0 76 24"><path d="M0 18C12 18 15 13 19 9C24 4 30 0 38 0C46 0 52 4 57 9C61 13 64 18 76 18V24H0Z" /></svg></span>
             {TABS.map((tab) => (
               <NavLink key={tab.path} to={tab.path} end={tab.path === '/'} className="tab">
                 {tab.icon}

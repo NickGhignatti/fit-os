@@ -37,6 +37,7 @@
   --shadow-raised: 0 10px 28px rgba(17, 19, 21, 0.18);
   --gutter: 16px;
   --tabbar-height: 60px;
+  --tabbar-bottom: max(10px, env(safe-area-inset-bottom));
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -65,34 +66,32 @@ a { color: var(--ink); text-underline-offset: 2px; }
   padding-top: calc(var(--gutter) + env(safe-area-inset-top));
 }
 
+/* The bar floats over the end of the screen, and a hump slides along it to the open tab (--at),
+   whose icon rises into it. */
+.app:not(.no-tabs) .screen { padding-bottom: calc(var(--tabbar-height) + var(--tabbar-bottom) + 18px + var(--gutter)); }
 .tabbar {
-  display: flex;
-  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  border-top: 1px solid var(--divider);
+  --side: 18px;
+  position: relative; z-index: 10; flex: none; display: flex; height: var(--tabbar-height); padding: 0 var(--side);
+  margin: calc(-1 * (var(--tabbar-height) + var(--tabbar-bottom))) 10px var(--tabbar-bottom);
+  background: var(--surface); border-radius: 18px;
+  filter: drop-shadow(0 0 1px rgba(17, 19, 21, 0.2)) drop-shadow(0 6px 14px rgba(17, 19, 21, 0.12));
 }
+.tab-hump {
+  position: absolute; left: var(--side); bottom: calc(100% - 6px); width: calc((100% - 2 * var(--side)) / 5); height: 24px;
+  display: flex; justify-content: center; pointer-events: none;
+  transform: translateX(calc(var(--at) * 100%)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tab-hump svg { flex: none; width: 76px; height: 24px; fill: var(--surface); }
 
 .tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: var(--ink-tertiary);
-  text-decoration: none;
-  font-size: 12px;
+  position: relative; flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--ink-tertiary); text-decoration: none; font-size: 12px;
 }
-/* The open tab's icon sits on a soft pill; every icon has the padding so nothing shifts. */
-.tab svg {
-  width: 22px; height: 22px; padding: 3px 16px; box-sizing: content-box; border-radius: 999px;
-  transition: background 0.2s ease;
-}
+.tab svg { width: 24px; height: 24px; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .tab[aria-current='page'] { color: var(--ink); font-weight: 600; }
-.tab[aria-current='page'] svg { background: var(--track); }
+.tab[aria-current='page'] svg { transform: translateY(-12px) scale(1.25); }
+@media (prefers-reduced-motion: reduce) { .tab-hump, .tab svg { transition: none; } }
 
 /* ---- Type ------------------------------------------------------------------------------- */
 h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.035em; }
@@ -193,7 +192,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .fab-dial {
   position: fixed; z-index: 45; width: 56px; height: 56px;
   right: max(var(--gutter), calc((100vw - 640px) / 2 + var(--gutter)));
-  bottom: calc(var(--tabbar-height) + var(--gutter) + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabbar-height) + var(--tabbar-bottom) + var(--gutter));
 }
 .no-tabs .fab-dial { bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); }
 .fab {
@@ -679,7 +678,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 video.scanner { width: 100%; border-radius: var(--radius-sm); background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
 svg.chart { width: 100%; height: auto; }
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom));
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-height) + var(--tabbar-bottom) + 24px);
   background: var(--ink); color: var(--ink-inverse); padding: 12px 20px; border-radius: 999px; z-index: 60; max-width: 90%;
   box-shadow: var(--shadow-raised); animation: fade 0.2s ease-out both;
 }
