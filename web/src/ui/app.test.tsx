@@ -175,6 +175,22 @@ describe('a workout plan, from creation to a logged session', () => {
     expect(within(await dialog('Completed exercises')).getByText(/Did 4/)).toBeInTheDocument();
   });
 
+  it('refuses a set with a weight a backup could not read back', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    await device.repos.trainingPlans.save({ ...newTrainingPlan('Legs', 'daily', { 0: [{ name: 'Squat', notes: '', catalogId: null, sets: [{ reps: 5, weight: 100 }] }] }), isActive: true });
+    renderApp('/', device);
+    await user.click(await screen.findByRole('button', { name: 'Start Legs' }));
+    await user.click(await screen.findByRole('button', { name: /^Set 1 \d/ }));
+    const editor = await dialog('Set 1');
+    const [planned] = within(editor).getAllByLabelText('kg');
+    for (const [kg, accepted] of [['1200', false], ['-20', false], ['120', true]] as const) {
+      await user.clear(planned!);
+      await user.type(planned!, kg);
+      expect((within(editor).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(!accepted);
+    }
+  });
+
   it('plans a timed hold and logs how long it was actually held', async () => {
     const user = userEvent.setup();
     const device = makeDevice();

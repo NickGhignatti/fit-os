@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lookUpBarcode, noFilter, searchFoods } from '../domain/catalog';
+import { foodItemSchema } from '../domain/schemas';
 import { Tables } from './schema';
 import type { Store } from './store';
 import { testStore } from './testStore';
@@ -196,6 +197,13 @@ describe('barcode sources', () => {
       product: { id: 'usda:891128090406', name: 'Kinder Bueno Riegel Bar', brand: 'Ferrero', per100g: { kcal: 567, protein: 9.3, carbs: 51.2, fat: 37.2 }, servingGrams: 21.5 },
     });
     expect((await usda([{ ...bar, gtinUpc: '1' }]).findByBarcode('891128090406')).status).toBe('not_found');
+  });
+
+  it('hands out only foods a backup can read back', async () => {
+    const lookUp = async (change: object) => usda([{ ...bar, ...change }]).findByBarcode('891128090406');
+    const long = await lookUp({ description: 'X'.repeat(300), servingSize: 9_999 });
+    expect(long.status === 'found' && foodItemSchema.safeParse(long.product).success).toBe(true);
+    expect((await lookUp({ foodNutrients: [{ nutrientNumber: '208', value: -5 }] })).status).toBe('not_found');
   });
 
   it('asks the next source when the first does not know the code, and reports an unreachable one', async () => {

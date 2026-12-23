@@ -19,6 +19,7 @@ import {
   type SavedProductRepository,
 } from '../domain/catalog';
 import type { FoodItem } from '../domain/nutrition';
+import { foodItemSchema } from '../domain/schemas';
 import { rank } from '../domain/textSearch';
 import { Tables } from './schema';
 import type { Store } from './store';
@@ -229,6 +230,18 @@ const firstBrand = (brands: ProductDto['brands']): string | null => {
   return first?.trim() || null;
 };
 
+const MAX_NAME = 200;
+const MAX_SERVING_GRAMS = 5_000;
+
+/** [food] within the limits a backup can read back, or null when its values make no sense. */
+const storable = (food: FoodItem): FoodItem | null =>
+  foodItemSchema.safeParse({
+    ...food,
+    name: food.name.slice(0, MAX_NAME),
+    brand: food.brand?.slice(0, MAX_NAME) ?? null,
+    servingGrams: food.servingGrams !== null && food.servingGrams <= MAX_SERVING_GRAMS ? food.servingGrams : null,
+  }).data ?? null;
+
 /** Null for products without a name or an energy value: they cannot be logged. */
 const toFoodItem = (dto: ProductDto): FoodItem | null => {
   const code = dto.code?.trim();
@@ -238,13 +251,14 @@ const toFoodItem = (dto: ProductDto): FoodItem | null => {
   const kcal = n['energy-kcal_100g'] ?? (n['energy_100g'] !== undefined ? n['energy_100g'] / KJ_PER_KCAL : undefined);
   if (kcal === undefined) return null;
   const serving = Number(dto.serving_quantity);
-  return {
+  return storable({
     id: `off:${code}`,
     name,
     brand: firstBrand(dto.brands),
-    per100g: { kcal, protein: n['proteins_100g'] ?? 0, carbs: n['carbohydrates_100g'] ?? 0, fat: n['fat_100g'] ?? 0 },
+    // Values can come as text, like serving_quantity.
+    per100g: { kcal: Number(kcal), protein: Number(n['proteins_100g'] ?? 0), carbs: Number(n['carbohydrates_100g'] ?? 0), fat: Number(n['fat_100g'] ?? 0) },
     servingGrams: Number.isFinite(serving) && serving > 0 ? serving : null,
-  };
+  });
 };
 
 export interface OpenFoodFactsEndpoints {
@@ -352,13 +366,13 @@ const usdaToFoodItem = (dto: UsdaFoodDto): FoodItem | null => {
   if (kcal === undefined) return null;
   const brand = (dto.brandName ?? dto.brandOwner)?.trim();
   const grams = dto.servingSizeUnit?.toLowerCase() === 'g' ? dto.servingSize : undefined;
-  return {
+  return storable({
     id: `usda:${code}`,
     name: titleCase(name),
     brand: brand ? titleCase(brand) : null,
     per100g: { kcal, protein: value('203') ?? 0, carbs: value('205') ?? 0, fat: value('204') ?? 0 },
     servingGrams: grams !== undefined && grams > 0 ? grams : null,
-  };
+  });
 };
 
 /** Barcodes only: USDA's names are English and American, so it does not take part in searching by name. */

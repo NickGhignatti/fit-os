@@ -50,13 +50,13 @@ export const ConfirmDialog = ({
 
 /** Asks for a line of text (a name, a weight). Submit is disabled while [validate] says no. */
 export const PromptDialog = ({
-  title, label, initial = '', confirmLabel = 'Save', inputMode, hint, validate = (v) => v.trim() !== '', onSubmit, onClose,
+  title, label, initial = '', confirmLabel = 'Save', inputMode, hint, maxLength = 80, validate = (v) => v.trim() !== '', onSubmit, onClose,
 }: {
-  title: string; label: string; initial?: string; confirmLabel?: string; hint?: string;
+  title: string; label: string; initial?: string; confirmLabel?: string; hint?: string; maxLength?: number;
   inputMode?: 'text' | 'decimal' | 'numeric'; validate?: (value: string) => boolean;
   onSubmit: (value: string) => void; onClose: () => void;
 }) => {
-  const [value, setValue] = useState(initial);
+  const [value, setValue] = useState(initial.slice(0, maxLength));
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.select(), []);
   const submit = (e: FormEvent) => {
@@ -70,7 +70,7 @@ export const PromptDialog = ({
       <form onSubmit={submit} className="stack">
         <label className="stack">
           <span className="small muted">{label}</span>
-          <input ref={ref} className="field" value={value} inputMode={inputMode} onChange={(e) => setValue(e.target.value)} />
+          <input ref={ref} className="field" value={value} maxLength={maxLength} inputMode={inputMode} onChange={(e) => setValue(e.target.value)} />
         </label>
         {hint && <p className="small muted">{hint}</p>}
         <RoundActions label={confirmLabel} disabled={!validate(value)} onClose={onClose} />

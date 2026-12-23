@@ -44,7 +44,7 @@ const ExerciseField = ({ name, onChange, onPick, locked }: {
   return (
     <div className="stack">
       <label className="stack"><span className="small muted">Exercise</span>
-        <input className="field" value={name} readOnly={locked} onChange={(e) => onChange(e.target.value)} placeholder="e.g. Back squat, vertical jump, plank" /></label>
+        <input className="field" value={name} maxLength={120} readOnly={locked} onChange={(e) => onChange(e.target.value)} placeholder="e.g. Back squat, vertical jump, plank" /></label>
       {suggestions.state === 'ready' && suggestions.value.length > 0 && (
         <div className="pills" aria-label="Suggestions">
           {suggestions.value.slice(0, 5).map((e) => (
@@ -79,6 +79,9 @@ const initialText = (entry: ProgressEntry | undefined, metric: Metric): string =
     default: return String(entry.value);
   }
 };
+
+/** The most a stored entry accepts: 10,000 km in metres. */
+const MAX_VALUE = 10_000_000;
 
 export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; onClose: () => void }) => {
   const { repos } = useContainer();
@@ -127,7 +130,7 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
       }
     }
   })();
-  const valid = name.trim() !== '' && parsed !== null && date !== '';
+  const valid = name.trim() !== '' && parsed !== null && parsed.value <= MAX_VALUE && date !== '';
 
   const save = async () => {
     if (!valid || !parsed) return;
@@ -149,7 +152,7 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
 
   const field = (label: string, value: string, set: (v: string) => void, placeholder?: string) => (
     <label className="stack grow"><span className="small muted">{label}</span>
-      <input className="field" value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>
+      <input className="field" value={value} maxLength={500} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>
   );
 
   return (

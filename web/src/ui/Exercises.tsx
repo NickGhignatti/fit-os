@@ -28,7 +28,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
   const { repos, exerciseContributions } = useContainer();
   const [sharing, setSharing] = useState(() => readSharing('exercises') === 'yes');
   const asksToShare = exerciseContributions !== null && !exercise;
-  const [name, setName] = useState(exercise?.name ?? initialName);
+  const [name, setName] = useState((exercise?.name ?? initialName).slice(0, 120));
   const [muscle, setMuscle] = useState<Muscle | ''>(exercise?.muscle ?? '');
   const [helping, setHelping] = useState<readonly Muscle[]>(exercise?.secondaryMuscles ?? []);
   const [equipment, setEquipment] = useState<Equipment | ''>(exercise?.equipment ?? '');
@@ -66,7 +66,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <p className="small muted">Saved on this device, so you can pick it again next time.</p>
         <label className="stack"><span className="small muted">Name</span>
-          <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} /></label>
+          <input className="field" value={name} maxLength={120} autoFocus onChange={(e) => setName(e.target.value)} /></label>
         <p className="small muted">Tap the muscles it works: the main one first, then those that help. Tap again to remove.</p>
         <MuscleMap label="Tap the muscles this exercise works" onPick={tap}
           levels={levelsOf([{ primaryMuscles: muscle ? [muscle] : [], secondaryMuscles: helping }])} />
@@ -270,7 +270,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
           {exercise && exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
           <div className="grow">
             {renaming ? (
-              <input className="field" aria-label="Exercise name" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
+              <input className="field" aria-label="Exercise name" autoFocus maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); endRenaming(); } }} />
             ) : (
               <div className="add-title"><span className="title">{title}</span>
@@ -325,7 +325,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
             <RestWheel label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
           </>
         )}
-        <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <input className="field" aria-label="Notes" placeholder="Notes (optional)" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         <RoundActions label={current ? 'Save' : 'Add'} disabled={!valid} onDelete={onDelete} deleteLabel="Delete exercise" onClose={onClose} />
       </form>
     </Modal>

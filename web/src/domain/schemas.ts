@@ -21,13 +21,13 @@ const count = (n: number) => z.number().finite().nonnegative().max(n);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const weight = count(1000).nullable();
 
-const nutrients = z.object({ kcal: count(10_000), protein: count(1_000), carbs: count(1_000), fat: count(1_000) });
+export const nutrientsSchema = z.object({ kcal: count(10_000), protein: count(1_000), carbs: count(1_000), fat: count(1_000) });
 
 export const foodItemSchema: Schema<FoodItem> = z.object({
-  id: z.string().regex(/^(crea|off|custom):.{1,64}$/) as unknown as z.ZodType<FoodItem['id']>,
+  id: z.string().regex(/^(crea|off|usda|custom):.{1,64}$/) as unknown as z.ZodType<FoodItem['id']>,
   name: text(200),
   brand: text(200).nullable(),
-  per100g: nutrients,
+  per100g: nutrientsSchema,
   servingGrams: count(5_000).nullable(),
 });
 
@@ -143,7 +143,7 @@ export const dietPlanSchema: Schema<DietPlan> = z.object({
   meals: byDay(meal),
 });
 
-const exerciseSet = z.object({
+export const exerciseSetSchema = z.object({
   id,
   plannedReps: z.number().int().positive().max(10_000),
   plannedWeight: weight,
@@ -165,7 +165,7 @@ export const workoutSchema: Schema<Workout> = z.object({
   elapsedMs: z.number().int().nonnegative().default(0),
   runningSince: z.number().int().nonnegative().nullable().default(null),
   exercises: z
-    .array(z.object({ id, name: text(120), notes: text(2_000), sets: z.array(exerciseSet).max(100), catalogId: text(120).nullable(), restSeconds: rest, restAfterSeconds: rest, supersetWithNext: superset }))
+    .array(z.object({ id, name: text(120), notes: text(2_000), sets: z.array(exerciseSetSchema).max(100), catalogId: text(120).nullable(), restSeconds: rest, restAfterSeconds: rest, supersetWithNext: superset }))
     .max(100),
 });
 

@@ -7,6 +7,7 @@ import { addFood } from '../domain/edit';
 import { withEntry } from '../domain/foodLog';
 import { newId } from '../domain/id';
 import { isPackagedProduct, portionNutrients, portionOf, type FoodItem, type Portion } from '../domain/nutrition';
+import { nutrientsSchema } from '../domain/schemas';
 import { observeCalorieDay } from '../domain/useCases';
 import { DEFAULT_MEALS, formatGrams, formatKcal, formatMacros, parseNumber } from './format';
 import { useAsync } from './hooks';
@@ -61,23 +62,23 @@ export const AmountDialog = ({ food, grams: current, onSubmit, onDelete, onClose
 const CustomFoodDialog = ({ initialName, onCreate, onClose }: {
   initialName: string; onCreate: (food: { name: string; kcal: number; protein: number; carbs: number; fat: number; serving: number | null }) => void; onClose: () => void;
 }) => {
-  const [v, setV] = useState({ name: initialName, kcal: '', protein: '', carbs: '', fat: '', serving: '' });
+  const [v, setV] = useState({ name: initialName.slice(0, 200), kcal: '', protein: '', carbs: '', fat: '', serving: '' });
   const set = (key: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [key]: e.target.value });
   const num = (t: string) => (t.trim() === '' ? 0 : parseNumber(t));
   const kcal = parseNumber(v.kcal);
-  const [protein, carbs, fat] = [num(v.protein), num(v.carbs), num(v.fat)];
+  const nutrients = nutrientsSchema.safeParse({ kcal, protein: num(v.protein), carbs: num(v.carbs), fat: num(v.fat) }).data;
   const serving = v.serving.trim() === '' ? null : parseNumber(v.serving);
-  const valid = v.name.trim() !== '' && kcal !== null && kcal >= 0 && [protein, carbs, fat].every((n) => n !== null && n >= 0) && (v.serving.trim() === '' || (serving !== null && serving > 0));
+  const valid = v.name.trim() !== '' && nutrients !== undefined && (v.serving.trim() === '' || (serving !== null && serving > 0 && serving <= 5_000));
   const field = (label: string, key: keyof typeof v, mode: 'text' | 'decimal' = 'decimal') => (
     <label className="stack grow"><span className="small muted">{label}</span>
-      <input className="field" inputMode={mode} value={v[key]} onChange={set(key)} /></label>
+      <input className="field" inputMode={mode} maxLength={200} value={v[key]} onChange={set(key)} /></label>
   );
   return (
     <Modal title="New food" onClose={onClose}>
       <form className="stack" onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
-        onCreate({ name: v.name.trim(), kcal, protein: protein!, carbs: carbs!, fat: fat!, serving });
+        onCreate({ name: v.name.trim(), ...nutrients, serving });
         onClose();
       }}>
         <p className="small muted">Copy the values per 100 g from the label.</p>
@@ -98,9 +99,9 @@ const FreeTextDialog = ({ onSubmit, onClose }: { onSubmit: (name: string, quanti
     <Modal title="Add without nutrition data" onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
         <label className="stack"><span className="small muted">Food</span>
-          <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} /></label>
+          <input className="field" value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} /></label>
         <label className="stack"><span className="small muted">Quantity (optional)</span>
-          <input className="field" placeholder="80 g" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
+          <input className="field" placeholder="80 g" maxLength={200} value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
         <RoundActions label="Add" disabled={!name.trim()} onClose={onClose} />
       </form>
     </Modal>

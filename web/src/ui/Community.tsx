@@ -189,9 +189,9 @@ export const CommunityPlanScreen = () => {
       </div>
       <p className="small muted">Made by another user, not by professionals. Not medical advice. <LegalLinks />.</p>
       {dialog === 'report' && (
-        <PromptDialog title="Report this plan" label="What is wrong with it?" confirmLabel="Send report" onClose={() => setDialog(null)}
+        <PromptDialog title="Report this plan" label="What is wrong with it?" confirmLabel="Send report" maxLength={500} onClose={() => setDialog(null)}
           validate={(v) => v.trim().length >= 3} hint="Tell us briefly: for example spam, dangerous advice, or someone's personal information."
-          onSubmit={(reason) => void report(reason.slice(0, 500))} />
+          onSubmit={(reason) => void report(reason)} />
       )}
       {dialog === 'signIn' && <SignInDialog onClose={() => setDialog(null)} />}
     </>

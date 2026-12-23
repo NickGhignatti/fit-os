@@ -332,7 +332,7 @@ describe('backup', () => {
     await source.docs.put(Tables.trainingPlans, plan({ isActive: true }));
     await source.docs.put(Tables.workouts, workout());
     await source.docs.put(Tables.customFoods, { ...chicken, id: 'custom:1' });
-    await new SqlFavoriteFoodRepository(source).setFavorite(chicken, true);
+    await new SqlFavoriteFoodRepository(source).setFavorite({ ...chicken, id: 'usda:891128090406' }, true);
     await new SqlProfileRepository(source).setWeight('2026-10-14', 80);
     await new SqlProfileRepository(source).saveProfile({ customKcal: 2000, customProtein: null, customCarbs: null, customFat: null, mealNames: null });
 

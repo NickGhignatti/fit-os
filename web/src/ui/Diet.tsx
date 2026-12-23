@@ -112,8 +112,8 @@ const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
   return (
     <Modal title="Edit food" onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
-        <input className="field" aria-label="Food" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="field" aria-label="Quantity" placeholder="Quantity (optional), e.g. 1 cup" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        <input className="field" aria-label="Food" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="field" aria-label="Quantity" maxLength={200} placeholder="Quantity (optional), e.g. 1 cup" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         <RoundActions label="Save" disabled={!name.trim()} onDelete={onDelete} deleteLabel="Delete food" onClose={onClose} />
       </form>
     </Modal>

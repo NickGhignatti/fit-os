@@ -4,6 +4,7 @@ import { useContainer } from '../app/hooks';
 import { deleteExercise, deleteSet, renameWorkout, updateExercise, updateSet, type ExerciseDetails } from '../domain/edit';
 import { addDays, type LocalDate } from '../domain/plan';
 import type { ProgressEntry } from '../domain/progress';
+import { exerciseSetSchema } from '../domain/schemas';
 import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf, type LastTime } from '../domain/trainingHistory';
 import { afterSet, supersetOf } from '../domain/sessionFlow';
 import {
@@ -56,15 +57,16 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
   const optionalInt = (text: string) => { const n = parseNumber(text); return n === null ? null : Math.round(n); };
   /** Seconds may be left empty (an untimed set); typed, they must be a positive count. */
   const secondsOk = (text: string) => text.trim() === '' || (optionalInt(text) ?? 0) > 0;
-  const valid = reps !== null && reps > 0 && Number.isInteger(reps) && secondsOk(plannedSeconds) && secondsOk(actualSeconds);
+  const edited: ExerciseSet = {
+    ...set, done, kind, rir, note: note.trim(),
+    plannedReps: reps ?? 0, plannedWeight: parseNumber(plannedWeight), plannedSeconds: optionalInt(plannedSeconds),
+    actualReps: optionalInt(actualReps), actualWeight: parseNumber(actualWeight), actualSeconds: optionalInt(actualSeconds),
+  };
+  const valid = secondsOk(plannedSeconds) && secondsOk(actualSeconds) && exerciseSetSchema.safeParse(edited).success;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    onSave({
-      ...set, done, kind, rir, note: note.trim(),
-      plannedReps: reps, plannedWeight: parseNumber(plannedWeight), plannedSeconds: optionalInt(plannedSeconds),
-      actualReps: optionalInt(actualReps), actualWeight: parseNumber(actualWeight), actualSeconds: optionalInt(actualSeconds),
-    });
+    onSave(edited);
     onClose();
   };
   const field = (label: string, value: string, set: (v: string) => void) => (
@@ -109,9 +111,9 @@ const ExerciseDialog = ({ exercise, onSave, onClose }: {
         onClose();
       }}>
         <label className="stack"><span className="small muted">Exercise</span>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <input className="field" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
         <label className="stack"><span className="small muted">Notes (optional)</span>
-          <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+          <input className="field" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} /></label>
         <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
         <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
         <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> Superset with the next exercise</label>

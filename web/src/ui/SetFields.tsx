@@ -48,7 +48,7 @@ export const parseAmount = (t: AmountText): SetPlan | null => {
   const weight = parseNumber(t.weight);
   const validWeight = t.weight.trim() === '' || (weight !== null && weight >= 0 && weight <= 1000);
   return reps !== null && Number.isInteger(reps) && reps >= 1 && reps <= 10_000 && validWeight
-    && (t.seconds === null || (Number.isInteger(t.seconds) && t.seconds >= 1))
+    && (t.seconds === null || (Number.isInteger(t.seconds) && t.seconds >= 1 && t.seconds <= 86_400))
     ? { reps, weight, seconds: t.seconds, kind: t.kind } : null;
 };
 

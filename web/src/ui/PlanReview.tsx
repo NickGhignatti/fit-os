@@ -23,7 +23,8 @@ const loadText = (e: PlannedExercise): string | null => {
 const LoadField = ({ exercise, onChange }: { exercise: PlannedExercise; onChange: (weight: number | null) => void }) => {
   const initial = loadText(exercise);
   const [text, setText] = useState(initial ?? '');
-  const invalid = text.trim() !== '' && (parseNumber(text) ?? -1) < 0;
+  const accepted = (w: number | null): w is number => w !== null && w >= 0 && w <= 1000;
+  const invalid = text.trim() !== '' && !accepted(parseNumber(text));
   return (
     <label className="stack grow"><span className="small muted">kg, every set</span>
       <input className="field" inputMode="decimal" value={text} placeholder={initial === null ? 'mixed' : 'bodyweight'} aria-invalid={invalid}
@@ -32,7 +33,7 @@ const LoadField = ({ exercise, onChange }: { exercise: PlannedExercise; onChange
           setText(e.target.value);
           const w = parseNumber(e.target.value);
           if (e.target.value.trim() === '') onChange(null);
-          else if (w !== null && w >= 0) onChange(w);
+          else if (accepted(w)) onChange(w);
         }} /></label>
   );
 };

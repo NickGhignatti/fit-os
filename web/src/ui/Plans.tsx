@@ -41,7 +41,7 @@ export const NewPlanDialog = ({ texts, onCreate, onClose }: {
     <Modal title={texts.newLabel} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onCreate(name.trim(), recurrence); onClose(); } }}>
         <label className="stack"><span className="small muted">Name</span>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+          <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></label>
         <span className="small muted">Repeats</span>
         <Segmented<Recurrence> label="Repeats" value={recurrence} onChange={setRecurrence}
           options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }]} />
