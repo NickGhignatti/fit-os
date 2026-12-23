@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import type { Account, AuthState, ProfileEdit, PublicPlanSummary } from '../community/ports';
 import type { Stream } from '../domain/repositories';
-import { AddDeviceDialog } from './AddDevice';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Icons, Modal, RoundActions, Tiles } from './kit';
 import { LegalLinks, MIN_AGE } from './Legal';
@@ -34,9 +33,9 @@ export const GoogleButton = ({ onClick, disabled = false }: { onClick: () => voi
 
 /**
  * Asks for explicit agreement before sending the user to Google. [returnTo] is where the app
- * reopens afterwards; [onLeave] runs just before the page goes to Google.
+ * reopens afterwards.
  */
-export const SignInDialog = ({ onClose, returnTo, onLeave }: { onClose: () => void; returnTo?: string; onLeave?: () => void }) => {
+export const SignInDialog = ({ onClose, returnTo }: { onClose: () => void; returnTo?: string }) => {
   const { community } = useContainer();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,7 +52,6 @@ export const SignInDialog = ({ onClose, returnTo, onLeave }: { onClose: () => vo
     setBusy(true);
     setFailed(false);
     try {
-      onLeave?.();
       await community.auth.signInWithGoogle(returnTo); // leaves the page for Google
     } catch {
       setFailed(true);
@@ -160,7 +158,7 @@ export const AccountSection = () => {
   const navigate = useNavigate();
   const auth = useAuth();
   const syncState = useSync();
-  const [dialog, setDialog] = useState<'signIn' | 'profile' | 'plans' | 'device' | 'sync' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'signIn' | 'profile' | 'plans' | 'sync' | 'delete' | null>(null);
   const [open, setOpen] = useState(false);
   const panel = useId();
   if (!community || !auth) return null;
@@ -190,7 +188,6 @@ export const AccountSection = () => {
                 </p>
                 <Tiles actions={[
                   { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
-                  { label: 'Get data from another device', line: 'On a new phone, after signing in', icon: Icons.receive, onSelect: () => navigate('/link') },
                 ]} />
               </div>
             )}
@@ -211,8 +208,6 @@ export const AccountSection = () => {
                 <Tiles actions={[
                   { label: 'Sync', line: syncLine(syncState), icon: Icons.sync, onSelect: () => setDialog('sync') },
                   { label: 'Edit public profile', line: 'Your handle and name', icon: Icons.person, onSelect: () => setDialog('profile') },
-                  { label: 'Add a device', line: 'Copy everything to your new phone', icon: Icons.device, onSelect: () => setDialog('device') },
-                  { label: 'Get data from another device', line: 'On the new phone', icon: Icons.receive, onSelect: () => navigate('/link') },
                   { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
                   { label: 'My published plans', line: 'See or unpublish what you shared', icon: Icons.list, onSelect: () => setDialog('plans') },
                   { label: 'Sign out', line: 'Your data stays on this device', icon: Icons.signOut, onSelect: () => void community.auth.signOut() },
@@ -227,7 +222,6 @@ export const AccountSection = () => {
       {dialog === 'signIn' && <SignInDialog onClose={() => setDialog(null)} />}
       {dialog === 'profile' && auth.status === 'signedIn' && <ProfileDialog account={auth.account} onClose={() => setDialog(null)} />}
       {dialog === 'plans' && <MyPlansDialog onClose={() => setDialog(null)} />}
-      {dialog === 'device' && auth.status === 'signedIn' && <AddDeviceDialog handle={auth.account.handle} onClose={() => setDialog(null)} />}
       {dialog === 'sync' && <SyncDialog onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog

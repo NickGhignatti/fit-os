@@ -1,4 +1,4 @@
-# Setting up Supabase, Google sign-in, the community and "Add a device"
+# Setting up Supabase, Google sign-in, the community and Sync
 
 The code is finished; these steps connect it to your own Google and Supabase accounts. None of the
 values below go in the repository: the Google client secret lives only in the Supabase dashboard.
@@ -23,15 +23,14 @@ order:
 1. `20261017000000_transfers.sql`: "Send with a code" (one item, no account).
 2. `20261018000000_community.sql`: `profiles`, `public_plans`, `plan_reports` and
    `delete_my_account()`, with their access rules.
-3. `20261025000000_device_links.sql`: "Add a device" (everything, to another device of the same
-   account, encrypted, deleted once taken or after 30 minutes).
+3. `20261025000000_device_links.sql`: an older way to add a device; step 8 removes it.
 4. `20261025000100_backfill_profiles.sql`: a public profile for accounts that signed in before
    step 2 (without it they show "@…" and cannot save a handle). Harmless to run again.
 5. `20261116000000_abuse_limits.sql`: limits on transfers, plan reports and the size of the library.
 6. `20261128000000_photo_contributions.sql`: the private bucket for meal photos people share.
 7. `20261223000000_exercise_contributions.sql`: the exercises people share.
 8. `20261224000000_sync.sql`: Sync (encrypted copies, at most 10 MB per account and 300 MB in all), and
-   lower limits for the older tables so that everything fits in the free 500 MB.
+   lower limits for transfers and the plan library so that everything fits in the free 500 MB.
 
 ## 2. Google Cloud: the consent screen and the client
 
@@ -61,7 +60,7 @@ order:
 2. **Authentication → URL Configuration**
    - **Site URL**: `https://<your-site>`
    - **Redirect URLs**: add `https://<your-site>/**` and `http://localhost:4173/**` (sign-in returns
-     to the page it started from: Profile, a plan, or the "Get your data" page).
+     to the page it started from: Profile or a plan).
 
 ## 4. Try it
 
@@ -69,9 +68,9 @@ Open the site, go to **Profile → Settings → Account → Sign in with Google*
 You should come back to Profile showing `@user_xxxxxxxx`. Publish a plan from a workout page (the
 share button), then look at it in **Community**.
 
-Then try **Add a device**: on the phone with your data, Profile → Settings → Account → Add a device → Create
-code. On the other device, scan the QR with the camera (or open Profile → Settings → Account → Get data from another
-device), sign in with the same Google account, and everything arrives.
+Then try **Sync**: on the phone with your data, Profile → Settings → Account → Sync → Turn on Sync, and save
+the recovery code. On the other device, sign in with the same Google account, open Sync, scan the code, and
+everything arrives.
 
 ## Looking after the community
 

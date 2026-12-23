@@ -9,7 +9,6 @@ import { FakeCommunity } from '../community/fake';
 import { Tables } from '../data/schema';
 import { newTrainingPlan } from '../domain/edit';
 import { InMemorySyncServer } from '../sync/fake';
-import { InMemoryDeviceLinks } from '../transfer/fake';
 import { makeDevice, openAccount, renderApp } from './testing';
 
 // jsdom lacks WebCrypto and Blob streams, which the encryption needs; Node has both.
@@ -19,7 +18,7 @@ globalThis.Blob = NodeBlob as unknown as typeof Blob;
 afterEach(cleanup);
 
 const phone = async (server: InMemorySyncServer) => {
-  const community = new FakeCommunity(new InMemoryDeviceLinks(() => null), server);
+  const community = new FakeCommunity(server);
   community.nextUser = 'nick';
   await community.signInWithGoogle();
   return makeDevice(null, community);

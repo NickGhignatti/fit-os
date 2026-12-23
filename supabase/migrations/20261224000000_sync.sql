@@ -11,8 +11,10 @@
 --    device reads again. Versions of one account are given out one at a time, so a reader that asks
 --    for "everything after N" cannot miss one.
 --  * Free tier (500 MB for the whole database): at most 10 MB per account and 300 MB in all. A year
---    takes about 0.15 to 0.3 MB. The three older tables go from 175, 200 and 200 MB down to 50 each,
+--    takes about 0.15 to 0.3 MB. Transfers and the plan library go from 175 and 200 MB down to 50 each,
 --    so that everything fits together.
+--  * "Add a device" is gone: Sync replaces it. Its table only ever held copies in transit, for at most
+--    30 minutes.
 
 create sequence sync_versions;
 
@@ -90,6 +92,14 @@ grant execute on function put_sync_block(text, bigint, text) to authenticated;
 grant execute on function clear_sync_blocks() to authenticated;
 
 -- ---------------------------------------------------------------------------------------
+-- "Add a device" is replaced by Sync
+-- ---------------------------------------------------------------------------------------
+drop function put_device_link(text, int, int, text);
+drop function take_device_link(text, int);
+drop function finish_device_link(text);
+drop table device_links;
+
+-- ---------------------------------------------------------------------------------------
 -- Lower ceilings for the older tables. Only the limits change; nothing stored is deleted.
 -- ---------------------------------------------------------------------------------------
 create or replace function put_transfer(p_id text, p_payload text, p_ttl_minutes int default 60)
@@ -111,35 +121,6 @@ begin
   end if;
   insert into transfer_puts (client) values (sender_address);
   insert into transfers (id, payload, expires_at) values (p_id, p_payload, expiry);
-  return expiry;
-end $$;
-
-create or replace function put_device_link(p_id text, p_part int, p_parts int, p_payload text)
-returns timestamptz
-language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  max_bytes constant bigint := 50000000;       -- 50 MB for the whole table
-  expiry timestamptz;
-begin
-  if me is null then
-    raise exception 'not signed in' using errcode = '28000';
-  end if;
-  delete from device_links where expires_at <= now();
-  if p_part = 0 then
-    delete from device_links where owner_id = me;
-    expiry := now() + interval '30 minutes';
-  else
-    select expires_at into expiry from device_links where id = p_id and part = 0 and owner_id = me and parts = p_parts;
-    if expiry is null then
-      raise exception 'link not started' using errcode = 'check_violation';
-    end if;
-  end if;
-  if (select coalesce(sum(char_length(payload)), 0) from device_links) + char_length(p_payload) > max_bytes then
-    raise exception 'device link storage is full, try again later' using errcode = 'check_violation';
-  end if;
-  insert into device_links (id, part, parts, owner_id, payload, expires_at)
-  values (p_id, p_part, p_parts, me, p_payload, expiry);
   return expiry;
 end $$;
 

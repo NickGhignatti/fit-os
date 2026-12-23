@@ -3,7 +3,6 @@ import type { Stream } from '../domain/repositories';
 import type { Account, AuthGateway, AuthState, Community, ProfileEdit } from './ports';
 import { accountRpc } from '../data/supabaseRpc';
 import { SupabaseSync } from '../sync/gateway';
-import { SupabaseDeviceLinks } from '../transfer/deviceLink';
 import { RestCommunity, type SessionInfo } from './rest';
 
 const HANDLE = /^[a-z0-9_]{3,24}$/;
@@ -156,5 +155,5 @@ export class SupabaseAuth implements AuthGateway {
 export const createCommunity = (url: string, key: string, fetchImpl?: typeof fetch): Community => {
   const auth = new SupabaseAuth(url, key, fetchImpl);
   const rpc = accountRpc(url, key, async () => (await auth.session())?.accessToken ?? null, fetchImpl);
-  return { auth, plans: new RestCommunity(url, key, () => auth.session(), fetchImpl), devices: new SupabaseDeviceLinks(rpc), blocks: new SupabaseSync(rpc) };
+  return { auth, plans: new RestCommunity(url, key, () => auth.session(), fetchImpl), blocks: new SupabaseSync(rpc) };
 };

@@ -126,11 +126,11 @@ describe('the account card', () => {
     const toggle = await screen.findByRole('button', { name: 'Account options' });
     expect(toggle).toHaveTextContent('@nick');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: 'Add a device' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Edit public profile', 'Add a device', 'Get data from another device', 'Community plans', 'My published plans', 'Sign out', 'Delete account']) {
+    for (const name of ['Sync', 'Edit public profile', 'Community plans', 'My published plans', 'Sign out', 'Delete account']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     cleanup();

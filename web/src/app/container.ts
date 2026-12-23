@@ -44,7 +44,7 @@ export interface Container {
   };
   /** Null when no Supabase is configured: sending and receiving are then unavailable. */
   readonly transfer: TransferGateway | null;
-  /** Accounts, the public plan library and "Add a device". Null when no Supabase is configured. */
+  /** Accounts, the public plan library and the server side of Sync. Null when no Supabase is configured. */
   readonly community: Community | null;
   /** Keeps the devices of an account equal. Null when there are no accounts. */
   readonly sync: Sync | null;

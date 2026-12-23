@@ -10,12 +10,11 @@ import { newDietPlan, newWorkout } from '../domain/edit';
 import { withEntry, withWater, withoutEntry } from '../domain/foodLog';
 import { newId } from '../domain/id';
 import type { FoodItem } from '../domain/nutrition';
-import { InMemoryDeviceLinks } from '../transfer/fake';
 import { accountRpc } from '../data/supabaseRpc';
 import { deriveKeys, seal } from '../transfer/crypto';
 import { packBlock, shortIds, unpackBlock } from './blocks';
 import { InMemorySyncServer } from './fake';
-import { SupabaseSync } from './gateway';
+import { FULL, SupabaseSync } from './gateway';
 import { Sync, newSyncCode, type SyncState } from './sync';
 
 // jsdom lacks WebCrypto and Blob streams, which the encryption needs; Node has both.
@@ -26,7 +25,7 @@ const food = (name: string): FoodItem => ({ id: `custom:${name}`, name, brand: n
 const DAY = '2026-12-01';
 
 const device = async (server: InMemorySyncServer, user = 'nick') => {
-  const community = new FakeCommunity(new InMemoryDeviceLinks(() => null), server);
+  const community = new FakeCommunity(server);
   community.nextUser = user;
   await community.signInWithGoogle();
   const store = testStore();
@@ -235,6 +234,15 @@ describe('the Supabase gateway', () => {
     const [block] = await gateway.pull(3, [5]);
     expect(calls).toEqual([['https://x.supabase.co/rest/v1/rpc/pull_sync_blocks', { p_after: 3, p_skip: [5] }]]);
     expect(await unpackBlock(keys, block!.payload)).toMatchObject({ block: 'profile', docs: [{ time: 1, value: { customKcal: 2000 } }] });
+  });
+
+  it('does not call the server when signed out, and passes on why the server refused', async () => {
+    let calls = 0;
+    const answer = (async () => { calls++; return new Response('{"message":"sync storage is full"}', { status: 400 }); }) as unknown as typeof fetch;
+    const gateway = (token: string | null) => new SupabaseSync(accountRpc('https://x.supabase.co', 'sb_publishable_key', async () => token, answer));
+    await expect(gateway(null).pull(0, [])).rejects.toThrow('not signed in');
+    expect(calls).toBe(0);
+    await expect(gateway('user-jwt').put('a', 0, 'x')).rejects.toThrow(FULL);
   });
 
   it('a block from a newer version of the app is not touched', async () => {

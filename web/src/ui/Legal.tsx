@@ -43,7 +43,7 @@ export const PrivacyPolicy = () => (
     <h2>2. The short version</h2>
     <ul>
       <li>Your workouts, diets, food log, weight and targets stay <strong>on your device</strong>, unless you turn on Sync. Even then we only hold an encrypted copy that we cannot read.</li>
-      <li>You do not need an account to use the app. An account is only for Sync, for adding a device and for publishing plans for others.</li>
+      <li>You do not need an account to use the app. An account is only for Sync and for publishing plans for others.</li>
       <li>Meal photos are sent to us only if you choose to share them, to teach the food recogniser.</li>
       <li>Exercises you add are sent to us only if you choose to share them, to grow the catalogue.</li>
       <li>There is no advertising, no analytics and no tracking.</li>
@@ -97,14 +97,6 @@ export const PrivacyPolicy = () => (
       <strong> public</strong>: anyone can read and copy them, with or without an account. Do not put personal or sensitive
       information in a plan you publish. You can unpublish a plan at any time.
     </p>
-    <h3>Adding a device</h3>
-    <p>
-      When you choose “Add a device” while signed in, everything on your device (plans, workouts, food log, weight and
-      profile) is encrypted in your browser with a key derived from a one-time code, and only the encrypted data, a value
-      derived from the code and your account identifier are uploaded. We cannot read it: the code is never sent to us.
-      Only your account can fetch it, on the device where you scan the code. It is deleted from our server as soon as that
-      device has it, when you start another one, and in any case within 30 minutes.
-    </p>
     <h3>Sync</h3>
     <p>
       Sync is off unless you turn it on. While it is on, your plans, workouts, food log, foods, weight, progress, exercises
@@ -140,7 +132,7 @@ export const PrivacyPolicy = () => (
     <p>These services receive your IP address and what is needed for the request, as with any website:</p>
     <ul>
       <li><strong>Cloudflare</strong> hosts the app’s files. It processes technical request data such as IP address and browser type to deliver the site and protect it.</li>
-      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, add a device, share a meal photo or an exercise, or browse, publish or report community plans.</li>
+      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, share a meal photo or an exercise, or browse, publish or report community plans.</li>
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
@@ -165,7 +157,7 @@ export const PrivacyPolicy = () => (
 
     <h2>7. How long we keep it</h2>
     <ul>
-      <li>Items in transit: until received, and at most 24 hours. Data for a new device: until it is fetched, and at most 30 minutes.</li>
+      <li>Items in transit: until received, and at most 24 hours.</li>
       <li>The encrypted copy for Sync: until you delete it or your account.</li>
       <li>Account, profile, published plans and reports you made: until you delete your account. Deletion is immediate and removes the account, the public profile, your published plans, your reports and the synced copy of your data. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
       <li>Reports about a plan are deleted together with that plan.</li>
@@ -199,7 +191,7 @@ export const PrivacyPolicy = () => (
 
     <h2>11. Security</h2>
     <p>
-      Items you send, data for a new device and synced data are end-to-end encrypted. Connections use HTTPS. Access to community data is limited by database
+      Items you send and synced data are end-to-end encrypted. Connections use HTTPS. Access to community data is limited by database
       rules so that people can read public plans but only change their own. No system is perfectly secure; keep your
       Google account protected and your backups private.
     </p>

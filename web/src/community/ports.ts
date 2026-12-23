@@ -1,6 +1,5 @@
 import type { Stream } from '../domain/repositories';
 import type { SyncGateway } from '../sync/gateway';
-import type { DeviceLinkGateway } from '../transfer/deviceLink';
 
 /** The part of an account other people can see. The Google email and name are never part of it. */
 export interface Account {
@@ -86,8 +85,6 @@ export interface CommunityRepository {
 export interface Community {
   readonly auth: AuthGateway;
   readonly plans: CommunityRepository;
-  /** "Add a device": moving everything to another device of the same account. */
-  readonly devices: DeviceLinkGateway;
   /** The encrypted copy that Sync keeps for the account. */
   readonly blocks: SyncGateway;
 }
