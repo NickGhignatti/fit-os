@@ -559,6 +559,9 @@ describe('following several workouts at once', () => {
     return device;
   };
 
+  const cardToday = async (name: string) =>
+    within(await screen.findByRole('region', { name: WEEKDAYS[weekdayOf(today()) - 1] })).findByRole('region', { name });
+
   it('lets you switch on a second workout without switching off the first', async () => {
     const user = userEvent.setup();
     renderApp('/workouts', await twoPlans());
@@ -571,7 +574,9 @@ describe('following several workouts at once', () => {
 
     const week = await screen.findByRole('region', { name: 'This week' });
     await waitFor(() => expect(week).toHaveTextContent(/Lifting.*Volleyball/));
-    expect(within(week).getAllByRole('button', { name: /Start today's session/ })).toHaveLength(2);
+    for (const name of ['Lifting', 'Volleyball']) {
+      expect(within(await cardToday(name)).getByRole('button', { name: `Start today's session of ${name}` })).toBeInTheDocument();
+    }
 
     await user.click(screen.getByRole('button', { name: 'All workouts' }));
     await user.click(within(await dialog('Your workouts')).getByRole('button', { name: 'Deactivate Lifting' })); // turning one off leaves the other
@@ -651,7 +656,26 @@ describe('following several workouts at once', () => {
     expect(screen.getByRole('link', { name: 'Continue Volleyball' })).toBeInTheDocument();
   });
 
-  it('keeps a long day short behind dots, and a tap on the card opens the day', async () => {
+  it('gives each workout of the day its own card, and only its own play button goes on to continue', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    for (const plan of [newTrainingPlan('Lifting', 'daily', { 0: [exercise('Squat')] }), newTrainingPlan('Volleyball', 'daily', { 0: [exercise('Pogo jump')] })]) {
+      await device.repos.trainingPlans.save(plan);
+      await device.repos.trainingPlans.setPlanActive(plan.id, true);
+    }
+    renderApp('/workouts', device);
+
+    const lifting = await cardToday('Lifting');
+    expect(lifting).toHaveTextContent('Squat');
+    expect(lifting).not.toHaveTextContent('Pogo jump');
+    await user.click(within(lifting).getByRole('button', { name: "Start today's session of Lifting" }));
+
+    await user.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('link', { name: 'Continue Lifting' })).toHaveAttribute('href', `/day/${today()}`);
+    expect(screen.getByRole('button', { name: "Start today's session of Volleyball" })).toBeInTheDocument();
+  });
+
+  it('keeps a long workout short behind dots, and a tap on the card opens the day', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     const names = ['Squat', 'Bench', 'Row', 'Press', 'Curl', 'Plank'];
@@ -660,16 +684,16 @@ describe('following several workouts at once', () => {
     await device.repos.trainingPlans.setPlanActive(plan.id, true);
     renderApp('/workouts', device);
 
-    const card = await screen.findByRole('region', { name: WEEKDAYS[weekdayOf(today()) - 1] });
-    expect(within(card).getByText('Press')).toBeInTheDocument();
-    expect(within(card).queryByText('Curl')).not.toBeInTheDocument();
-    await user.click(within(card).getByRole('button', { name: 'Show 2 more exercises' }));
+    const card = await cardToday('Lifting');
+    expect(within(card).getByText('Row')).toBeInTheDocument();
+    expect(within(card).queryByText('Press')).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Show 3 more exercises' }));
     expect(within(card).getByText('Plank')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Show fewer exercises' }));
     expect(within(card).queryByText('Plank')).not.toBeInTheDocument();
     expect(within(card).queryByRole('link', { name: 'Open day' })).not.toBeInTheDocument();
 
-    const open = within(card).getByRole('link', { name: WEEKDAYS[weekdayOf(today()) - 1] });
+    const open = within(card).getByRole('link', { name: 'Lifting' });
     expect(open).toHaveAttribute('href', `/day/${today()}`);
     await user.click(open);
     expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();

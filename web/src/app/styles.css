@@ -577,7 +577,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .play {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
-  background: var(--surface); color: var(--ink); padding-left: 3px;
+  background: var(--accent); color: var(--on-accent); padding-left: 3px;
   transition: transform 0.15s ease;
 }
 .play:active { transform: scale(0.94); }
@@ -718,7 +718,7 @@ svg.chart { width: 100%; height: auto; }
 .meal-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .meal-kcal { text-align: right; line-height: 1.1; }
 .meal-kcal b { display: block; font-size: 26px; letter-spacing: -0.03em; }
-.meal-card .eyebrow.next { color: var(--accent); }
+:is(.meal-card, .week-card) .eyebrow.next { color: var(--accent); }
 .meal-macros { display: flex; gap: 12px; margin: 4px 0 6px; }
 .meal-macros i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
 .meal-empty { padding: 18px 0 8px; }
@@ -734,15 +734,19 @@ svg.chart { width: 100%; height: auto; }
 /* Pushes the add row to the bottom of the card, leaving at least a little air above it. */
 .meal-card .spacer { flex: 1; min-height: 12px; }
 
-/* A training day: short and the same height as its neighbours until its dots open it, and the
-   day name's link stretched over the whole card, so a tap anywhere opens the day. */
-.carousel-slide > .week-card { position: relative; align-self: flex-start; min-height: 300px; }
+/* A training day: one card per workout, each with its name's link stretched over the whole card,
+   so a tap anywhere opens the day. */
+.week-day { flex: 1; min-width: 0; }
+.week-card { position: relative; margin: 10px 0 0; }
 .week-card .card-link { display: block; color: inherit; text-decoration: none; }
 .week-card .card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .week-card .card-link:focus-visible { outline: none; }
 .week-card .card-link:focus-visible::after { box-shadow: 0 0 0 2px var(--ink); }
 .week-card:has(.card-link:active) { transform: scale(0.99); }
-.week-card .more-btn, .week-card .btn.start { position: relative; z-index: 1; }
+.week-card :is(.more-btn, .play) { position: relative; z-index: 1; }
+.week-foot { display: flex; align-items: center; margin-top: 8px; }
+.week-foot .more-btn { margin: 0; }
+.week-foot .play { margin-left: auto; }
 .more-btn {
   display: block; margin: 6px auto 0; min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--surface-muted); color: var(--ink-secondary); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
@@ -803,14 +807,8 @@ svg.chart { width: 100%; height: auto; }
 
 /* ---- Week of training ------------------------------------------------------------------- */
 .section-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-block { margin-top: 10px; }
-.plan-block + .plan-block { padding-top: 10px; border-top: 1px solid var(--divider); }
-.plan-block-name { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-tertiary); margin-bottom: 2px; }
 .exercise-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 15px; }
 .exercise-row + .exercise-row { border-top: 1px solid var(--divider); }
-.btn.start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-.btn.start + .btn.start { margin-top: 8px; }
-.btn.start svg { width: 18px; height: 18px; }
 /* An icon button with a small count in its corner. */
 .count-btn { position: relative; }
 .count-btn .count {
