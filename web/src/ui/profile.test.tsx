@@ -11,12 +11,11 @@ afterEach(cleanup);
 describe('the order of the profile page', () => {
   const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
-  it('is about you and your stats; the gear opens what is about the app, with the legal links', async () => {
+  it('is about your training; the gear opens what is about the app, with the legal links', async () => {
     const user = userEvent.setup();
     renderApp('/profile', makeDevice());
-    await screen.findByRole('button', { name: 'Set up profile' });
+    await screen.findByRole('region', { name: 'Activity' });
     expect(sections()).toEqual(['Stats']);
-    expect(await screen.findByRole('region', { name: 'Activity' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Daily goal' })).not.toBeInTheDocument(); // the goal lives on the Tracker, the weight on Diet
     expect(screen.queryByRole('link', { name: 'Privacy Policy' })).not.toBeInTheDocument();
 
@@ -27,7 +26,7 @@ describe('the order of the profile page', () => {
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
 
     await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await screen.findByRole('button', { name: 'Set up profile' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Activity' })).toBeInTheDocument();
   });
 });
 

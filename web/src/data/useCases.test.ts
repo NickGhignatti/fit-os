@@ -296,14 +296,12 @@ describe('observing', () => {
     expect(await logPlannedMeal(r, MONDAY, { id: 'm', name: 'Lunch', time: '', foods: [] })).toBe(0);
   });
 
-  it('computes daily targets from the profile and the latest weigh-in', async () => {
+  it('splits the daily targets with the latest weigh-in', async () => {
     const r = repos();
-    expect(await nextWhere(observeDailyTargets(r.profile, MONDAY), () => true)).toBeNull();
-    await r.profile.saveProfile({ sex: 'male', birthDate: '1996-10-12', heightCm: 180, activity: 'moderate', pace: 'maintain', customKcal: null, customProtein: null, customCarbs: null, customFat: null, mealNames: null });
+    expect(await nextWhere(observeDailyTargets(r.profile), () => true)).toBeNull();
+    await r.profile.saveProfile({ customKcal: 2400, customProtein: null, customCarbs: null, customFat: null, mealNames: null });
     await r.profile.setWeight('2026-10-01', 82);
     await r.profile.setWeight('2026-10-10', 80);
-    const targets = await nextWhere(observeDailyTargets(r.profile, MONDAY), (t) => t !== null);
-    expect(targets!.nutrients.kcal).toBeCloseTo((10 * 80 + 6.25 * 180 - 5 * 30 + 5) * 1.55);
-    expect(targets!.isCustom).toBe(false);
+    expect((await nextWhere(observeDailyTargets(r.profile), (t) => t !== null))!.protein).toBeCloseTo(80 * 1.8);
   });
 });

@@ -286,8 +286,6 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   background: var(--surface-muted); color: var(--ink-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s ease;
 }
 .choice[aria-checked='true'] { background: var(--accent); color: var(--on-accent); }
-.choice-slider { padding: 12px 16px 6px; border-radius: 18px; background: var(--surface-muted); }
-.choice-slider .target-slider { --track: var(--border); }
 /* A saved workout or diet; the ones followed are tinted. */
 .plan-box { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-radius: 20px; background: var(--surface-muted); transition: background 0.15s ease; }
 .plan-box:has(.switch:checked) { background: color-mix(in oklab, var(--accent-container) 55%, var(--surface)); }
@@ -887,20 +885,15 @@ a.sheet-close svg { width: 24px; height: 24px; }
 .more-btn:active { background: var(--track); }
 
 /* ---- Profile ---------------------------------------------------------------------------- */
-/* The person on top: a round avatar with their details beside it; the whole card opens the editor. */
-.profile-hero {
-  display: flex; align-items: center; gap: 16px; width: 100%; border: 0; text-align: left; cursor: pointer;
-  font: inherit; color: inherit; transition: transform 0.12s ease;
-}
-.profile-hero:active { transform: scale(0.99); }
+/* The person on top: a round avatar with their name beside it. */
+.profile-hero { display: flex; align-items: center; gap: 16px; }
 .avatar {
   flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
-  background: radial-gradient(120% 120% at 20% 0%, #3a3f47 0%, var(--ink) 70%); color: var(--ink-inverse);
+  background: radial-gradient(120% 120% at 20% 0%, #3a3f47 0%, var(--ink) 70%); color: var(--ink-inverse); font-size: 26px; font-weight: 700;
 }
 .avatar svg { width: 30px; height: 30px; }
 .hero-title { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .hero-line { display: block; font-size: 14px; margin-top: 2px; }
-.hero-chevron { font-size: 24px; }
 /* The account card: the handle on top (opens the public profile), then what an account can do. */
 .account-hero {
   display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 2px 0;

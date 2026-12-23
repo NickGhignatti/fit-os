@@ -42,7 +42,7 @@ export const PrivacyPolicy = () => (
 
     <h2>2. The short version</h2>
     <ul>
-      <li>Your workouts, diets, food log, weight and profile stay <strong>on your device</strong>. We do not receive them.</li>
+      <li>Your workouts, diets, food log, weight and targets stay <strong>on your device</strong>. We do not receive them.</li>
       <li>You do not need an account to use the app. An account is only for publishing plans for others.</li>
       <li>Meal photos are sent to us only if you choose to share them, to teach the food recogniser.</li>
       <li>Exercises you add are sent to us only if you choose to share them, to grow the catalogue.</li>
@@ -54,15 +54,15 @@ export const PrivacyPolicy = () => (
     <p>
       The app stores the following in your browser (in its local database, IndexedDB): workout plans and logged
       workouts, diet plans, your food log, foods you created or marked as favourites, packaged products you looked up,
-      your weigh-ins, and your profile (sex, birth date, height, activity level, goal, and any calorie or macro targets
-      you set). If you sign in, the browser also keeps your sign-in session in local storage. The app’s files and its
+      your weigh-ins, and any calorie or macro targets you set. Earlier versions also asked for your sex, birth date,
+      height, activity level and goal: if you entered them, they stay on your device and are no longer used. If you sign in, the browser also keeps your sign-in session in local storage. The app’s files and its
       exercise and food catalogues are cached by the browser so the app works offline.
     </p>
     <p>
       This information includes health-related details. It is processed only on your device, under your control. We
       cannot see it, and we do not use it. It leaves your device only when <em>you</em> choose to send or publish
-      something, as described below. Clearing your browser’s site data deletes it, so use <em>Export backup</em> in your
-      profile to keep a copy.
+      something, as described below. Clearing your browser’s site data deletes it, so use <em>Export backup</em> in
+      Settings to keep a copy.
     </p>
     <p>
       A photo you take to log a meal is looked at by the food recogniser on your device, then forgotten: it is not
@@ -108,7 +108,7 @@ export const PrivacyPolicy = () => (
     <h3>Sharing meal photos</h3>
     <p>
       The photo screen asks once whether you want to help the food recogniser learn; the answer is no unless you choose
-      yes, and you can change it at any time in your profile. If you say yes, each time you log a meal from a photo the
+      yes, and you can change it at any time in Settings. If you say yes, each time you log a meal from a photo the
       app sends us a small copy of the photo (448 pixels on its longest side, re-encoded so that it carries no location
       or camera details) and the names of the foods you confirmed in it. Nothing else goes with it: no account, no name,
       no device identifier. We use these photos only to train the recogniser, which runs on everyone’s device; we do not
@@ -116,9 +116,9 @@ export const PrivacyPolicy = () => (
     </p>
     <h3>Sharing exercises</h3>
     <p>
-      If you turn on sharing, in your profile or when you add an exercise of your own, the app sends us the name, muscles
+      If you turn on sharing, in Settings or when you add an exercise of your own, the app sends us the name, muscles
       and equipment of each new exercise you add. It is off unless you turn it on, and you can turn it off at any time in
-      your profile. Your notes are not sent, and neither is your account, your name or a device identifier. We check each
+      Settings. Your notes are not sent, and neither is your account, your name or a device identifier. We check each
       exercise by hand and may add it to the catalogue that everyone sees. Please do not put anything personal in the name.
     </p>
     <h3>Reports</h3>
@@ -147,8 +147,8 @@ export const PrivacyPolicy = () => (
     <ul>
       <li>To provide the app and your account (performance of a contract).</li>
       <li>To sign you in with Google and to publish what you choose to publish (your consent, which you can withdraw by signing out or deleting your account).</li>
-      <li>To improve the food recogniser with the meal photos you choose to share (your consent, which you can withdraw in your profile).</li>
-      <li>To grow the exercise catalogue with the exercises you choose to share (your consent, which you can withdraw in your profile).</li>
+      <li>To improve the food recogniser with the meal photos you choose to share (your consent, which you can withdraw in Settings).</li>
+      <li>To grow the exercise catalogue with the exercises you choose to share (your consent, which you can withdraw in Settings).</li>
       <li>To keep the service secure, prevent abuse and handle reports (our legitimate interest).</li>
       <li>To comply with the law when required.</li>
     </ul>
@@ -224,7 +224,7 @@ export const TermsOfService = () => (
     <h2>3. Not medical advice</h2>
     <p>
       <strong>Tracker is not medical, dietetic or fitness-professional advice.</strong> Calorie and macro targets are
-      general estimates calculated from the details you enter. Plans, whether yours or published by others, are not
+      yours to set; the split into macros the app suggests is a general estimate. Plans, whether yours or published by others, are not
       reviewed by professionals and may not suit you. Exercise carries risk of injury. Before starting or changing a
       training or eating plan, especially if you have a medical condition, are pregnant, are recovering from injury, or
       have or may have an eating disorder, speak to a qualified professional. Stop and seek help if you feel unwell. You
@@ -295,7 +295,7 @@ export const TermsOfService = () => (
 
     <h2>11. Ending your use</h2>
     <p>
-      You can stop using the app at any time and delete your account in your profile. We may suspend or end the service
+      You can stop using the app at any time and delete your account in Settings. We may suspend or end the service
       or your access as described above. Sections that by their nature should continue (such as 3, 5, 9 and 10) do.
     </p>
 

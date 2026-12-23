@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mealNutrients, nutrientsOnDay, type DietPlan, type Meal } from './diet';
 import { parseFoodId, portionNutrients, portionOf, type FoodItem } from './nutrition';
-import { restingKcal, targetsForProfile } from './nutritionTargets';
 import { addDays, mondayOnOrBefore, planDayOn, weekdayOf } from './plan';
-import { ageOn, defaultProfile } from './profile';
 import { rank } from './textSearch';
 import { nextSessionFrom, pendingSessionOn, trainingDays, type TrainingPlan } from './trainingPlan';
 import {
@@ -202,32 +200,6 @@ describe('nutrition', () => {
     const plan: DietPlan = { id: 'd', name: 'Cut', recurrence: 'weekly', isActive: true, meals: { 2: [meal], 3: [] } };
     expect(nutrientsOnDay(plan, 2)?.protein).toBe(23);
     expect(nutrientsOnDay(plan, 3)).toBeNull();
-  });
-});
-
-describe('targets', () => {
-  it('computes Mifflin–St Jeor resting burn', () => {
-    expect(restingKcal('male', 80, 180, 30)).toBeCloseTo(1780);
-    expect(restingKcal('female', 60, 165, 30)).toBeCloseTo(1320.25);
-  });
-
-  it('prefers the custom calorie target', () => {
-    const t = targetsForProfile({ ...defaultProfile, customKcal: 2000 }, null, null);
-    expect(t).toMatchObject({ isCustom: true, nutrients: { kcal: 2000 } });
-    expect(t?.nutrients.protein).toBeCloseTo(125); // 25% of kcal without a weight
-  });
-
-  it('needs the data to compute, and never goes below the minimum', () => {
-    expect(targetsForProfile(defaultProfile, 70, 30)).toBeNull();
-    const small = { ...defaultProfile, sex: 'female' as const, heightCm: 150, pace: 'lose_fast' as const, activity: 'sedentary' as const };
-    expect(targetsForProfile(small, 45, 60)?.nutrients.kcal).toBe(1200);
-  });
-
-  it('computes age in whole years', () => {
-    const p = { ...defaultProfile, birthDate: '1996-10-17' };
-    expect(ageOn(p, '2026-10-16')).toBe(29);
-    expect(ageOn(p, '2026-10-17')).toBe(30);
-    expect(ageOn(defaultProfile, '2026-10-17')).toBeNull();
   });
 });
 

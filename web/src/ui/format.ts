@@ -1,7 +1,6 @@
 import type { Equipment, ExerciseCategory, ExerciseLevel, Muscle } from '../domain/catalog';
 import type { Nutrients } from '../domain/nutrition';
 import { WEEKDAYS, addDays, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
-import type { ActivityLevel, GoalPace, Sex } from '../domain/profile';
 import { oneRepMax, type ProgressEntry, type Metric } from '../domain/progress';
 import { SET_KINDS, isWorkingSet, kindOf, type Progression, type SetKind } from '../domain/workout';
 
@@ -127,21 +126,6 @@ export const LEVEL_LABEL: Record<ExerciseLevel, string> = { beginner: 'Beginner'
 export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
   strength: 'Strength', stretching: 'Stretching', plyometrics: 'Plyometrics', powerlifting: 'Powerlifting',
   olympic_weightlifting: 'Olympic weightlifting', strongman: 'Strongman', cardio: 'Cardio',
-};
-
-export const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
-
-export const ACTIVITY_LABEL: Record<ActivityLevel, { title: string; description: string }> = {
-  sedentary: { title: 'Sedentary', description: 'Desk job, little or no exercise' },
-  light: { title: 'Lightly active', description: 'Exercise 1–3 days a week' },
-  moderate: { title: 'Moderately active', description: 'Exercise 3–5 days a week' },
-  active: { title: 'Very active', description: 'Hard exercise 6–7 days a week' },
-  very_active: { title: 'Extremely active', description: 'Physical job plus hard training' },
-};
-
-export const PACE_LABEL: Record<GoalPace, string> = {
-  lose_fast: 'Lose 0.75 kg a week', lose: 'Lose 0.5 kg a week', lose_slow: 'Lose 0.25 kg a week',
-  maintain: 'Keep my weight', gain_slow: 'Gain 0.25 kg a week', gain: 'Gain 0.5 kg a week',
 };
 
 /** The meals a day is split into when no diet plans it. */

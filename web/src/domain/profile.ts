@@ -1,39 +1,10 @@
 import type { LocalDate } from './plan';
-import type { Nutrients } from './nutrition';
 
-export type Sex = 'male' | 'female';
-
-/** Multipliers of the resting burn for daily activity, training included (the usual Harris–Benedict factors). */
-export const ACTIVITY_FACTOR = {
-  sedentary: 1.2,
-  light: 1.375,
-  moderate: 1.55,
-  active: 1.725,
-  very_active: 1.9,
-} as const;
-export type ActivityLevel = keyof typeof ACTIVITY_FACTOR;
-
-/** How fast to change weight, in kg per week; negative loses. */
-export const PACE_KG_PER_WEEK = {
-  lose_fast: -0.75,
-  lose: -0.5,
-  lose_slow: -0.25,
-  maintain: 0,
-  gain_slow: 0.25,
-  gain: 0.5,
-} as const;
-export type GoalPace = keyof typeof PACE_KG_PER_WEEK;
-
-/** What the app knows about the user, to work out a daily goal. Everything is optional until set. */
+/** What the user set for themselves. Everything is optional. */
 export interface Profile {
-  readonly sex: Sex | null;
-  readonly birthDate: LocalDate | null;
-  readonly heightCm: number | null;
-  readonly activity: ActivityLevel;
-  readonly pace: GoalPace;
-  /** A calorie target the user chose themselves; replaces the computed one when set. */
+  /** The calories to eat in a day; without them, what the three macros add up to. */
   readonly customKcal: number | null;
-  /** Macro targets in grams the user chose themselves; each replaces its computed value when set. */
+  /** The grams of each macro; one left out is worked out from the calories. */
   readonly customProtein: number | null;
   readonly customCarbs: number | null;
   readonly customFat: number | null;
@@ -52,34 +23,20 @@ export interface WidgetSlot {
   readonly size: WidgetSize;
 }
 
-/** The boards whose widgets can be chosen: the Today page, and the body charts on Diet. */
+/** The boards whose widgets can be chosen. */
 export interface Layouts {
   readonly today?: readonly WidgetSlot[];
-  readonly body?: readonly WidgetSlot[];
 }
 
 /** How many meals a day the user may choose between. */
 export const MAX_MEALS = 8;
 
 export const defaultProfile: Profile = {
-  sex: null,
-  birthDate: null,
-  heightCm: null,
-  activity: 'moderate',
-  pace: 'maintain',
   customKcal: null,
   customProtein: null,
   customCarbs: null,
   customFat: null,
   mealNames: null,
-};
-
-/** Whole years between [birthDate] and [date], like java.time.Period.between(..).years. */
-export const ageOn = (profile: Profile, date: LocalDate): number | null => {
-  if (!profile.birthDate) return null;
-  const [by, bm, bd] = profile.birthDate.split('-').map(Number) as [number, number, number];
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
 };
 
 /** One weigh-in; there is at most one per day. */
@@ -121,10 +78,3 @@ export const weightChange = (weights: readonly WeightEntry[], since: LocalDate):
   const recent = weights.filter((w) => w.date >= since);
   return recent.length < 2 ? null : recent.at(-1)!.kg - recent[0]!.kg;
 };
-
-/** What to eat in a day. */
-export interface DailyTargets {
-  readonly nutrients: Nutrients;
-  /** True when any of the numbers is the user's own rather than computed. */
-  readonly isCustom: boolean;
-}

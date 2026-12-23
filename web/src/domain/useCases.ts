@@ -5,7 +5,6 @@ import { newId } from './id';
 import { sum, type Nutrients } from './nutrition';
 import { targetsForProfile } from './nutritionTargets';
 import { addDays, mondayOnOrBefore, type LocalDate } from './plan';
-import { ageOn, type DailyTargets } from './profile';
 import type {
   DietPlanRepository,
   FoodLogRepository,
@@ -183,11 +182,9 @@ export const observeTrainingWeeks = (
   );
 };
 
-/** The daily targets on [today], from the profile and the latest weigh-in; null until enough is known. */
-export const observeDailyTargets = (repo: ProfileRepository, today: LocalDate): Stream<DailyTargets | null> =>
-  combine([repo.observeProfile(), repo.observeWeights()], (profile, weights) =>
-    targetsForProfile(profile, weights.at(-1)?.kg ?? null, ageOn(profile, today)),
-  );
+/** The daily targets the user set, split with the help of the latest weigh-in; null until they set some. */
+export const observeDailyTargets = (repo: ProfileRepository): Stream<Nutrients | null> =>
+  combine([repo.observeProfile(), repo.observeWeights()], (profile, weights) => targetsForProfile(profile, weights.at(-1)?.kg ?? null));
 
 // ---- Acting -----------------------------------------------------------------
 

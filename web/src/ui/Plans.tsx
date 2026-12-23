@@ -16,8 +16,6 @@ interface DeleteText {
 }
 
 export interface PlanTexts extends DeleteText {
-  /** "workout" or "diet": used in sentences. */
-  readonly noun: string;
   readonly newLabel: string;
   readonly defaultName: string;
   readonly daily: string;
@@ -25,7 +23,6 @@ export interface PlanTexts extends DeleteText {
 }
 
 export const TRAINING_TEXTS: PlanTexts = {
-  noun: 'workout',
   newLabel: 'New workout',
   defaultName: 'Workout',
   daily: 'The same workout every day',

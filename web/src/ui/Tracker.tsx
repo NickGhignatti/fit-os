@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, type CSSProperties } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { eaten, emptyDay, withGrams, withoutEntry, type FoodLogDay, type FoodLogEntry } from '../domain/foodLog';
 import { clockNow, mealAt } from '../domain/mealTime';
@@ -164,18 +164,14 @@ export const Tracker = () => {
   const profile = useStream((c) => c.repos.profile.observeProfile());
   const plan = useStream((c) => mapStream(c.repos.dietPlans.observeActivePlan(), (active) => ({ active })));
   const days = useStream((c) => c.repos.foodLog.observeDays(monday, addDays(monday, 6)), [monday]);
-  const loaded = useStream((c) => observeDailyTargets(c.repos.profile, date), [date]);
-  // Going to another day keeps the last targets until its own are read, so the page doesn't blink.
-  const kept = useRef(loaded);
-  if (loaded !== undefined) kept.current = loaded;
-  const targets = kept.current;
+  const targets = useStream((c) => observeDailyTargets(c.repos.profile));
 
   if (!days || !plan || !profile || targets === undefined) return <Loading />;
 
   const go = (d: LocalDate) => setParams(d === now ? {} : { date: d }, { replace: true });
   const logDay = days.find((d) => d.date === date) ?? emptyDay(date);
   const day = calorieDay(logDay, plan.active, mealNamesOf(profile));
-  const goal = targets?.nutrients.kcal ?? day.planned?.kcal;
+  const goal = targets?.kcal ?? day.planned?.kcal;
   // Food from the round button goes to the meal for the time of day; the picker can change it.
   const meal = day.meals[mealAt(day.meals.map((m) => ({ name: m.name, time: m.planned?.time })), clockNow())];
   const pickLink = (name: string, extra = '') => `/food/pick?date=${date}&meal=${encodeURIComponent(name)}${extra}`;
@@ -189,9 +185,9 @@ export const Tracker = () => {
         </>
       } />
 
-      <EnergyCard label="Daily energy balance" eaten={day.eaten} goal={goal} goalLabel={targets ? 'goal' : 'planned'} macroGoals={targets?.nutrients}
+      <EnergyCard label="Daily energy balance" eaten={day.eaten} goal={goal} goalLabel={targets ? 'goal' : 'planned'} macroGoals={targets ?? undefined}
         action={<button className="icon-btn" aria-label="Edit daily targets" onClick={() => setOpen('targets')}>{Icons.pencil}</button>}>
-        <span><Link to="/profile">Set up your profile</Link> to get a daily goal, <button className="link" onClick={() => setOpen('targets')}>set your own targets</button>, or plan your diet with foods from the database.</span>
+        <span><button className="link" onClick={() => setOpen('targets')}>Set your daily targets</button>, or plan your diet with foods from the database.</span>
       </EnergyCard>
       <WeekCalories week={Array.from({ length: 7 }, (_, i) => addDays(monday, i))} days={days} date={date} goal={goal} onPick={go} />
 

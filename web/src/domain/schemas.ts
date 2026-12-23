@@ -178,18 +178,14 @@ export const foodLogDaySchema: Schema<FoodLogDay> = z.object({
 const widgetSlots = z.array(z.object({ id: text(40), size: z.enum(['half', 'full']) })).max(40);
 
 export const profileSchema: Schema<Profile> = z.object({
-  sex: z.enum(['male', 'female']).nullable(),
-  birthDate: date.nullable(),
-  heightCm: count(300).nullable(),
-  activity: z.enum(['sedentary', 'light', 'moderate', 'active', 'very_active']),
-  pace: z.enum(['lose_fast', 'lose', 'lose_slow', 'maintain', 'gain_slow', 'gain']),
+  // Older files also carry sex, age, height, activity and goal: unknown keys are left out.
   customKcal: count(20_000).nullable(),
   // Added later: files written before have no such keys.
   customProtein: count(2_000).nullable().default(null),
   customCarbs: count(2_000).nullable().default(null),
   customFat: count(2_000).nullable().default(null),
   mealNames: z.array(z.string().trim().min(1).max(40)).min(1).max(MAX_MEALS).nullable().default(null),
-  layout: z.object({ today: widgetSlots.optional(), body: widgetSlots.optional() }).optional(),
+  layout: z.object({ today: widgetSlots.optional() }).optional(),
 });
 
 const bodyComposition = z.object(Object.fromEntries(

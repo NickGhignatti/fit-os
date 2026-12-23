@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import { useContainer, useStream } from '../app/hooks';
 import { targetsForProfile } from '../domain/nutritionTargets';
-import { ageOn, type Profile } from '../domain/profile';
-import { parseNumber, today } from './format';
+import type { Profile } from '../domain/profile';
+import { parseNumber } from './format';
 import { Loading, Modal, RoundActions } from './kit';
 
 type TargetKey = 'customKcal' | 'customProtein' | 'customCarbs' | 'customFat';
@@ -30,7 +30,7 @@ const MACROS: readonly Macro[] = [
   { key: 'customFat', nutrient: 'fat', label: 'Fat', unit: 'g', min: 0, max: 1_000, color: 'var(--fat)', kcalPerGram: 9, sliderMax: 200 },
 ];
 const FIELDS: readonly Field[] = [CALORIES, ...MACROS];
-const AUTOMATIC = { customKcal: null, customProtein: null, customCarbs: null, customFat: null } as const;
+const NO_TARGETS = { customKcal: null, customProtein: null, customCarbs: null, customFat: null } as const;
 
 const KCAL_STEP = 50;
 /** Where − and + start from when nothing is known yet. */
@@ -42,7 +42,7 @@ const RING_GAP = 5;
 
 const text = (n: number | null) => (n === null ? '' : String(Math.round(n * 10) / 10));
 
-/** The day's targets: calories in a ring split by macro, and a slider per macro. What is left automatic follows the rest. */
+/** The day's targets: calories in a ring split by macro, and a slider per macro. A macro left automatic follows the rest. */
 const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightKg: number | null; onClose: () => void }) => {
   const { repos } = useContainer();
   const [typed, setTyped] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, text(profile[f.key])])) as Record<TargetKey, string>);
@@ -54,7 +54,10 @@ const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightK
     return typed[key].trim() === '' || (n !== null && n >= min && n <= max);
   };
   const own = Object.fromEntries(FIELDS.map((f) => [f.key, isValid(f) ? numbers[f.key] : null])) as Record<TargetKey, number | null>;
-  const result = targetsForProfile({ ...profile, ...own }, weightKg, ageOn(profile, today()))?.nutrients;
+  const result = targetsForProfile({ ...profile, ...own }, weightKg);
+
+  const isEmpty = FIELDS.every((f) => typed[f.key].trim() === '');
+  const canSave = FIELDS.every(isValid) && (isEmpty || result !== null);
 
   const kcalOf = (m: Macro) => (result ? result[m.nutrient] * m.kcalPerGram : 0);
   const macroKcal = MACROS.reduce((total, m) => total + kcalOf(m), 0);
@@ -69,11 +72,12 @@ const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightK
       placeholder={result ? String(Math.round(result[f.nutrient])) : '–'} aria-invalid={!isValid(f)} aria-describedby={isValid(f) ? undefined : `${f.key}-error`}
       onFocus={(e) => e.target.select()} onChange={(e) => set(f.key, e.target.value)} />
   );
+  // Calories can only be worked out from all three macros, a macro only once there are calories.
   const auto = (f: Field) => {
     const isAuto = typed[f.key].trim() === '';
-    return (
-      <button type="button" className={`auto-pill ${isAuto ? 'on' : ''}`} aria-label={`Automatic ${f.label.toLowerCase()}`} aria-pressed={isAuto} disabled={isAuto && !result}
-        onClick={() => set(f.key, isAuto ? String(Math.round(result![f.nutrient])) : '')}>Auto</button>
+    return result && (f !== CALORIES || MACROS.every((m) => own[m.key] !== null)) && (
+      <button type="button" className={`auto-pill ${isAuto ? 'on' : ''}`} aria-label={`Automatic ${f.label.toLowerCase()}`} aria-pressed={isAuto}
+        onClick={() => set(f.key, isAuto ? String(Math.round(result[f.nutrient])) : '')}>Auto</button>
     );
   };
   const error = (f: Field) => !isValid(f) && <p id={`${f.key}-error`} className="danger-text small">Between {f.min} and {f.max} {f.unit}.</p>;
@@ -81,7 +85,7 @@ const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightK
   let drawn = 0;
   return (
     <Modal title="Daily targets" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (FIELDS.every(isValid)) save(numbers); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (canSave) save(numbers); }}>
         <div className="target-kcal">
           <button type="button" className="step-btn" aria-label="Less: Calories" onClick={() => moveKcal(Math.ceil(kcal / KCAL_STEP) * KCAL_STEP - KCAL_STEP)}>−</button>
           <div className="target-ring">
@@ -120,11 +124,12 @@ const TargetsForm = ({ profile, weightKg, onClose }: { profile: Profile; weightK
           );
         })}
 
+        {!isEmpty && !result && FIELDS.every(isValid) && <p className="small muted" role="status">Set the calories, or all three macros.</p>}
         {result && Math.abs(macroKcal - result.kcal) > result.kcal * 0.05 && (
           <p className="small muted" role="status">Your macros add up to {Math.round(macroKcal)} kcal, which differs from {Math.round(result.kcal)} kcal.</p>
         )}
-        <button type="button" className="link target-reset" disabled={FIELDS.every((f) => profile[f.key] === null)} onClick={() => save(AUTOMATIC)}>Reset to automatic</button>
-        <RoundActions label="Save" disabled={!FIELDS.every(isValid)} onClose={onClose} />
+        <button type="button" className="link target-reset" disabled={FIELDS.every((f) => profile[f.key] === null)} onClick={() => save(NO_TARGETS)}>Remove targets</button>
+        <RoundActions label="Save" disabled={!canSave} onClose={onClose} />
       </form>
     </Modal>
   );

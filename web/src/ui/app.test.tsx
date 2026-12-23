@@ -395,12 +395,10 @@ describe('the calorie tracker', () => {
 });
 
 describe('custom daily targets', () => {
-  it('sets calories and macros from the pencil on the Tracker, and shows progress against them', async () => {
+  it('sets calories and macros from the Tracker, and shows progress against them', async () => {
     const user = userEvent.setup();
     renderApp('/tracker');
-    expect(await screen.findByText(/Set up your profile/)).toBeInTheDocument(); // nothing known yet
-
-    await user.click(screen.getByRole('button', { name: 'Edit daily targets' }));
+    await user.click(await screen.findByRole('button', { name: 'Set your daily targets' })); // nothing set yet
     const form = await targetsForm();
     await user.type(within(form).getByLabelText('Calories (kcal)'), '2200');
     await user.type(within(form).getByLabelText('Protein (g)'), '160');
@@ -417,12 +415,11 @@ describe('custom daily targets', () => {
     expect(within(card).getByRole('progressbar', { name: 'Protein eaten' })).toBeInTheDocument();
   });
 
-  it('shows the automatic value as a hint, reflects it back when reopened, and resets', async () => {
+  it('shows the automatic macros as a hint, reflects them back when reopened, and removes the targets', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     await device.repos.profile.saveProfile({
-      sex: 'male', birthDate: '1996-01-01', heightCm: 180, activity: 'moderate', pace: 'maintain',
-      customKcal: null, customProtein: null, customCarbs: null, customFat: null, mealNames: null,
+      customKcal: 2759, customProtein: null, customCarbs: null, customFat: null, mealNames: null,
     });
     await device.repos.profile.setWeight('2026-10-01', 80);
     renderApp('/tracker', device);
@@ -430,7 +427,7 @@ describe('custom daily targets', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit daily targets' }));
     const form = await targetsForm();
     expect(within(form).getByLabelText('Protein (g)')).toHaveAttribute('placeholder', '144');
-    expect(within(form).getByRole('button', { name: 'Reset to automatic' })).toBeDisabled();
+    expect(within(form).queryByRole('button', { name: 'Automatic calories' })).not.toBeInTheDocument(); // nothing to work them out from
 
     // a slider sets its own macro, the automatic ones make room, and Auto gives it back
     const carbs = Number(within(form).getByLabelText('Carbs (g)').getAttribute('placeholder'));
@@ -441,7 +438,6 @@ describe('custom daily targets', () => {
     expect(within(form).getByLabelText('Protein (g)')).toHaveValue('');
     await user.click(within(form).getByRole('button', { name: 'More: Calories' }));
     expect(within(form).getByLabelText('Calories (kcal)')).toHaveValue('2800'); // from 2759, on to the next fifty
-    await user.click(within(form).getByRole('button', { name: 'Automatic calories' }));
 
     await user.type(within(form).getByLabelText('Protein (g)'), '200');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -450,9 +446,9 @@ describe('custom daily targets', () => {
     await user.click(screen.getByRole('button', { name: 'Edit daily targets' }));
     const again = await targetsForm();
     expect(within(again).getByLabelText('Protein (g)')).toHaveValue('200');
-    expect(within(again).getByLabelText('Calories (kcal)')).toHaveValue(''); // still automatic
-    await user.click(within(again).getByRole('button', { name: 'Reset to automatic' }));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Daily energy balance' })).toHaveTextContent('0 / 144 g'));
+    expect(within(again).getByLabelText('Fat (g)')).toHaveValue(''); // still automatic
+    await user.click(within(again).getByRole('button', { name: 'Remove targets' }));
+    expect(await screen.findByRole('button', { name: 'Set your daily targets' })).toBeInTheDocument();
   });
 
   it('refuses out-of-range numbers and explains what the macros add up to', async () => {
@@ -467,6 +463,8 @@ describe('custom daily targets', () => {
     await user.clear(within(form).getByLabelText('Calories (kcal)'));
 
     await user.type(within(form).getByLabelText('Protein (g)'), '150');
+    expect(within(form).getByRole('status')).toHaveTextContent('Set the calories, or all three macros.');
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.type(within(form).getByLabelText('Carbs (g)'), '250');
     await user.type(within(form).getByLabelText('Fat (g)'), '70');
     expect(within(form).getByLabelText('Calories (kcal)')).toHaveAttribute('placeholder', '2230'); // from the macros
@@ -478,28 +476,14 @@ describe('custom daily targets', () => {
   });
 });
 
-describe('the profile', () => {
-  it('works out a daily goal from the profile and a weigh-in logged on Diet', async () => {
+describe('weigh-ins', () => {
+  it('are logged on Diet, with more measures behind an arrow, and charted in Stats', async () => {
     const user = userEvent.setup();
-    renderApp('/profile');
-    await user.click(await screen.findByRole('button', { name: 'Set up profile' }));
-    const form = await dialog('Edit profile');
-    await user.click(within(form).getByRole('radio', { name: 'Male' }));
-    fireEvent.change(within(form).getByRole('slider', { name: 'Goal' }), { target: { value: '0' } });
-    fireEvent.change(within(form).getByLabelText('Birth date'), { target: { value: '1996-01-01' } });
-    await user.type(within(form).getByLabelText('Height (cm)'), '180');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toHaveTextContent(/180 cm.*Lose 0.75 kg a week/);
-
-    await user.click(screen.getByRole('link', { name: 'Diet' }));
+    renderApp('/food');
     await chooseFromMenu(user, 'Diet actions', 'Log weight');
     await user.type(await screen.findByLabelText('Weight (kg)'), '80');
     await user.click(within(await dialog('Weight')).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Logged 80 kg')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Tracker' }));
-    expect(await screen.findByText(/^of \d+ goal$/)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('link', { name: 'Diet' }));
     expect(await screen.findByRole('region', { name: 'Weight' })).toHaveTextContent('80 kg');
 
     // more than weight: the arrow opens what a body-composition scale reports

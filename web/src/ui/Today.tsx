@@ -12,6 +12,7 @@ import { useToast } from './hooks';
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NextMealWidget, foodWidgets } from './FoodWidgets';
+import { TargetsDialog } from './TargetsDialog';
 import { trainingWidgets } from './TrainingWidgets';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
@@ -44,9 +45,10 @@ export const Today = () => {
   const profile = useStream((c) => c.repos.profile.observeProfile());
   const names = profile ? mealNamesOf(profile) : DEFAULT_MEALS;
   const calories = useStream((c) => observeCalorieDay(c.repos, date, names), [date, names.join('\n')]);
-  const targets = useStream((c) => observeDailyTargets(c.repos.profile, date), [date]);
+  const targets = useStream((c) => observeDailyTargets(c.repos.profile));
   const weights = useStream((c) => c.repos.profile.observeWeights());
   const [weighing, setWeighing] = useState(false);
+  const [targeting, setTargeting] = useState(false);
   const [slide, setSlide] = useState(0);
 
   // `null` means "not enough data"; `undefined` means "still loading".
@@ -169,8 +171,8 @@ export const Today = () => {
         {
           id: 'energy', group: 'Food', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full', 'half'],
           render: () => (
-            <EnergyCard label="Energy consumed" eaten={calories.eaten} goal={targets?.nutrients.kcal} macroGoals={targets?.nutrients}>
-              <span><Link to="/profile">Set up your profile</Link> to get a daily goal.</span>
+            <EnergyCard label="Energy consumed" eaten={calories.eaten} goal={targets?.kcal} macroGoals={targets ?? undefined}>
+              <span><button className="link" onClick={() => setTargeting(true)}>Set your daily targets</button> to see what is left.</span>
             </EnergyCard>
           ),
         },
@@ -180,7 +182,7 @@ export const Today = () => {
           render: (size) => (!eatsByPlan ? null : size === 'full' ? meals : <NextMealWidget meal={mealsLeft[0]} />),
         },
         ...trainingWidgets(weeks, date),
-        ...foodWidgets({ date, day: calories, goals: targets?.nutrients, link: foodLink }),
+        ...foodWidgets({ date, day: calories, goals: targets ?? undefined, link: foodLink }),
         {
           id: 'composition', group: 'Body', title: 'Body composition', description: 'Lean mass, muscle, water and fat on the figure', sizes: ['full'],
           render: () => <CompositionCard entries={weights} onLog={() => setWeighing(true)} />,
@@ -195,6 +197,7 @@ export const Today = () => {
         { label: 'Photo of a meal', short: 'Photo', icon: Icons.camera, onSelect: () => navigate(foodLink().replace('/food/pick', '/food/photo')) },
         { label: 'Weight', icon: Icons.weight, onSelect: () => setWeighing(true) },
       ]} />
+      {targeting && <TargetsDialog onClose={() => setTargeting(false)} />}
       {weighing && <WeightDialog date={date} onClose={() => setWeighing(false)} />}
     </div>
   );
