@@ -9,45 +9,30 @@ import { kindOf, secondsOf, type SetPlan } from '../domain/workout';
 import { KIND_LABEL, dayName, describeProgression, formatKg, parseNumber, shortDayName, setSummary, setWork } from './format';
 import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader } from './kit';
 import { PlanMenu, TRAINING_TEXTS, usePlanDay } from './Plans';
-import { SetKindPicker } from './SetFields';
+import { AmountFields, SetKindPicker, amountText, parseAmount } from './SetFields';
 import { ShareButton } from './Transfer';
 import { ExerciseDialog, restLine } from './WorkoutCard';
 
 const PlannedSetDialog = ({ number, set, onSave, onDelete, onClose }: {
   number: number; set: PlannedSet; onSave: (set: SetPlan) => void; onDelete: () => void; onClose: () => void;
 }) => {
-  const [reps, setReps] = useState(String(set.reps));
-  const [seconds, setSeconds] = useState(secondsOf(set) === null ? '' : String(secondsOf(set)));
-  const [weight, setWeight] = useState(set.weight === null ? '' : String(set.weight));
+  const [amount, setAmount] = useState(amountText(set));
   const [kind, setKind] = useState(kindOf(set));
-  const r = parseNumber(reps);
-  const sec = parseNumber(seconds);
-  const w = parseNumber(weight);
-  const valid = r !== null && r >= 1 && Number.isInteger(r)
-    && (seconds.trim() === '' || (sec !== null && sec >= 1 && Number.isInteger(sec)))
-    && (weight.trim() === '' || (w !== null && w >= 0));
+  const parsed = parseAmount(amount);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return;
-    onSave({ reps: r, weight: w, seconds: sec, kind });
+    if (!parsed) return;
+    onSave({ ...parsed, kind });
     onClose();
   };
   return (
     <Modal title={`Set ${number}`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <SetKindPicker value={kind} onChange={setKind} />
-        <div className="row">
-          <label className="stack grow"><span className="small muted">Reps</span>
-            <input className="field" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} /></label>
-          <label className="stack grow"><span className="small muted">Seconds</span>
-            <input className="field" inputMode="numeric" value={seconds} onChange={(e) => setSeconds(e.target.value)} /></label>
-          <label className="stack grow"><span className="small muted">kg</span>
-            <input className="field" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} /></label>
-        </div>
-        <p className="small muted">Leave kg empty for bodyweight. Seconds are for timed sets: a 45 s hold is 1 rep of 45 seconds.</p>
+        <AmountFields value={amount} onChange={setAmount} />
         <div className="actions">
           <button type="button" className="btn danger" onClick={() => { onDelete(); onClose(); }}>Delete set</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
+          <button type="submit" className="btn" disabled={!parsed}>Save</button>
         </div>
       </form>
     </Modal>

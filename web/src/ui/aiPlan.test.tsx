@@ -114,6 +114,7 @@ describe('creating a plan with an AI', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Review plan' }));
 
     const review = await screen.findByRole('dialog', { name: 'Review the plan' });
+    await user.click(within(review).getByRole('button', { name: /^Rest between sets, everywhere/ }));
     await user.click(within(within(review).getByRole('radiogroup', { name: 'Rest between sets, everywhere' })).getByRole('radio', { name: 'Off' }));
     await user.type(within(review).getByLabelText('Pull-ups load in kg'), '10');
     await user.click(within(review).getByRole('button', { name: 'Remove Wall sit' }));
@@ -123,6 +124,7 @@ describe('creating a plan with an AI', () => {
     const back = await screen.findByRole('dialog', { name: 'Create with AI' }); // the answer is still there
     await user.click(within(back).getByRole('button', { name: 'Review plan' }));
     const again = await screen.findByRole('dialog', { name: 'Review the plan' });
+    await user.click(within(again).getByRole('button', { name: /^Rest between sets, everywhere/ }));
     await user.click(within(within(again).getByRole('radiogroup', { name: 'Rest between sets, everywhere' })).getByRole('radio', { name: 'Off' }));
     await user.type(within(again).getByLabelText('Pull-ups load in kg'), '10');
     await user.click(within(again).getByRole('button', { name: 'Remove Wall sit' }));

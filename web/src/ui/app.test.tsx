@@ -774,7 +774,9 @@ describe('resting between sets', () => {
     renderApp(`/workouts/plan/${plan.id}`, device);
     await chooseFromMenu(user, 'Squat options', 'Edit');
     const edit = await dialog('Edit exercise');
+    await user.click(within(edit).getByRole('button', { name: /^Rest between sets/ }));
     await user.click(within(within(edit).getByRole('radiogroup', { name: 'Rest between sets' })).getByRole('radio', { name: '45s' }));
+    await user.click(within(edit).getByRole('button', { name: /^Rest after the exercise/ }));
     await user.click(within(within(edit).getByRole('radiogroup', { name: 'Rest after the exercise' })).getByRole('radio', { name: '3m' }));
     await user.click(within(edit).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Squat' })).toHaveTextContent('Rest 45s between sets · 3m after'));

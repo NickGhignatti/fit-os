@@ -1,7 +1,9 @@
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Nutrients } from '../domain/nutrition';
+import { DEFAULT_REST } from '../domain/workout';
 import { formatRest } from './format';
+import { TimeWheel } from './TimeWheel';
 
 /** A dialog that slides up on phones. Closes on Escape and on a tap outside. */
 export const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => {
@@ -467,15 +469,30 @@ const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180, 240, 300];
 export const restChoices = (value: number | null): number[] =>
   [...new Set(value === null ? REST_CHOICES : [...REST_CHOICES, value])].sort((a, b) => a - b);
 
-/** A rest time as a row of choices; [value] is null when none is picked (say, exercises that differ). */
-export const RestPicker = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => (
-  <div className="stack">
-    <span className="small muted">{label}</span>
-    <div className="pills" role="radiogroup" aria-label={label}>
-      {restChoices(value).map((s) => (
-        <button key={s} type="button" role="radio" aria-checked={s === value} className={`pill ${s === value ? 'on' : ''}`}
-          onClick={() => onChange(s)}>{formatRest(s)}</button>
-      ))}
+const QUICK_RESTS = [0, 45, 60, 90, 120, 180];
+
+/**
+ * A rest time on one line; a tap opens the wheels and the usual times. [value] is null when none
+ * is picked (say, exercises that differ).
+ */
+export const RestPicker = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="stack">
+      <button type="button" className={`more-toggle ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="grow">{label}</span><span className="small">{value === null ? 'Mixed' : formatRest(value)}</span>{Icons.chevron}
+      </button>
+      {open && (
+        <>
+          <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
+          <div className="quick-times" role="radiogroup" aria-label={label}>
+            {QUICK_RESTS.map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={s === value} className={`quick-time ${s === value ? 'on' : ''}`}
+                onClick={() => onChange(s)}>{formatRest(s)}</button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
-  </div>
-);
+  );
+};
