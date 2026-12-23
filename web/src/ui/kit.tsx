@@ -107,9 +107,10 @@ const Glyph = ({ d }: { d: string }) => (
   </svg>
 );
 
-/** Line icons for the actions of the +. */
+/** Line icons for the round button and its actions. */
 export const Icons = {
   plus: <Glyph d="M12 5v14M5 12h14" />,
+  grid: <Glyph d="M5 3.5h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4a1.5 1.5 0 0 1 1.5-1.5zM15 3.5h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4a1.5 1.5 0 0 1 1.5-1.5zM5 13.5h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4a1.5 1.5 0 0 1 1.5-1.5zM17 13.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />,
   search: <Glyph d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" />,
   scan: <Glyph d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8" />,
   camera: <Glyph d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />,
@@ -157,11 +158,11 @@ export interface FabAction {
 }
 
 /**
- * The round + in the bottom-right corner of a screen. Its actions always fan out around it on a
- * quarter circle, from straight up to straight left, over a frosted backdrop; a lone action sits
- * halfway, up and to the left.
+ * The round button in the bottom-right corner of a screen, a + unless [icon] is given. Its actions
+ * always fan out around it on a quarter circle, from straight up to straight left, over a frosted
+ * backdrop; a lone action sits halfway, up and to the left.
  */
-export const Fab = ({ label, actions }: { label: string; actions: readonly FabAction[] }) => {
+export const Fab = ({ label, icon = Icons.plus, actions }: { label: string; icon?: ReactNode; actions: readonly FabAction[] }) => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -193,7 +194,7 @@ export const Fab = ({ label, actions }: { label: string; actions: readonly FabAc
           </div>
         )}
         <button className="fab" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {Icons.plus}
+          {open ? Icons.plus : icon /* styles.css turns the open + into an X */}
         </button>
       </div>
     </>

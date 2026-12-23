@@ -34,7 +34,7 @@ const chooseFromMenu = async (user: ReturnType<typeof userEvent.setup>, menu: st
   await user.click(await screen.findByRole('button', { name: entry }));
 };
 
-/** Opens "Add a workout" from the + of Workouts and picks a way to add one. */
+/** Opens "Add a workout" from the round button of Workouts and picks a way to add one. */
 const addWorkout = async (user: ReturnType<typeof userEvent.setup>, entry: string) => {
   await chooseFromMenu(user, 'Workout actions', 'Add a workout');
   await user.click(within(await dialog('Add a workout')).getByRole('button', { name: entry }));
@@ -720,7 +720,7 @@ describe('following several workouts at once', () => {
     expect(screen.queryByRole('link', { name: 'Continue Lifting' })).not.toBeInTheDocument();
   });
 
-  it('opens the library and saves a record from the +', async () => {
+  it('opens the library and saves a record from the round button', async () => {
     const user = userEvent.setup();
     renderApp('/workouts');
     await chooseFromMenu(user, 'Workout actions', 'Library');

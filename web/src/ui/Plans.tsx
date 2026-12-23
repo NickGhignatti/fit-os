@@ -26,7 +26,7 @@ export const TRAINING_TEXTS: PlanTexts = {
   noun: 'workout',
   newLabel: 'New workout',
   defaultName: 'Workout',
-  empty: 'No workouts yet.\nTap + to create a daily or weekly one.',
+  empty: 'No workouts yet.\nAdd a daily or weekly one.',
   daily: 'The same workout every day',
   weekly: 'Its own workout on each day of the week',
   deleteMessage: 'Its exercises will be removed. Workouts you already logged from it are kept.',

@@ -117,14 +117,14 @@ export const Workouts = () => {
       ) : weeks.length === 0 ? (
         <Empty>
           No active workout.<br />
-          Open <button className="link" onClick={() => setOpen('list')}>your workouts</button> to switch one on, or tap + to create one.
+          Open <button className="link" onClick={() => setOpen('list')}>your workouts</button> to switch one on, or <button className="link" onClick={() => setOpen('add')}>add a new one</button>.
         </Empty>
       ) : (
         <section className="training-week" aria-label="This week">
           <WeekCarousel weeks={weeks} date={date} start={params.get('date')} />
         </section>
       )}
-      <Fab label="Workout actions" actions={[
+      <Fab label="Workout actions" icon={Icons.grid} actions={[
         { label: 'Library', icon: Icons.search, onSelect: () => navigate('/workouts?tab=library') },
         { label: 'Save a record', short: 'Record', icon: Icons.record, onSelect: () => setOpen('record') },
         { label: 'Progress', icon: Icons.flame, onSelect: () => navigate('/workouts?tab=progress') },
@@ -145,7 +145,7 @@ export const Workouts = () => {
       {open === 'list' && (
         <Modal title="Your workouts" onClose={close}>
           {sorted.length === 0
-            ? <p className="muted">No workouts yet. Tap + to create one.</p>
+            ? <p className="muted">No workouts yet. <button className="link" onClick={() => setOpen('add')}>Add one</button></p>
             : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={trainingSummary} href={href} onOpen={close} />}
         </Modal>
       )}
