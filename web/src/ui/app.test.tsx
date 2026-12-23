@@ -548,7 +548,7 @@ describe('moving a plan to another device', () => {
     renderApp('/workouts', laptop);
     await addWorkout(user, 'Receive from another device');
     const receive = await dialog('Receive from another device');
-    await user.type(within(receive).getByLabelText('Transfer code'), code.toLowerCase());
+    await user.type(within(receive).getByLabelText('Code or link'), code.toLowerCase());
     await user.click(within(receive).getByRole('button', { name: 'Receive' }));
 
     expect(await screen.findByText(/Imported workout plan “Strength”/)).toBeInTheDocument();
@@ -562,12 +562,12 @@ describe('moving a plan to another device', () => {
     renderApp('/workouts', makeDevice(new InMemoryTransferGateway()));
     await addWorkout(user, 'Receive from another device');
     const receive = await dialog('Receive from another device');
-    await user.type(within(receive).getByLabelText('Transfer code'), 'K7QM2-X9RTA');
+    await user.type(within(receive).getByLabelText('Code or link'), 'K7QM2-X9RTA');
     await user.click(within(receive).getByRole('button', { name: 'Receive' }));
     expect(await within(receive).findByRole('alert')).toHaveTextContent(/No transfer found/);
 
-    await user.clear(within(receive).getByLabelText('Transfer code'));
-    await user.type(within(receive).getByLabelText('Transfer code'), 'nope');
+    await user.clear(within(receive).getByLabelText('Code or link'));
+    await user.type(within(receive).getByLabelText('Code or link'), 'nope');
     await user.click(within(receive).getByRole('button', { name: 'Receive' }));
     expect(await within(receive).findByRole('alert')).toHaveTextContent(/doesn't look like a code/);
   }, 20_000);

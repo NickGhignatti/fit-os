@@ -1,6 +1,6 @@
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { CommunityPlanScreen, CommunityScreen } from '../ui/Community';
+import { CommunityPlanScreen, CommunityScreen, SharedPlanScreen } from '../ui/Community';
 import { Day } from '../ui/Day';
 import { DietPlanScreen, Food } from '../ui/Diet';
 import { ExerciseDetail, ExercisePicker } from '../ui/Exercises';
@@ -84,6 +84,7 @@ export const App = () => {
               <Route path="/food/pick" element={<FoodPicker />} />
               <Route path="/food/photo" element={<PhotoFoods />} />
               <Route path="/import" element={<ImportShared />} />
+              <Route path="/shared" element={<SharedPlanScreen />} />
               <Route path="/community" element={<CommunityScreen />} />
               <Route path="/community/:id" element={<CommunityPlanScreen />} />
               <Route path="/tracker" element={<Tracker />} />

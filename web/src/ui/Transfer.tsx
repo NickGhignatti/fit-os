@@ -8,7 +8,9 @@ import { importEnvelope, prepareTrainingPlan, storeTrainingPlan, type PlanPrepar
 import { fixPrompt } from '../data/importProblems';
 import { catalogLinker } from '../domain/catalog';
 import { normalizeCode } from '../transfer/code';
+import { planLink } from '../transfer/planLink';
 import { envelopeFile, receiveTransfer, sendTransfer, type SentTransfer, type TransferKind } from '../transfer/transfer';
+import type { PlanKind } from '../community/ports';
 import type { DietPlan } from '../domain/diet';
 import type { TrainingPlan } from '../domain/trainingPlan';
 import { PublishDialog } from './Community';
@@ -104,6 +106,7 @@ const MESSAGES = {
 
 const ReceiveDialog = ({ onClose }: { onClose: () => void }) => {
   const { transfer, store } = useContainer();
+  const navigate = useNavigate();
   const toast = useToast();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,6 +114,8 @@ const ReceiveDialog = ({ onClose }: { onClose: () => void }) => {
   const [scanning, setScanning] = useState(false);
 
   const receive = async (input: string) => {
+    const link = /\/shared(#[\w-]+)/.exec(input);
+    if (link) return navigate(`/shared${link[1]}`);
     if (!transfer) return;
     setBusy(true);
     setProblem(null);
@@ -151,9 +156,9 @@ const ReceiveDialog = ({ onClose }: { onClose: () => void }) => {
   return (
     <Modal title="Receive from another device" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted">Enter the code shown on the other device. The item is copied here as a new one.</p>
+        <p className="muted">Enter the code shown on the other device, or paste a link to a plan. The item is copied here as a new one.</p>
         <input className="field" value={text} placeholder="K7QM2-X9RTA" autoCapitalize="characters" autoComplete="off"
-          aria-label="Transfer code" onChange={(e) => setText(e.target.value)} />
+          aria-label="Code or link" onChange={(e) => setText(e.target.value)} />
         {problem && <p className="danger-text" role="alert">{problem}</p>}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={() => setScanning(true)}>Scan QR</button>
@@ -240,29 +245,46 @@ interface Shared {
   readonly title: string;
 }
 
+/** Hands a link to the plan to the share sheet, or to the clipboard where there is none. */
+const useShareLink = () => {
+  const toast = useToast();
+  return async (kind: PlanKind, plan: TrainingPlan | DietPlan) => {
+    const url = await planLink(window.location.origin, kind, plan).catch(() => null); // an old browser cannot compress
+    if (!url) return toast('This plan is too big for a link. Use “Share as file” instead.');
+    try {
+      if (navigator.share) return await navigator.share({ title: plan.name, url });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return; // the sheet was closed
+    }
+    await navigator.clipboard.writeText(url).then(() => toast('Link copied. Paste it in a chat.'), () => toast('Could not copy the link. Use “Share as file” instead.'));
+  };
+};
+
 /**
- * How to share a plan, workout or day: "Share as file" (anyone can import it) and, when sending is
- * set up, "Send with a code" to your own other device.
+ * How to share a plan, workout or day: "Send a link" for a plan, "Share as file" (anyone can import
+ * it) and, when sending is set up, "Send with a code" to your own other device.
  */
 export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: () => void }) => {
   const { transfer, community } = useContainer();
   const share = useShareFile();
   const [open, setOpen] = useState<'menu' | 'code' | 'publish'>('menu');
-  const publishable = community && (kind === 'training_plan' || kind === 'diet_plan');
+  const shareLink = useShareLink();
+  const planKind = kind === 'training_plan' ? 'training' : kind === 'diet_plan' ? 'diet' : null;
   return (
     <>
       {open === 'menu' && (
         <Modal title={`Share “${title}”`} onClose={onClose}>
           <Tiles actions={[
+            ...(planKind ? [{ label: 'Send a link', line: 'Opens the plan, ready to copy', icon: Icons.share, onSelect: () => { onClose(); void shareLink(planKind, data as TrainingPlan | DietPlan); } }] : []),
             { label: 'Share as file', line: 'A file any Tracker can import', icon: Icons.file, onSelect: () => { onClose(); void share(title, envelopeFile(kind, data)); } },
             ...(transfer ? [{ label: 'Send with a code', line: 'To your other device, once', icon: Icons.receive, onSelect: () => setOpen('code') }] : []),
-            ...(publishable ? [{ label: 'Publish to community', line: 'Anyone can find and copy it', icon: Icons.community, onSelect: () => setOpen('publish') }] : []),
+            ...(community && planKind ? [{ label: 'Publish to community', line: 'Anyone can find and copy it', icon: Icons.community, onSelect: () => setOpen('publish') }] : []),
           ]} />
         </Modal>
       )}
       {open === 'code' && <SendDialog kind={kind} data={data} onClose={onClose} />}
-      {open === 'publish' && (
-        <PublishDialog kind={kind === 'training_plan' ? 'training' : 'diet'} plan={data as TrainingPlan | DietPlan} onClose={onClose} />
+      {open === 'publish' && planKind && (
+        <PublishDialog kind={planKind} plan={data as TrainingPlan | DietPlan} onClose={onClose} />
       )}
     </>
   );

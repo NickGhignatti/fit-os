@@ -5,7 +5,7 @@ import { PageHeader } from './kit';
 /** Who runs the service, for the legal texts below. Change here, and every page follows. */
 export const OPERATOR = 'Nick Ghignatti';
 export const CONTACT_EMAIL = 'nick.ghignatti@gmail.com';
-export const LEGAL_UPDATED = '23 December 2026';
+export const LEGAL_UPDATED = '24 December 2026';
 export const MIN_AGE = 16;
 
 const Doc = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -76,6 +76,12 @@ export const PrivacyPolicy = () => (
       When you press “Send”, the item is encrypted in your browser with a key derived from a one-time code, and only
       the encrypted data and a value derived from the code are uploaded. We cannot read it: the code is never sent to
       us. It is deleted from our server as soon as it is received on the other device, and in any case within 24 hours.
+    </p>
+    <h3>Sending a plan as a link</h3>
+    <p>
+      “Send a link” puts the whole plan, with its notes, inside the link itself. Nothing is uploaded to us, and opening
+      the link does not send the plan to our server. Anyone who has the link can read the plan, and it cannot be
+      withdrawn; the app you send it with handles it under its own terms.
     </p>
     <h3>Signing in with Google</h3>
     <p>
