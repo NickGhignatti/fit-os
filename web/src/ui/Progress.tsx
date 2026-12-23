@@ -9,6 +9,7 @@ import {
   METRICS, bestOf, exerciseKey, groupByExercise, newestFirst, oldestFirst, oneRepMax,
   type ExerciseProgress, type Metric, type ProgressEntry,
 } from '../domain/progress';
+import { workoutPath } from './Day';
 import {
   METRIC_LABEL, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, relativeDay, today,
 } from './format';
@@ -209,7 +210,7 @@ const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: TrackedEntry; is
         {[entry.date, impliedOneRepMax(entry), entry.note].filter(Boolean).join(' · ')}
       </div>
     </div>
-    {entry.fromWorkout ? <Link className="small" to={`/day/${entry.date}`} aria-label={`Workout of ${entry.date}`}>Workout</Link> : (
+    {entry.workoutId ? <Link className="small" to={workoutPath(entry.date, entry.workoutId)} aria-label={`Workout of ${entry.date}`}>Workout</Link> : (
       <ActionMenu label={`Options for ${describeEntry(entry)} on ${entry.date}`} actions={[
         { label: 'Edit', onSelect: onEdit },
         { label: 'Delete', danger: true, onSelect: onDelete },
@@ -282,7 +283,7 @@ export const ProgressTab = () => {
           ))}
         </section>
       )}
-      <Fab label="Progress actions" actions={[{ label: 'Log progress', short: 'Log', icon: Icons.record, onSelect: () => setAdding(true) }, exportAll]} />
+      <Fab label="Progress actions" actions={[{ label: 'Log progress', icon: Icons.record, onSelect: () => setAdding(true) }, exportAll]} />
       {adding && <AddEntryDialog onClose={() => setAdding(false)} />}
     </>
   );
@@ -306,7 +307,7 @@ export const ProgressScreen = () => {
       <PageHeader back title={latest.exerciseName} subtitle="Progress" />
       {latest.catalogId && <p><Link to={`/exercises/${encodeURIComponent(latest.catalogId)}`}>How to do this exercise</Link></p>}
       <MetricSections entries={entries} />
-      <Fab label="Progress actions" actions={[{ label: 'Log progress', short: 'Log', icon: Icons.record, onSelect: () => setAdding(true) }, exportThis]} />
+      <Fab label="Progress actions" actions={[{ label: 'Log progress', icon: Icons.record, onSelect: () => setAdding(true) }, exportThis]} />
       {adding && <AddEntryDialog draft={{ name: latest.exerciseName, catalogId: latest.catalogId }} onClose={() => setAdding(false)} />}
     </>
   );

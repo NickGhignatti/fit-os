@@ -196,12 +196,12 @@ export const Tracker = () => {
 
       <Fab label="Log food" actions={[
         ...(meal ? [
-          { label: `Search food for ${meal.name}`, short: 'Search', icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
-          { label: `Scan a barcode for ${meal.name}`, short: 'Scan', icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },
-          { label: `Photo of ${meal.name}`, short: 'Photo', icon: Icons.camera, onSelect: () => navigate(pickLink(meal.name).replace('/food/pick', '/food/photo')) },
+          { label: `Search food for ${meal.name}`, short: 'Search food', icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
+          { label: `Scan barcode for ${meal.name}`, short: 'Scan barcode', icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },
+          { label: `Photo of ${meal.name}`, short: 'Photo of meal', icon: Icons.camera, onSelect: () => navigate(pickLink(meal.name).replace('/food/pick', '/food/photo')) },
         ] : []),
-        { label: 'Meals per day', short: 'Meals', icon: Icons.list, onSelect: () => setOpen('meals') },
-        { label: "Share this day's food log", short: 'Share', icon: Icons.share, disabled: logDay.entries.length === 0, onSelect: () => setOpen('share') },
+        { label: 'Meals per day', icon: Icons.meal, onSelect: () => setOpen('meals') },
+        { label: 'Share food log', icon: Icons.share, disabled: logDay.entries.length === 0, onSelect: () => setOpen('share') },
       ]} />
       {open === 'meals' && (
         <MealsDialog names={mealNamesOf(profile)} planSetsMeals={day.meals.some((m) => m.planned)} onClose={close}

@@ -32,16 +32,16 @@ export const resultOfSet = (date: LocalDate, exercise: Exercise, set: ExerciseSe
 };
 
 /** The best done set of each exercise in each workout, per kind of measurement. */
-export const resultsOf = (workouts: readonly Workout[]): ProgressEntry[] =>
+export const resultsOf = (workouts: readonly Workout[]): TrackedEntry[] =>
   workouts.flatMap((w) => {
-    const best = new Map<string, ProgressEntry>();
+    const best = new Map<string, TrackedEntry>();
     for (const e of w.exercises) {
       for (const s of e.sets) {
         const result = s.done ? resultOfSet(w.date, e, s) : null;
         if (!result) continue;
         const key = `${result.metric} ${result.exerciseKey}`;
         const previous = best.get(key);
-        if (!previous || isBetter(result, previous)) best.set(key, result);
+        if (!previous || isBetter(result, previous)) best.set(key, { ...result, workoutId: w.id });
       }
     }
     return [...best.values()];
@@ -49,17 +49,18 @@ export const resultsOf = (workouts: readonly Workout[]): ProgressEntry[] =>
 
 /** A measurement and where it comes from: logged by hand, or read from a workout's sets (then it can't be edited here). */
 export interface TrackedEntry extends ProgressEntry {
-  readonly fromWorkout: boolean;
+  /** Null when logged by hand. */
+  readonly workoutId: string | null;
 }
 
 const sameResult = (e: ProgressEntry): string => [e.exerciseKey, e.metric, e.date, e.value, e.reps].join(' ');
 
 /** What was logged by hand together with what workouts show, leaving out results already logged. */
-export const withResults = (logged: readonly ProgressEntry[], results: readonly ProgressEntry[]): TrackedEntry[] => {
+export const withResults = (logged: readonly ProgressEntry[], results: readonly TrackedEntry[]): TrackedEntry[] => {
   const known = new Set(logged.map(sameResult));
   return [
-    ...logged.map((e) => ({ ...e, fromWorkout: false })),
-    ...results.filter((r) => !known.has(sameResult(r))).map((r) => ({ ...r, fromWorkout: true })),
+    ...logged.map((e) => ({ ...e, workoutId: null })),
+    ...results.filter((r) => !known.has(sameResult(r))),
   ];
 };
 

@@ -5,7 +5,7 @@ import {
   EQUIPMENT, MUSCLES, customExerciseId, customToInfo, noFilter,
   type CustomExercise, type Equipment, type ExerciseFilter, type ExerciseInfo, type Muscle,
 } from '../domain/catalog';
-import { addExercise, addPlannedExercise, newWorkout } from '../domain/edit';
+import { addExercise, addPlannedExercise } from '../domain/edit';
 import { newId } from '../domain/id';
 import type { PlanDay } from '../domain/plan';
 import { restAfterOf, restOf, type ExercisePlan } from '../domain/workout';
@@ -189,26 +189,24 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
       {result.state === 'loading' && rows.length === 0 && <Loading />}
       {result.state === 'failed' && <Empty>Could not load the exercise catalogue. Check your connection and reload.</Empty>}
       {result.state === 'ready' && result.value.length === 0 && <Empty>No exercises match. Try fewer words or clear a filter.</Empty>}
-      <div className="exercise-cards">
+      <div className="exercise-grid">
         {rows.slice(0, 100).map((e) => {
           const body = (
             <>
-              {e.imageUrls[0] && <img className="exercise-card-photo" src={e.imageUrls[0]} alt="" loading="lazy" />}
-              <span className="grow">
-                <span className="exercise-card-name">{e.name}</span>
-                <span className="exercise-card-muscles">{e.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ') || CATEGORY_LABEL[e.category]}</span>
-                <span className="exercise-card-tags">
-                  {e.custom && <span className="tag yours">Yours</span>}
-                  {e.equipment && <span className="tag">{EQUIPMENT_LABEL[e.equipment]}</span>}
-                  {!e.custom && <span className="tag">{LEVEL_LABEL[e.level]}</span>}
-                </span>
+              <span className="exercise-photo">
+                {e.imageUrls[0] ? <img src={e.imageUrls[0]} alt="" loading="lazy" /> : Icons.workout}
+                {onPick && <span className="exercise-add" aria-hidden="true">{Icons.plus}</span>}
               </span>
-              <span className={`exercise-card-go ${onPick ? 'add' : ''}`} aria-hidden="true">{onPick ? Icons.plus : '›'}</span>
+              <span className="exercise-name">{e.name}</span>
+              <span className="exercise-about">
+                {e.custom && <><span className="badge">Yours</span> </>}
+                {[e.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ') || CATEGORY_LABEL[e.category], e.equipment && EQUIPMENT_LABEL[e.equipment]].filter(Boolean).join(' · ')}
+              </span>
             </>
           );
           return onPick
-            ? <button key={e.id} className="exercise-card" onClick={() => onPick(e)}>{body}</button>
-            : <Link key={e.id} className="exercise-card" to={`/exercises/${encodeURIComponent(e.id)}`}>{body}</Link>;
+            ? <button key={e.id} className="exercise-box" onClick={() => onPick(e)}>{body}</button>
+            : <Link key={e.id} className="exercise-box" to={`/exercises/${encodeURIComponent(e.id)}`}>{body}</Link>;
         })}
       </div>
       {rows.length > 100 && <p className="small muted">Showing 100 of {rows.length}. Refine your search to see others.</p>}
@@ -335,8 +333,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
 };
 
 /**
- * Picks a catalogue exercise for a workout (`?workout=ID`), a plan's day (`?plan=ID&day=N`), or an
- * empty day (`?date=YYYY-MM-DD`), which gets a new workout only once something is added.
+ * Picks a catalogue exercise for a workout (`?workout=ID`) or a plan's day (`?plan=ID&day=N`).
  */
 export const ExercisePicker = () => {
   const [params] = useSearchParams();
@@ -346,7 +343,6 @@ export const ExercisePicker = () => {
   const workoutId = params.get('workout');
   const planId = params.get('plan');
   const day = Number(params.get('day') ?? 0) as PlanDay;
-  const date = params.get('date');
 
   const add = async (plan: ExercisePlan) => {
     await repos.transaction.run(async () => {
@@ -356,14 +352,12 @@ export const ExercisePicker = () => {
       } else if (planId) {
         const target = await repos.trainingPlans.getPlan(planId);
         if (target) await repos.trainingPlans.save(addPlannedExercise(target, day, plan));
-      } else if (date) {
-        await repos.workouts.save(newWorkout(date, 'Workout', [plan]));
       }
     });
     navigate(-1);
   };
 
-  if (!workoutId && !planId && !date) return <Empty>Choose where to add exercises from a workout or a plan.</Empty>;
+  if (!workoutId && !planId) return <Empty>Choose where to add exercises from a workout or a plan.</Empty>;
 
   return (
     <>

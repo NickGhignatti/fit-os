@@ -33,17 +33,20 @@ describe('the stats in Profile', () => {
     expect(within(muscles).getByText(/^Not trained:/)).toHaveTextContent('Quads');
   });
 
-  it('opens a day tapped on the grid, or any date typed, even one to come', async () => {
+  it('shows the workouts of a day tapped on the grid, or typed, each opening its own page', async () => {
     const user = userEvent.setup();
-    renderApp('/profile', makeDevice());
-    const activity = await screen.findByRole('region', { name: 'Activity' });
-    const open = within(activity).getByRole('link', { name: 'Open day' });
+    const device = makeDevice();
     const earlier = addDays(today(), -40);
+    await device.repos.workouts.save(newWorkout(earlier, 'Push'));
+    renderApp('/profile', device);
+    const activity = await screen.findByRole('region', { name: 'Activity' });
+    expect(activity).toHaveTextContent('No workouts'); // today
     await user.click(activity.querySelector(`[data-date="${earlier}"]`)!);
     expect(within(activity).getByLabelText('Day')).toHaveValue(earlier);
-    expect(open).toHaveAttribute('href', `/day/${earlier}`);
-    fireEvent.change(within(activity).getByLabelText('Day'), { target: { value: addDays(today(), 3) } });
-    await user.click(open);
-    expect(await screen.findByText(/Nothing logged on this day/)).toBeInTheDocument();
+    fireEvent.change(within(activity).getByLabelText('Day'), { target: { value: addDays(today(), -41) } });
+    expect(activity).toHaveTextContent('No workouts');
+    fireEvent.change(within(activity).getByLabelText('Day'), { target: { value: earlier } });
+    await user.click(within(activity).getByRole('link', { name: 'Push · 0 sets' }));
+    expect(await screen.findByRole('heading', { name: 'Push' })).toBeInTheDocument();
   });
 });

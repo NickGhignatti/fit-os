@@ -3,12 +3,20 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { newWorkout } from '../domain/edit';
 import { today } from './format';
 import { makeDevice, renderApp } from './testing';
 
 afterEach(cleanup);
 
 type User = ReturnType<typeof userEvent.setup>;
+
+/** Opens the picker for a workout of today that is still empty. */
+const openPicker = async (device: ReturnType<typeof makeDevice>) => {
+  const workout = newWorkout(today(), 'Legs');
+  await device.repos.workouts.save(workout);
+  renderApp(`/exercises/pick?workout=${workout.id}`, device);
+};
 
 const pick = async (user: User, name: string) => {
   const search = await screen.findByRole('searchbox', { name: 'Search exercises' });
@@ -25,7 +33,7 @@ describe('adding an exercise', () => {
   it('shows the muscles it works, and sets sets, reps, kg and rests with buttons and wheels', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    renderApp(`/exercises/pick?date=${today()}`, device);
+    await openPicker(device);
     const form = await pick(user, 'Barbell Squat');
     const map = within(form).getByRole('img', { name: 'Muscles worked' });
     expect((map.querySelector('[data-muscle="quadriceps"]') as SVGElement).style.getPropertyValue('--level')).toBe('100%');
@@ -54,7 +62,7 @@ describe('adding an exercise', () => {
   it('takes reps and kg of their own for each set, and copies the last one to a set added later', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    renderApp(`/exercises/pick?date=${today()}`, device);
+    await openPicker(device);
     const form = await pick(user, 'Barbell Squat');
     await user.type(within(form).getByLabelText('kg'), '60');
     await user.click(within(form).getByRole('button', { name: 'Edit each set on its own' }));
@@ -71,7 +79,7 @@ describe('adding an exercise', () => {
   it('takes a hold in seconds, and goes back to the reps it had', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    renderApp(`/exercises/pick?date=${today()}`, device);
+    await openPicker(device);
     const form = await pick(user, 'Plank');
     const [reps, time] = ['Reps', 'Time'].map((name) => within(form).getByRole('radio', { name })) as [HTMLElement, HTMLElement];
     await user.click(within(form).getByRole('button', { name: 'More: Reps' }));
@@ -94,7 +102,7 @@ describe('adding an exercise', () => {
   it('takes another name and notes', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    renderApp(`/exercises/pick?date=${today()}`, device);
+    await openPicker(device);
     const form = await pick(user, 'Plank');
     await user.click(within(form).getByRole('button', { name: 'Change the name' }));
     await user.clear(within(form).getByLabelText('Exercise name'));

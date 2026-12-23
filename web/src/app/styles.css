@@ -220,7 +220,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .fab-item:disabled { color: var(--ink-tertiary); cursor: default; }
 .fab-caption {
   position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--ink);
+  width: max-content; max-width: 68px; text-align: center; text-wrap: balance; line-height: 1.2; font-size: 12px; font-weight: 600; color: var(--ink);
 }
 .fab-item:disabled .fab-caption { color: var(--ink-tertiary); }
 @keyframes fan { from { transform: translate(0, 0) scale(0.4); opacity: 0; } }
@@ -978,6 +978,7 @@ a.chip { text-decoration: none; }
 .activity-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .activity-day { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .activity-day .field { width: auto; min-width: 0; }
+.activity-day a { display: block; padding: 4px 0; font-weight: 600; color: var(--ink); }
 .activity .step-0 { fill: var(--track); }
 .activity .step-1 { fill: color-mix(in oklab, var(--accent) 35%, var(--track)); }
 .activity .step-2 { fill: color-mix(in oklab, var(--accent) 65%, var(--track)); }
@@ -1019,7 +1020,25 @@ a.chip { text-decoration: none; }
 .filter-chip svg { width: 14px; height: 14px; }
 .active-filters .link { font-size: 13px; }
 
-/* Exercises as cards: the name, its muscles, and small tags, with a round + to add it. */
+/* Exercises as boxes, two to a row: the photo, the name and what it works, with a round + to add it. */
+.exercise-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.exercise-box {
+  display: flex; flex-direction: column; min-width: 0; padding: 8px 8px 12px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow);
+  color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: transform 0.12s ease;
+}
+.exercise-box:active { transform: scale(0.98); }
+.exercise-photo { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--track); color: var(--ink-tertiary); }
+.exercise-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.exercise-photo > svg { width: 32px; height: 32px; }
+.exercise-add { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.exercise-add svg { width: 18px; height: 18px; }
+.exercise-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: 10px 6px 0; font-weight: 700; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere;
+}
+.exercise-about { margin: 3px 6px 0; font-size: 12px; color: var(--ink-secondary); }
+
+/* What was tracked, a card per exercise. */
 .exercise-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .exercise-card {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 14px 14px 16px; border: 0;
@@ -1028,16 +1047,9 @@ a.chip { text-decoration: none; }
 }
 .exercise-card:active { transform: scale(0.98); }
 .exercise-card .grow { display: flex; flex-direction: column; gap: 3px; }
-.exercise-card-photo { flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--track); object-fit: cover; }
 .exercise-card-name { font-weight: 700; font-size: 16px; }
 .exercise-card-muscles { font-size: 13px; color: var(--ink-secondary); }
 .progress-bests { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
-.exercise-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--ink-secondary); font-size: 11px; font-weight: 600; }
-.tag.yours { background: var(--accent-container); color: var(--on-accent-container); }
-.exercise-card-go { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--ink-tertiary); font-size: 22px; }
-.exercise-card-go.add { background: var(--surface-muted); color: var(--ink); }
-.exercise-card-go svg { width: 18px; height: 18px; }
 
 /* Sets already done step aside in an exercise under way; this line shows them again. */
 .done-sets-toggle {

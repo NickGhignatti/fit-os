@@ -334,7 +334,7 @@ export const Food = () => {
   const [receive, receiving] = useReceiveAction();
   const href = (p: DietPlan) => `/food/plan/${p.id}`;
 
-  const weigh: FabAction = { label: 'Log weight', short: 'Weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
+  const weigh: FabAction = { label: 'Log weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
   const weighing = open === 'weight' && <WeightDialog date={date} onClose={close} />;
 
   if (params.get('tab') === 'stats') {
@@ -372,15 +372,15 @@ export const Food = () => {
         <TodayMeals plan={plan} date={date} />
       )}
       <Fab label="Diet actions" actions={[
-        ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
+        ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit diet', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
         weigh,
-        { label: 'Your diets', short: 'Diets', icon: Icons.list, onSelect: () => setOpen('list') },
-        { label: 'Add a diet', short: 'Add', icon: Icons.meal, onSelect: () => setOpen('add') },
+        { label: 'Your diets', icon: Icons.clipboard, onSelect: () => setOpen('list') },
+        { label: 'Create diet', icon: Icons.createDiet, onSelect: () => setOpen('add') },
       ]} />
       {plan && meal && <MealSheet key={meal.id} plan={plan} meal={meal} date={date} onClose={() => navigate(-1)} />}
       {open === 'new' && <NewDietDialog onCreate={create} onClose={close} />}
       {open === 'add' && (
-        <Modal title="Add a diet" onClose={close}>
+        <Modal title="Create diet" onClose={close}>
           <Tiles actions={waysToAdd} onPick={close} />
         </Modal>
       )}

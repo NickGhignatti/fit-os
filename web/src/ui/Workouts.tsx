@@ -98,7 +98,7 @@ export const Workouts = () => {
   // Active ones first, then by name: the list is mostly for switching plans on and off.
   const sorted = [...(plans ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
 
-  if (tab === 'library') return <><PageHeader back title="Library" /><ExerciseBrowser /></>;
+  if (tab === 'library') return <><PageHeader back title="Exercise library" /><ExerciseBrowser /></>;
   // "records" is the old name of progress, kept so saved links still open it.
   if (tab === 'progress' || tab === 'records') return <><PageHeader back title="Progress" /><ProgressTab /></>;
 
@@ -117,7 +117,7 @@ export const Workouts = () => {
       ) : weeks.length === 0 ? (
         <Empty>
           No active workout.<br />
-          Open <button className="link" onClick={() => setOpen('list')}>your workouts</button> to switch one on, or <button className="link" onClick={() => setOpen('add')}>add a new one</button>.
+          Open <button className="link" onClick={() => setOpen('list')}>your workouts</button> to switch one on, or <button className="link" onClick={() => setOpen('add')}>create a new one</button>.
         </Empty>
       ) : (
         <section className="training-week" aria-label="This week">
@@ -125,23 +125,23 @@ export const Workouts = () => {
         </section>
       )}
       <Fab label="Workout actions" actions={[
-        { label: 'Library', icon: Icons.search, onSelect: () => navigate('/workouts?tab=library') },
-        { label: 'Save a record', short: 'Record', icon: Icons.record, onSelect: () => setOpen('record') },
-        { label: 'Progress', icon: Icons.flame, onSelect: () => navigate('/workouts?tab=progress') },
-        { label: 'Your workouts', short: 'Workouts', icon: Icons.list, onSelect: () => setOpen('list') },
-        { label: 'Add a workout', short: 'Add', icon: Icons.workout, onSelect: () => setOpen('add') },
+        { label: 'Exercise library', icon: Icons.library, onSelect: () => navigate('/workouts?tab=library') },
+        { label: 'Log progress', icon: Icons.record, onSelect: () => setOpen('record') },
+        { label: 'See progress', icon: Icons.trend, onSelect: () => navigate('/workouts?tab=progress') },
+        { label: 'Your workouts', icon: Icons.clipboard, onSelect: () => setOpen('list') },
+        { label: 'Create workout', icon: Icons.createWorkout, onSelect: () => setOpen('add') },
       ]} />
       {openWeek && openDay && <SessionSheet week={openWeek} day={openDay} onClose={() => navigate(-1)} />}
       {open === 'record' && <AddEntryDialog onClose={close} />}
       {open === 'add' && (
-        <Modal title="Add a workout" onClose={close}>
+        <Modal title="Create workout" onClose={close}>
           <Tiles actions={waysToAdd} onPick={close} />
         </Modal>
       )}
       {open === 'list' && (
         <Modal title="Your workouts" onClose={close}>
           {sorted.length === 0
-            ? <p className="muted">No workouts yet. <button className="link" onClick={() => setOpen('add')}>Add one</button></p>
+            ? <p className="muted">No workouts yet. <button className="link" onClick={() => setOpen('add')}>Create one</button></p>
             : <PlanRows plans={sorted} repo={repos.trainingPlans} texts={TRAINING_TEXTS} summary={(p) => `${p.recurrence === 'daily' ? 'Daily' : 'Weekly'} · ${trainingSummary(p)}`} href={href} onOpen={close} />}
         </Modal>
       )}

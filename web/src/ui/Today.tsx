@@ -192,10 +192,10 @@ export const Today = () => {
         onChange={(today) => { if (profile) void repos.profile.saveProfile({ ...profile, layout: { ...profile.layout, today } }); }} />
 
       <Fab label="Log food or weight" actions={[
-        { label: 'Search food', short: 'Food', icon: Icons.search, onSelect: () => navigate(foodLink()) },
-        { label: 'Scan a barcode', short: 'Scan', icon: Icons.scan, onSelect: () => navigate(foodLink('&scan=1')) },
-        { label: 'Photo of a meal', short: 'Photo', icon: Icons.camera, onSelect: () => navigate(foodLink().replace('/food/pick', '/food/photo')) },
-        { label: 'Weight', icon: Icons.weight, onSelect: () => setWeighing(true) },
+        { label: 'Search food', icon: Icons.search, onSelect: () => navigate(foodLink()) },
+        { label: 'Scan barcode', icon: Icons.scan, onSelect: () => navigate(foodLink('&scan=1')) },
+        { label: 'Photo of meal', icon: Icons.camera, onSelect: () => navigate(foodLink().replace('/food/pick', '/food/photo')) },
+        { label: 'Log weight', icon: Icons.weight, onSelect: () => setWeighing(true) },
       ]} />
       {targeting && <TargetsDialog onClose={() => setTargeting(false)} />}
       {weighing && <WeightDialog date={date} onClose={() => setWeighing(false)} />}

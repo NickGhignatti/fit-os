@@ -36,10 +36,10 @@ const chooseFromMenu = async (user: ReturnType<typeof userEvent.setup>, menu: st
   await user.click(await screen.findByRole('button', { name: entry }));
 };
 
-/** Opens "Add a workout" from the round button of Workouts and picks a way to add one. */
+/** Opens "Create workout" from the round button of Workouts and picks a way to add one. */
 const addWorkout = async (user: ReturnType<typeof userEvent.setup>, entry: string) => {
-  await chooseFromMenu(user, 'Workout actions', 'Add a workout');
-  await user.click(within(await dialog('Add a workout')).getByRole('button', { name: entry }));
+  await chooseFromMenu(user, 'Workout actions', 'Create workout');
+  await user.click(within(await dialog('Create workout')).getByRole('button', { name: entry }));
 };
 
 const firstFoodResult = async () => (await screen.findAllByRole('button', { name: /per 100 g/ }))[0]!;
@@ -52,10 +52,15 @@ describe('navigation', () => {
     expect(tabs.map((t) => t.textContent)).toEqual(['Today', 'Workouts', 'Diet', 'Tracker', 'Profile']);
   });
 
-  it('hides the tab bar on detail screens and rejects a bad date', async () => {
-    renderApp('/day/not-a-date');
-    expect(await screen.findByText(/isn't a date/)).toBeInTheDocument();
+  it('hides the tab bar on detail screens', async () => {
+    renderApp('/privacy');
+    expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+  });
+
+  it.each(['/day/2026-10-14', '/day/not-a-date?workout=x'])('goes to Today from %s, which names no workout', async (address) => {
+    renderApp(address);
+    expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument();
   });
 });
 
@@ -65,7 +70,7 @@ describe('the + on Today', () => {
     const device = makeDevice();
     renderApp('/', device);
 
-    await chooseFromMenu(user, 'Log food or weight', 'Weight');
+    await chooseFromMenu(user, 'Log food or weight', 'Log weight');
     await user.type(await screen.findByLabelText('Weight (kg)'), '80');
     await user.click(within(await dialog('Weight')).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Logged 80 kg')).toBeInTheDocument();
@@ -554,7 +559,7 @@ describe('moving a plan to another device', () => {
   it('turns sending off when the build has no Supabase', async () => {
     const user = userEvent.setup();
     renderApp('/workouts', makeDevice(null));
-    await chooseFromMenu(user, 'Workout actions', 'Add a workout');
+    await chooseFromMenu(user, 'Workout actions', 'Create workout');
     expect(screen.getByRole('button', { name: 'Receive from another device' })).toBeDisabled();
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('link', { name: 'Diet' }));
@@ -704,17 +709,11 @@ describe('following several workouts at once', () => {
     expect(screen.getByRole('link', { name: 'Continue Volleyball' })).toBeInTheDocument();
   });
 
-  it('lists only what was logged on a day, and says so when an opened workout is deleted', async () => {
+  it('says so when an opened workout is deleted', async () => {
     const user = userEvent.setup();
-    const device = await twoPlans();
-    for (const plan of await device.store.direct.list(Tables.trainingPlans)) await device.repos.trainingPlans.setPlanActive(plan.id, true);
+    const device = makeDevice();
     const workout = newWorkout(today(), 'Legs');
     await device.repos.workouts.save(workout);
-    const page = renderApp(`/day/${today()}`, device);
-    expect(await screen.findByRole('region', { name: 'Legs' })).toBeInTheDocument();
-    expect(screen.queryByText(/Lifting|Volleyball/)).not.toBeInTheDocument(); // planned, not started
-    page.unmount();
-
     renderApp(`/day/${today()}?workout=${workout.id}`, device);
     await chooseFromMenu(user, 'More options', 'Delete');
     await user.click(within(await dialog('Delete workout?')).getByRole('button', { name: 'Delete' }));
@@ -764,18 +763,18 @@ describe('following several workouts at once', () => {
   it('opens the library and saves a record from the round button', async () => {
     const user = userEvent.setup();
     renderApp('/workouts');
-    await chooseFromMenu(user, 'Workout actions', 'Library');
+    await chooseFromMenu(user, 'Workout actions', 'Exercise library');
     expect(await screen.findByLabelText('Search exercises')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back' }));
 
-    await chooseFromMenu(user, 'Workout actions', 'Save a record');
+    await chooseFromMenu(user, 'Workout actions', 'Log progress');
     const form = await dialog('Log progress');
     await user.type(within(form).getByLabelText('Exercise'), 'Back squat');
     await user.type(within(form).getByLabelText('Weight (kg)'), '100');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await screen.findByText('Progress saved');
 
-    await chooseFromMenu(user, 'Workout actions', 'Progress');
+    await chooseFromMenu(user, 'Workout actions', 'See progress');
     expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('100 kg');
   });
 
@@ -825,7 +824,6 @@ describe('following several workouts at once', () => {
     expect(within(card).getByText('Plank')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Show fewer exercises' }));
     expect(within(card).queryByText('Plank')).not.toBeInTheDocument();
-    expect(within(card).queryByRole('link', { name: 'Open day' })).not.toBeInTheDocument();
 
     await user.click(within(card).getByRole('link', { name: 'Lifting' }));
     await user.click(within(await dialog('Lifting')).getByRole('link', { name: 'Edit Lifting' }));
@@ -843,29 +841,15 @@ describe('the + while training', () => {
   it('adds an exercise to the session under way, with no buttons left at the bottom', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
-    await device.repos.workouts.save(newWorkout(today(), 'Legs'));
-    renderApp(`/day/${today()}`, device);
+    const workout = newWorkout(today(), 'Legs');
+    await device.repos.workouts.save(workout);
+    renderApp(`/day/${today()}?workout=${workout.id}`, device);
 
     const card = await screen.findByRole('region', { name: 'Legs' });
     expect(within(card).queryByRole('button', { name: /Add exercise|Send/ })).not.toBeInTheDocument();
-    await chooseFromMenu(user, 'Add to this day', 'Add exercise');
+    await chooseFromMenu(user, 'Add to this workout', 'Add exercise');
     await addSquat(user);
     expect(await within(await screen.findByRole('region', { name: 'Legs' })).findByText(/3 × 10/)).toBeInTheDocument();
-  });
-
-  it('starts a workout on an empty day only once an exercise is added', async () => {
-    const user = userEvent.setup();
-    const device = makeDevice();
-    renderApp(`/day/${today()}`, device);
-
-    await chooseFromMenu(user, 'Add to this day', 'Add exercise');
-    await user.click(await screen.findByRole('button', { name: 'Back' })); // changed their mind: nothing is left behind
-    expect(await screen.findByText(/Nothing logged on this day/)).toBeInTheDocument();
-    expect(await device.store.direct.count('workouts')).toBe(0);
-
-    await chooseFromMenu(user, 'Add to this day', 'Add exercise');
-    await addSquat(user);
-    expect(await screen.findByRole('region', { name: 'Workout' })).toHaveTextContent(/3 × 10/);
   });
 });
 
@@ -943,8 +927,8 @@ describe('a sheet', () => {
   it('closes when its top is dragged down, and springs back from a short drag', async () => {
     const user = userEvent.setup();
     renderApp('/workouts');
-    await chooseFromMenu(user, 'Workout actions', 'Add a workout');
-    const sheet = await dialog('Add a workout');
+    await chooseFromMenu(user, 'Workout actions', 'Create workout');
+    const sheet = await dialog('Create workout');
     const drag = (dy: number) => {
       const grip = sheet.querySelector('.modal-grip')!;
       grip.setPointerCapture = () => {}; // jsdom refuses to capture a pointer that only exists in this test

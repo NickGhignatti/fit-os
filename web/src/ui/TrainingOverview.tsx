@@ -6,6 +6,7 @@ import { addDays, mondayOnOrBefore, type LocalDate } from '../domain/plan';
 import { weightChange, type WeightEntry } from '../domain/profile';
 import { FIRST_DAY, setsPerMuscle, trainingStats } from '../domain/trainingHistory';
 import { doneSetsOf, type Workout } from '../domain/workout';
+import { workoutPath } from './Day';
 import { MUSCLE_LABEL, dateTitle, formatKg, today } from './format';
 import { Icons, Segmented } from './kit';
 import { MuscleMap, levelsBySets, useMuscleLookup } from './MuscleMap';
@@ -19,7 +20,7 @@ const GRID_HEIGHT = 7 * PITCH + 16;
 /** Colour steps of a day by its done sets: none, a few, a normal session, a long one. */
 export const stepOf = (sets: number): number => (sets === 0 ? 0 : sets < 8 ? 1 : sets < 16 ? 2 : 3);
 
-/** The last year as a grid, a column per week and a row per weekday, greener with more sets done. Tap a day, or pick any date, to open it. */
+/** The last year as a grid, a column per week and a row per weekday, greener with more sets done. Tap a day, or pick its date, for its workouts. */
 const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: LocalDate }) => {
   const [selected, setSelected] = useState(date);
   const scroller = useRef<HTMLDivElement>(null);
@@ -30,7 +31,8 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
   const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(first, i)).filter((d) => d <= date);
   const trained = days.filter((d) => (sets.get(d) ?? 0) > 0).length;
   const months = days.flatMap((d, i) => (i % 7 === 0 && d.slice(8) <= '07' ? [{ week: i / 7, name: new Date(`${d}T00:00:00Z`).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) }] : []));
-  const setsLabel = (d: LocalDate) => `${sets.get(d) ?? 0} ${sets.get(d) === 1 ? 'set' : 'sets'}`;
+  const setsLabel = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
+  const logged = workouts.filter((w) => w.date === selected);
   return (
     <section className="card" aria-label="Activity">
       <div><span className="title">Activity</span> <span className="small muted">last 12 months · by sets done</span></div>
@@ -41,7 +43,7 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
           {days.map((d, i) => (
             <rect key={d} data-date={d} className={`step-${stepOf(sets.get(d) ?? 0)} ${d === selected ? 'selected' : ''}`} x={Math.floor(i / 7) * PITCH} y={(i % 7) * PITCH}
               width={CELL} height={CELL} rx="3.5" onClick={() => setSelected(d)}>
-              <title>{dateTitle(d)}: {setsLabel(d)}</title>
+              <title>{dateTitle(d)}: {setsLabel(sets.get(d) ?? 0)}</title>
             </rect>
           ))}
         </svg>
@@ -50,9 +52,10 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
         Fewer sets{[0, 1, 2, 3].map((s) => <svg key={s} className="activity" width="12" height="12"><rect className={`step-${s}`} width="12" height="12" rx="3" /></svg>)}More sets
       </div>
       <div className="activity-day">
-        <input type="date" className="field" aria-label="Day" value={selected} onChange={(e) => e.target.value && setSelected(e.target.value)} />
-        <span className="small muted grow">{setsLabel(selected)}</span>
-        <Link className="btn small" to={`/day/${selected}`}>Open day</Link>
+        <input type="date" className="field" aria-label="Day" value={selected} max={date} onChange={(e) => e.target.value && setSelected(e.target.value)} />
+        <span className="small muted grow">
+          {logged.length === 0 ? 'No workouts' : logged.map((w) => <Link key={w.id} to={workoutPath(w.date, w.id)}>{w.title} · {setsLabel(doneSetsOf(w))}</Link>)}
+        </span>
       </div>
     </section>
   );

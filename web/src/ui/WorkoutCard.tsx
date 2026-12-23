@@ -178,9 +178,9 @@ type Dialog =
 /**
  * A workout being done. On top, the stopwatch and, after an exercise, the rest before the next;
  * then a card gathering the exercises already done; then what is left, each exercise swiped away
- * (or ticked set by set) once finished. [titled] is off where the page already shows its name.
+ * (or ticked set by set) once finished. The page around it shows its name.
  */
-export const WorkoutCard = ({ workout, titled = true }: { workout: Workout; titled?: boolean }) => {
+export const WorkoutCard = ({ workout }: { workout: Workout }) => {
   const { repos } = useContainer();
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -274,7 +274,6 @@ export const WorkoutCard = ({ workout, titled = true }: { workout: Workout; titl
     <section className="card workout" aria-label={workout.title}>
       <div className="row between">
         <div className="grow">
-          {titled && <div className="title">{workout.title}</div>}
           <div className="small muted">{doneSetsOf(workout)}/{totalSetsOf(workout)} sets done{volume > 0 && <span> · {formatVolume(volume)} lifted</span>}</div>
         </div>        <ShareButton kind="workout" data={workout} title={workout.title} />
         <ActionMenu actions={[
