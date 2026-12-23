@@ -720,7 +720,37 @@ describe('following several workouts at once', () => {
     expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('Weight: 100 kg');
   });
 
-  it('keeps a long workout short behind dots, and a tap on the card opens the day', async () => {
+  it('opens only the tapped workout, exercise by exercise, and Back closes it', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const squat = { name: 'Squat', notes: 'Slow down', catalogId: null, sets: [{ reps: 5, weight: 100 }, { reps: 8, weight: null }] };
+    for (const plan of [newTrainingPlan('Lifting', 'daily', { 0: [squat, exercise('Bench')] }), newTrainingPlan('Volleyball', 'daily', { 0: [exercise('Pogo jump')] })]) {
+      await device.repos.trainingPlans.save(plan);
+      await device.repos.trainingPlans.setPlanActive(plan.id, true);
+    }
+    renderApp('/workouts', device);
+
+    await user.click(within(await cardToday('Lifting')).getByRole('link', { name: 'Lifting' }));
+    let sheet = await dialog('Lifting');
+    expect(sheet).toHaveTextContent('2 exercises · 3 sets');
+    expect(sheet).not.toHaveTextContent('Pogo jump');
+    await user.click(within(sheet).getByRole('button', { name: /^Squat/ }));
+    expect(within(sheet).getByRole('list', { name: 'Sets of Squat' })).toHaveTextContent('Set 1 5 reps 100 kgSet 2 8 reps bodyweight');
+    expect(sheet).toHaveTextContent('Slow down');
+    await user.click(within(sheet).getByRole('button', { name: /^Bench/ })); // one at a time
+    expect(within(sheet).queryByRole('list', { name: 'Sets of Squat' })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(within(await cardToday('Lifting')).getByRole('link', { name: 'Lifting' }));
+    sheet = await dialog('Lifting');
+    await user.click(within(sheet).getByRole('button', { name: "Start today's session of Lifting" }));
+    await user.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(await within(await cardToday('Lifting')).findByRole('link', { name: 'Continue Lifting' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // starting replaced the sheet
+  });
+
+  it('keeps a long workout short behind dots, and leads from the card to its day', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     const names = ['Squat', 'Bench', 'Row', 'Press', 'Curl', 'Plank'];
@@ -738,9 +768,8 @@ describe('following several workouts at once', () => {
     expect(within(card).queryByText('Plank')).not.toBeInTheDocument();
     expect(within(card).queryByRole('link', { name: 'Open day' })).not.toBeInTheDocument();
 
-    const open = within(card).getByRole('link', { name: 'Lifting' });
-    expect(open).toHaveAttribute('href', `/day/${today()}`);
-    await user.click(open);
+    await user.click(within(card).getByRole('link', { name: 'Lifting' }));
+    await user.click(within(await dialog('Lifting')).getByRole('link', { name: 'Open day' }));
     expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 });
