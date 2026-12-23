@@ -5,8 +5,8 @@ import { Segmented } from './kit';
 import { TimeWheel } from './TimeWheel';
 
 /** A number to raise and lower with two big buttons, or to type. Below [min] it empties when [clearable]. */
-export const Stepper = ({ label, value, step = 1, min = 1, clearable = false, placeholder, onChange }: {
-  label: string; value: string; step?: number; min?: number; clearable?: boolean; placeholder?: string; onChange: (value: string) => void;
+export const Stepper = ({ label, name = label, value, step = 1, min = 1, clearable = false, placeholder, onChange }: {
+  label: string; /** What a screen reader says, when [label] is not enough to tell it apart. */ name?: string; value: string; step?: number; min?: number; clearable?: boolean; placeholder?: string; onChange: (value: string) => void;
 }) => {
   const n = parseNumber(value);
   const move = (by: number) => {
@@ -17,10 +17,10 @@ export const Stepper = ({ label, value, step = 1, min = 1, clearable = false, pl
     <div className="step-field">
       <span className="small muted" aria-hidden="true">{label}</span>
       <div className="step-row">
-        <button type="button" className="step-btn" aria-label={`Less: ${label}`} disabled={n === null || (!clearable && n <= min)} onClick={() => move(-step)}>−</button>
-        <input className="step-value" inputMode="decimal" aria-label={label} value={value} placeholder={placeholder}
+        <button type="button" className="step-btn" aria-label={`Less: ${name}`} disabled={n === null || (!clearable && n <= min)} onClick={() => move(-step)}>−</button>
+        <input className="step-value" inputMode="decimal" aria-label={name} value={value} placeholder={placeholder}
           onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value)} />
-        <button type="button" className="step-btn" aria-label={`More: ${label}`} onClick={() => move(step)}>+</button>
+        <button type="button" className="step-btn" aria-label={`More: ${name}`} onClick={() => move(step)}>+</button>
       </div>
     </div>
   );
@@ -41,11 +41,22 @@ export const parseAmount = (t: AmountText): SetPlan | null => {
   const reps = parseNumber(t.reps);
   const weight = parseNumber(t.weight);
   const validWeight = t.weight.trim() === '' || (weight !== null && weight >= 0 && weight <= 1000);
-  return reps !== null && Number.isInteger(reps) && reps >= 1 && reps <= 10_000 && validWeight && t.seconds !== 0
+  return reps !== null && Number.isInteger(reps) && reps >= 1 && reps <= 10_000 && validWeight
+    && (t.seconds === null || (Number.isInteger(t.seconds) && t.seconds >= 1))
     ? { reps, weight, seconds: t.seconds } : null;
 };
 
-const DEFAULT_HOLD = 30;
+export const DEFAULT_HOLD = 30;
+
+/** The reps, or the seconds of a hold, and the load on one line. [of] tells apart the sets of a list. */
+export const RepsAndLoad = ({ value, onChange, of = '' }: { value: AmountText; onChange: (value: AmountText) => void; of?: string }) => (
+  <div className="step-fields">
+    {value.seconds === null
+      ? <Stepper label="Reps" name={`Reps${of}`} value={value.reps} onChange={(reps) => onChange({ ...value, reps })} />
+      : <Stepper label="Seconds" name={`Seconds${of}`} value={value.seconds === 0 ? '' : String(value.seconds)} step={5} onChange={(s) => onChange({ ...value, seconds: parseNumber(s) ?? 0 })} />}
+    <Stepper label="kg" name={`kg${of}`} value={value.weight} step={2.5} min={0.01} clearable placeholder="body" onChange={(weight) => onChange({ ...value, weight })} />
+  </div>
+);
 
 /** Reps or time, and the load, of a set. */
 export const AmountFields = ({ value, onChange }: { value: AmountText; onChange: (value: AmountText) => void }) => {

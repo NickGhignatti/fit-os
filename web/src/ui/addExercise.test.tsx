@@ -34,11 +34,11 @@ describe('adding an exercise', () => {
     await user.click(within(form).getByRole('button', { name: 'Less: Reps' }));
     await user.click(within(form).getByRole('button', { name: 'More: kg' }));
     await user.click(within(form).getByRole('button', { name: 'More: kg' }));
-    await user.click(within(form).getByRole('button', { name: /^Rest between sets/ }));
+    await user.click(within(form).getByRole('radio', { name: 'Rest' })); // both rests, already open
+    expect(within(form).getByRole('group', { name: 'Rest after the exercise' })).toBeInTheDocument();
     const rest = within(form).getByRole('group', { name: 'Rest between sets' });
     spin(within(rest).getByRole('spinbutton', { name: 'Minutes' }), 2);
     spin(within(rest).getByRole('spinbutton', { name: 'Seconds' }), 3); // every 5 seconds: 15
-    expect(within(form).getByRole('button', { name: /^Rest between sets/ })).toHaveTextContent('2m 15s');
     await user.click(within(form).getByRole('button', { name: 'Add' }));
 
     await waitFor(async () => {
@@ -48,21 +48,39 @@ describe('adding an exercise', () => {
     });
   });
 
-  it('takes a hold in time, and goes back to the reps it had', async () => {
+  it('takes reps and kg of their own for each set, and copies the last one to a set added later', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    renderApp(`/exercises/pick?date=${today()}`, device);
+    const form = await pick(user, 'Barbell Squat');
+    await user.type(within(form).getByLabelText('kg'), '60');
+    await user.click(within(form).getByRole('checkbox', { name: 'Different for each set' }));
+    await user.click(within(form).getByRole('button', { name: 'More: kg, set 2' }));
+    await user.click(within(form).getByRole('button', { name: 'Less: Reps, set 3' }));
+    await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(async () => {
+      const [w] = await device.repos.workouts.getWorkouts(today());
+      expect(w!.exercises[0]!.sets.map((s) => [s.plannedReps, s.plannedWeight])).toEqual([[10, 60], [10, 62.5], [9, 60], [9, 60]]);
+    });
+  });
+
+  it('takes a hold in seconds, and goes back to the reps it had', async () => {
     const user = userEvent.setup();
     const device = makeDevice();
     renderApp(`/exercises/pick?date=${today()}`, device);
     const form = await pick(user, 'Plank');
-    await user.click(within(form).getByRole('radio', { name: 'Time' }));
-    expect(within(form).getByLabelText('Reps')).toHaveValue('1');
-    await user.click(within(form).getByRole('radio', { name: 'Reps' }));
-    expect(within(form).getByLabelText('Reps')).toHaveValue('10');
-    await user.click(within(form).getByRole('radio', { name: 'Time' }));
-    const seconds = within(form).getByRole('spinbutton', { name: 'Seconds' });
-    spin(seconds, 0);
+    const hold = within(form).getByRole('checkbox', { name: 'Hold for time, like a plank' });
+    await user.click(within(form).getByRole('button', { name: 'More: Reps' }));
+    await user.click(hold);
+    expect(within(form).queryByLabelText('Reps')).not.toBeInTheDocument();
+    await user.click(hold);
+    expect(within(form).getByLabelText('Reps')).toHaveValue('11');
+    await user.click(hold);
+    await user.clear(within(form).getByLabelText('Seconds'));
     expect(within(form).getByRole('button', { name: 'Add' })).toBeDisabled(); // no time at all
-    spin(seconds, 44);
-    fireEvent.keyDown(seconds, { key: 'ArrowUp' });
+    await user.type(within(form).getByLabelText('Seconds'), '40');
+    await user.click(within(form).getByRole('button', { name: 'More: Seconds' }));
     await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(async () => {
       const [w] = await device.repos.workouts.getWorkouts(today());

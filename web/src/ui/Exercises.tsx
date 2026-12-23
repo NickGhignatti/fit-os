@@ -13,10 +13,10 @@ import {
   CATEGORY_LABEL, EQUIPMENT_LABEL, LEVEL_LABEL, MUSCLE_LABEL, parseNumber,
 } from './format';
 import { useAsync, useToast } from './hooks';
-import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestPicker, useDebounced } from './kit';
+import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestWheel, Segmented, useDebounced } from './kit';
 import { MuscleMap, levelsOf } from './MuscleMap';
 import { ExerciseProgressSection } from './Progress';
-import { AmountFields, Stepper, parseAmount, type AmountText } from './SetFields';
+import { DEFAULT_HOLD, RepsAndLoad, Stepper, parseAmount, type AmountText } from './SetFields';
 import { readSharing, writeSharing } from './sharing';
 
 /** Makes up an exercise, or edits one. Only the name is needed; it is kept on this device. */
@@ -223,19 +223,27 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
 }) => {
   const [title, setTitle] = useState(exercise.name);
   const [sets, setSets] = useState('3');
-  const [amount, setAmount] = useState<AmountText>({ reps: '10', weight: '', seconds: null });
+  const [tab, setTab] = useState<'sets' | 'rest'>('sets');
+  // One amount for all the sets, or with [perSet] one each; a set without its own takes the last one.
+  const [amounts, setAmounts] = useState<readonly AmountText[]>([{ reps: '10', weight: '', seconds: null }]);
+  const [perSet, setPerSet] = useState(false);
   const [notes, setNotes] = useState('');
   const [rest, setRest] = useState(DEFAULT_REST);
   const [restAfter, setRestAfter] = useState(DEFAULT_REST_AFTER);
   const n = parseNumber(sets);
-  const set = parseAmount(amount);
-  const valid = title.trim() !== '' && n !== null && n >= 1 && n <= 50 && Number.isInteger(n) && set !== null;
+  const count = n !== null && n >= 1 && n <= 50 && Number.isInteger(n) ? n : 0;
+  const timed = amounts[0]!.seconds !== null;
+  const amountOf = (i: number) => amounts[perSet ? i : 0] ?? amounts.at(-1)!;
+  const changeAmount = (i: number, amount: AmountText) =>
+    setAmounts(perSet ? Array.from({ length: count }, (_, j) => (j === i ? amount : amountOf(j))) : [amount]);
+  const planned = Array.from({ length: count }, (_, i) => parseAmount(timed ? { ...amountOf(i), reps: '1' } : amountOf(i))).filter((s) => s !== null);
+  const valid = title.trim() !== '' && count > 0 && planned.length === count;
   const names = (muscles: readonly Muscle[]) => muscles.map((m) => MUSCLE_LABEL[m]).join(', ');
 
   const submit = (pickAnother: boolean) => {
     if (!valid) return;
     onSubmit({
-      name: title.trim(), notes: notes.trim(), catalogId: exercise.id, restSeconds: rest, restAfterSeconds: restAfter, sets: Array.from({ length: n }, () => set),
+      name: title.trim(), notes: notes.trim(), catalogId: exercise.id, restSeconds: rest, restAfterSeconds: restAfter, sets: planned,
     }, pickAnother);
     onClose();
   };
@@ -254,10 +262,28 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
             {exercise.secondaryMuscles.length > 0 && <div className="small muted"><i className="swatch light" />{names(exercise.secondaryMuscles)}</div>}
           </div>
         </div>
-        <Stepper label="Sets" value={sets} onChange={setSets} />
-        <AmountFields value={amount} onChange={setAmount} />
-        <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
-        <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
+        <Segmented<'sets' | 'rest'> label="Set up" value={tab} onChange={setTab} options={[{ value: 'sets', label: 'Sets' }, { value: 'rest', label: 'Rest' }]} />
+        {tab === 'sets' ? (
+          <>
+            <Stepper label="Sets" value={sets} onChange={setSets} />
+            {perSet ? (
+              <ol className="set-rows">
+                {Array.from({ length: count }, (_, i) => (
+                  <li key={i}><span className="muted">{i + 1}</span><RepsAndLoad of={`, set ${i + 1}`} value={amountOf(i)} onChange={(a) => changeAmount(i, a)} /></li>
+                ))}
+              </ol>
+            ) : <RepsAndLoad value={amountOf(0)} onChange={(a) => changeAmount(0, a)} />}
+            <label className="row"><span className="grow">Different for each set</span>
+              <input type="checkbox" className="switch" checked={perSet} onChange={(e) => { setPerSet(e.target.checked); setAmounts([amounts[0]!]); }} /></label>
+            <label className="row"><span className="grow">Hold for time, like a plank</span>
+              <input type="checkbox" className="switch" checked={timed} onChange={(e) => setAmounts(amounts.map((a) => ({ ...a, seconds: e.target.checked ? DEFAULT_HOLD : null })))} /></label>
+          </>
+        ) : (
+          <>
+            <RestWheel label="Rest between sets" value={rest} onChange={setRest} />
+            <RestWheel label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
+          </>
+        )}
         <details>
           <summary className="more-summary">Name and notes</summary>
           <div className="stack">

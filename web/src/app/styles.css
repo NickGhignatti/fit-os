@@ -349,9 +349,13 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 }
 .quick-time.on { background: var(--accent); color: var(--on-accent); }
 
+.rest-wheel { text-align: center; }
+.more-toggle + .rest-wheel > .title { display: none; }
+
 /* A number between a big − and a big +. */
 .step-fields { display: flex; flex-wrap: wrap; gap: 12px; }
-.step-field { flex: 1 1 140px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.step-fields .step-field { flex: 1 1 140px; }
+.step-field { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .step-row { display: flex; align-items: center; gap: 4px; }
 .step-btn {
   flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
@@ -364,6 +368,16 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   font: inherit; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .step-value::placeholder { font-size: 16px; font-weight: 500; color: var(--ink-tertiary); }
+/* One line per set: its number, reps and load, with buttons narrow enough for a small phone. */
+.set-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.set-rows li { display: flex; align-items: flex-end; gap: 4px; }
+.set-rows li > .muted { flex: none; width: 20px; line-height: 40px; }
+.set-rows .step-fields { flex: 1; flex-wrap: nowrap; gap: 4px; }
+.set-rows .step-field { flex: 1 1 0; }
+.set-rows li + li .step-field > .small { display: none; }
+.set-rows .step-row { gap: 0; }
+.set-rows .step-btn { width: 40px; height: 40px; }
+.set-rows .step-value { width: 48px; font-size: 20px; }
 .add-head { display: flex; align-items: center; gap: 16px; }
 .add-head .muscle-map { flex: none; width: 128px; }
 .more-summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }

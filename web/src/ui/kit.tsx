@@ -473,10 +473,21 @@ export const restChoices = (value: number | null): number[] =>
 
 const QUICK_RESTS = [0, 45, 60, 90, 120, 180];
 
-/**
- * A rest time on one line; a tap opens the wheels and the usual times. [value] is null when none
- * is picked (say, exercises that differ).
- */
+/** A rest time on wheels, with the usual times a tap away; [value] is null when none is picked. */
+export const RestWheel = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => (
+  <div className="rest-wheel">
+    <div className="title" aria-hidden="true">{label}</div>
+    <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
+    <div className="quick-times" role="radiogroup" aria-label={label}>
+      {QUICK_RESTS.map((s) => (
+        <button key={s} type="button" role="radio" aria-checked={s === value} className={`quick-time ${s === value ? 'on' : ''}`}
+          onClick={() => onChange(s)}>{formatRest(s)}</button>
+      ))}
+    </div>
+  </div>
+);
+
+/** The same on one line, opened by a tap. [value] is null when none is picked (say, exercises that differ). */
 export const RestPicker = ({ label, value, onChange }: { label: string; value: number | null; onChange: (seconds: number) => void }) => {
   const [open, setOpen] = useState(false);
   return (
@@ -484,17 +495,7 @@ export const RestPicker = ({ label, value, onChange }: { label: string; value: n
       <button type="button" className={`more-toggle ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="grow">{label}</span><span className="small">{value === null ? 'Mixed' : formatRest(value)}</span>{Icons.chevron}
       </button>
-      {open && (
-        <>
-          <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
-          <div className="quick-times" role="radiogroup" aria-label={label}>
-            {QUICK_RESTS.map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={s === value} className={`quick-time ${s === value ? 'on' : ''}`}
-                onClick={() => onChange(s)}>{formatRest(s)}</button>
-            ))}
-          </div>
-        </>
-      )}
+      {open && <RestWheel label={label} value={value} onChange={onChange} />}
     </div>
   );
 };
