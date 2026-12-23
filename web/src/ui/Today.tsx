@@ -7,7 +7,7 @@ import type { WidgetSlot } from '../domain/profile';
 import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTrainingWeeks, startPlannedSession } from '../domain/useCases';
 import { doneSetsOf, totalSetsOf } from '../domain/workout';
 import { workoutPath } from './Day';
-import { DEFAULT_MEALS, dateTitle, formatKcal, today } from './format';
+import { DEFAULT_MEALS, dateTitle, formatKcal, mealNamesOf, today } from './format';
 import { useToast } from './hooks';
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
@@ -16,7 +16,6 @@ import { TargetsDialog } from './TargetsDialog';
 import { trainingWidgets } from './TrainingWidgets';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
-import { mealNamesOf } from './Tracker';
 import { CompositionCard, WeightDialog, metricWidgets } from './Weight';
 import { WidgetBoard } from './Widgets';
 

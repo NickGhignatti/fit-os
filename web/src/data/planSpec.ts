@@ -107,7 +107,7 @@ export const formatGuide = (base = ''): string => [
 export const llmsTxt = (): string => [
   '# fit-os',
   '> A workout, diet and progress tracker that runs in the browser and keeps its data on the device. Training plans can be written by hand or by an AI and imported as JSON.',
-  'To import a plan: in the app open Workouts, tap +, then "Create with AI" to paste the JSON, or "Import a file" for a .json file.',
+  'To import a plan: in the app open Workouts, tap the round button, then "Create workout", then "Create with AI" to paste the JSON, or "Import a file" for a .json file.',
   formatGuide(),
 ].join('\n\n') + '\n';
 

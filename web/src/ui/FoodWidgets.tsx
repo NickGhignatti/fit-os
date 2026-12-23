@@ -8,8 +8,8 @@ import { addDays, mondayOnOrBefore, weekdayOf, type LocalDate } from '../domain/
 import type { CalorieDay, MealLog } from '../domain/useCases';
 import { WaterCard } from './Diet';
 import { formatKcal, formatLitres, shortDayName } from './format';
-import { Icons } from './kit';
-import { MacroLine, WeekCalories } from './Tracker';
+import { Icons, MacroLine } from './kit';
+import { WeekCalories } from './Tracker';
 import { MiniBars, WidgetCard, type WidgetKind } from './Widgets';
 
 const weekOf = (date: LocalDate): LocalDate[] => Array.from({ length: 7 }, (_, i) => addDays(mondayOnOrBefore(date), i));
@@ -84,17 +84,14 @@ const AverageDayWidget = ({ date }: { date: LocalDate }) => {
 const SHOWN_FOODS = 4;
 
 /** The foods logged last today. */
-const EatenWidget = ({ day }: { day: CalorieDay }) => {
-  const entries = day.meals.flatMap((m) => m.entries);
-  return (
-    <WidgetCard title="Eaten today" aside={<Link className="small" to="/tracker">All</Link>}>
-      {entries.length === 0 && <span className="small muted">Nothing logged yet</span>}
-      <ul className="widget-list">
-        {entries.slice(-SHOWN_FOODS).reverse().map((e) => <li key={e.id}><span>{e.portion.food.name}</span><b>{formatKcal(portionNutrients(e.portion).kcal)}</b></li>)}
-      </ul>
-    </WidgetCard>
-  );
-};
+const EatenWidget = ({ day: { entries } }: { day: CalorieDay }) => (
+  <WidgetCard title="Eaten today" aside={<Link className="small" to="/tracker">All</Link>}>
+    {entries.length === 0 && <span className="small muted">Nothing logged yet</span>}
+    <ul className="widget-list">
+      {entries.slice(-SHOWN_FOODS).reverse().map((e) => <li key={e.id}><span>{e.portion.food.name}</span><b>{formatKcal(portionNutrients(e.portion).kcal)}</b></li>)}
+    </ul>
+  </WidgetCard>
+);
 
 const WaterWeekWidget = ({ date }: { date: LocalDate }) => {
   const days = useWeekOfFood(date);

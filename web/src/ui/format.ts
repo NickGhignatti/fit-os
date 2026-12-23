@@ -1,6 +1,7 @@
 import type { Equipment, ExerciseCategory, ExerciseLevel, Muscle } from '../domain/catalog';
 import type { Nutrients } from '../domain/nutrition';
 import { WEEKDAYS, addDays, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
+import type { Profile } from '../domain/profile';
 import { oneRepMax, type ProgressEntry, type Metric } from '../domain/progress';
 import { SET_KINDS, isWorkingSet, kindOf, type Progression, type SetKind } from '../domain/workout';
 
@@ -130,6 +131,9 @@ export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
 
 /** The meals a day is split into when no diet plans it. */
 export const DEFAULT_MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'] as const;
+
+/** The meals of a day the user chose, or the usual four. Diet plans with meals that day win over it. */
+export const mealNamesOf = (profile: Profile): readonly string[] => profile.mealNames ?? DEFAULT_MEALS;
 
 /** Parses a decimal typed with a comma or a dot; null when it is not a number. */
 export const parseNumber = (text: string): number | null => {

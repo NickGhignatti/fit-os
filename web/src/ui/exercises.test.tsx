@@ -44,8 +44,8 @@ describe('making up an exercise', () => {
     expect(saved).toMatchObject({ name: 'Sandbag carry', muscle: 'forearms', equipment: null, notes: 'Hug it, walk 20 m' });
     expect(saved!.id).toMatch(/^custom:/);
 
-    const stored = (await device.repos.trainingPlans.getPlan(plan.id))!;
-    expect(stored.sessions[0]![0]).toMatchObject({ name: 'Sandbag carry', catalogId: saved!.id });
+    // the plan is saved after the dialog closes, so wait for it
+    await waitFor(async () => expect((await device.repos.trainingPlans.getPlan(plan.id))?.sessions[0]?.[0]).toMatchObject({ name: 'Sandbag carry', catalogId: saved!.id }));
   });
 
   it('is offered again the next time, marked as yours, with no need to create it twice', async () => {

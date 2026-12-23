@@ -26,6 +26,7 @@ export const CommunityScreen = () => {
   const [items, setItems] = useState<readonly PublicPlanSummary[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [more, setMore] = useState(false);
+  const toast = useToast();
 
   // A new kind or search starts again from the newest plan.
   useEffect(() => {
@@ -42,9 +43,13 @@ export const CommunityScreen = () => {
   const loadMore = async () => {
     const last = items.at(-1);
     if (!community || !last) return;
-    const page = await community.plans.list({ kind, search: debounced, before: last.createdAt });
-    setItems((all) => [...all, ...page]);
-    setMore(page.length >= 20);
+    try {
+      const page = await community.plans.list({ kind, search: debounced, before: last.createdAt });
+      setItems((all) => [...all, ...page]);
+      setMore(page.length >= 20);
+    } catch {
+      toast('Could not load more. Check your connection and try again.');
+    }
   };
 
   if (!community) return <><PageHeader back title="Community" /><Empty>The community isn't available in this build.</Empty></>;

@@ -2,19 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { lookUpBarcode, searchFoods, type ProductSearch } from '../domain/catalog';
-import { asWeek, mealsOfWeek, packWeek } from '../domain/diet';
+import { asWeek, mealsOfWeek, packWeek, type PlannedFood } from '../domain/diet';
 import { addFood } from '../domain/edit';
 import { withEntry } from '../domain/foodLog';
 import { newId } from '../domain/id';
 import { isPackagedProduct, portionNutrients, portionOf, type FoodItem, type Portion } from '../domain/nutrition';
 import { nutrientsSchema } from '../domain/schemas';
 import { observeCalorieDay } from '../domain/useCases';
-import { DEFAULT_MEALS, formatGrams, formatKcal, formatMacros, parseNumber } from './format';
+import { DEFAULT_MEALS, formatGrams, formatKcal, mealNamesOf, parseNumber } from './format';
 import { useAsync } from './hooks';
-import { Empty, Loading, Modal, PageHeader, RoundActions, useDebounced } from './kit';
+import { Empty, Loading, MacroLine, Modal, PageHeader, RoundActions, useDebounced } from './kit';
 import { ScannerDialog } from './Scanner';
 import { Stepper } from './SetFields';
-import { MacroLine, mealNamesOf } from './Tracker';
 
 const SOURCE_LABEL = { crea: 'CREA', off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
 const sourceOf = (food: FoodItem) => SOURCE_LABEL[food.id.split(':')[0] as keyof typeof SOURCE_LABEL];
@@ -92,17 +91,20 @@ const CustomFoodDialog = ({ initialName, onCreate, onClose }: {
   );
 };
 
-const FreeTextDialog = ({ onSubmit, onClose }: { onSubmit: (name: string, quantity: string) => void; onClose: () => void }) => {
-  const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState('');
+/** A food without nutrition data: only what is written about it. With [food] it changes one already there. */
+export const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
+  food?: PlannedFood; onSubmit: (name: string, quantity: string) => void; onDelete?: () => void; onClose: () => void;
+}) => {
+  const [name, setName] = useState(food?.name ?? '');
+  const [quantity, setQuantity] = useState(food?.quantity ?? '');
   return (
-    <Modal title="Add without nutrition data" onClose={onClose}>
+    <Modal title={food ? 'Edit food' : 'Add without nutrition data'} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
         <label className="stack"><span className="small muted">Food</span>
-          <input className="field" value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} /></label>
+          <input className="field" value={name} maxLength={200} autoFocus={!food} onChange={(e) => setName(e.target.value)} /></label>
         <label className="stack"><span className="small muted">Quantity (optional)</span>
           <input className="field" placeholder="80 g" maxLength={200} value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
-        <RoundActions label="Add" disabled={!name.trim()} onClose={onClose} />
+        <RoundActions label={food ? 'Save' : 'Add'} disabled={!name.trim()} onDelete={onDelete} deleteLabel="Delete food" onClose={onClose} />
       </form>
     </Modal>
   );
@@ -256,7 +258,7 @@ export const FoodPicker = () => {
       <p className="small muted">Basic foods: CREA, Tabelle di composizione degli alimenti. Packaged products: Open Food Facts (ODbL), and USDA FoodData Central for barcodes it does not know.</p>
 
       {dialog?.kind === 'amount' && <AmountDialog food={dialog.food} onClose={() => setDialog(null)} onSubmit={(p) => void pick(p)} />}
-      {dialog?.kind === 'text' && <FreeTextDialog onClose={() => setDialog(null)} onSubmit={(n, q) => void addText(n, q)} />}
+      {dialog?.kind === 'text' && <TextFoodDialog onClose={() => setDialog(null)} onSubmit={(n, q) => void addText(n, q)} />}
       {dialog?.kind === 'custom' && (
         <CustomFoodDialog initialName={missing ? missing.name : query.trim()} onClose={() => setDialog(null)}
           onCreate={(f) => void repos.customFoods.create(f.name, { kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat }, missing?.brand ?? null, f.serving, missing?.barcode)

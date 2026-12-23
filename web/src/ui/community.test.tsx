@@ -190,6 +190,28 @@ describe('publishing', () => {
   });
 });
 
+describe('when the connection drops', () => {
+  it('says that a plan is still public, and that more plans could not be loaded', async () => {
+    const user = userEvent.setup();
+    const { fake } = await withPublishedBy('coach_anna', 'diet', 'Plan 0', {});
+    renderApp('/settings', makeDevice(null, fake));
+    await signIn(user);
+    for (let i = 1; i <= 21; i++) await fake.publish({ kind: 'training', title: `Plan ${i}`, description: '', payload: {} });
+    fake.unpublish = async () => false;
+    await openAccount(user);
+    await user.click(await screen.findByRole('button', { name: 'My published plans' }));
+    await user.click(await screen.findByRole('button', { name: 'Unpublish Plan 1' }));
+    expect(await screen.findByText(/still public/)).toBeInTheDocument();
+    cleanup();
+
+    renderApp('/community', makeDevice(null, fake));
+    const more = await screen.findByRole('button', { name: 'Load more' });
+    fake.list = async () => { throw new TypeError('offline'); };
+    await user.click(more);
+    expect(await screen.findByText(/Could not load more/)).toBeInTheDocument();
+  });
+});
+
 describe('browsing and copying', () => {
   it('lets anyone browse without an account and copy a workout as an inactive plan', async () => {
     const user = userEvent.setup();

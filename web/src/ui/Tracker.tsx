@@ -3,18 +3,16 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { eaten, emptyDay, withGrams, withoutEntry, type FoodLogDay, type FoodLogEntry } from '../domain/foodLog';
 import { clockNow, mealAt } from '../domain/mealTime';
-import { portionNutrients, type Nutrients } from '../domain/nutrition';
+import { portionNutrients } from '../domain/nutrition';
 import { addDays, mondayOnOrBefore, weekdayOf, type LocalDate } from '../domain/plan';
-import { MAX_MEALS, type Profile } from '../domain/profile';
+import { MAX_MEALS } from '../domain/profile';
 import { mapStream } from '../domain/stream';
 import { calorieDay, observeDailyTargets, type MealLog } from '../domain/useCases';
-import { DEFAULT_MEALS, dateTitle, formatGrams, formatKcal, parseNumber, relativeDay, shortDayName, today } from './format';
-import { EnergyCard, Fab, Icons, Loading, Modal, RoundActions, PageHeader } from './kit';
+import { AmountDialog } from './FoodPicker';
+import { DEFAULT_MEALS, dateTitle, formatGrams, formatKcal, mealNamesOf, relativeDay, shortDayName, today } from './format';
+import { EnergyCard, Fab, Icons, Loading, MacroLine, Modal, RoundActions, PageHeader } from './kit';
 import { TargetsDialog } from './TargetsDialog';
 import { ShareSheet } from './Transfer';
-
-/** The meals of a day the user chose, or the usual four. Diet plans with meals that day win over it. */
-export const mealNamesOf = (profile: Profile): readonly string[] => profile.mealNames ?? DEFAULT_MEALS;
 
 const SUGGESTED: Record<number, readonly string[]> = {
   1: ['Meal'],
@@ -66,35 +64,6 @@ const MealsDialog = ({ names, planSetsMeals, onSave, onClose }: {
         <MealNames names={list} onChange={setList} />
         {planSetsMeals && <p className="small muted">Your active diet sets the meals today. These are used on days it plans none.</p>}
         <RoundActions label="Save" disabled={!valid} onClose={onClose} />
-      </form>
-    </Modal>
-  );
-};
-
-const MACRO_DOTS = [
-  { key: 'protein', label: 'P', color: 'var(--protein)' },
-  { key: 'carbs', label: 'C', color: 'var(--carbs)' },
-  { key: 'fat', label: 'F', color: 'var(--fat)' },
-] as const;
-
-export const MacroLine = ({ n }: { n: Nutrients }) => (
-  <div className="meal-macros small muted">
-    {MACRO_DOTS.map((m) => <span key={m.key}><i style={{ background: m.color }} />{m.label} {Math.round(n[m.key])} g</span>)}
-  </div>
-);
-
-const EntryDialog = ({ entry, onSave, onDelete, onClose }: {
-  entry: FoodLogEntry; onSave: (grams: number) => void; onDelete: () => void; onClose: () => void;
-}) => {
-  const [text, setText] = useState(String(entry.portion.grams));
-  const grams = parseNumber(text);
-  const valid = grams !== null && grams > 0 && grams <= 100_000;
-  return (
-    <Modal title={entry.portion.food.name} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(grams); onClose(); } }}>
-        <label className="stack"><span className="small muted">Grams</span>
-          <input className="field" inputMode="decimal" value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
-        <RoundActions label="Save" disabled={!valid} onDelete={() => { onDelete(); onClose(); }} deleteLabel="Remove" onClose={onClose} />
       </form>
     </Modal>
   );
@@ -210,9 +179,9 @@ export const Tracker = () => {
       {open === 'targets' && <TargetsDialog onClose={close} />}
       {open === 'share' && <ShareSheet kind="food_log_day" data={logDay} title={`Food log ${date}`} onClose={close} />}
       {editing && (
-        <EntryDialog entry={editing} onClose={() => setEditing(null)}
-          onSave={(grams) => void repos.foodLog.saveDay(withGrams(logDay, editing.id, grams))}
-          onDelete={() => void repos.foodLog.saveDay(withoutEntry(logDay, editing.id))} />
+        <AmountDialog food={editing.portion.food} grams={editing.portion.grams} onClose={() => setEditing(null)}
+          onSubmit={({ grams }) => void repos.foodLog.saveDay(withGrams(logDay, editing.id, grams))}
+          onDelete={() => { void repos.foodLog.saveDay(withoutEntry(logDay, editing.id)); setEditing(null); }} />
       )}
     </>
   );

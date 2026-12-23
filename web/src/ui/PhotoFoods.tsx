@@ -10,11 +10,10 @@ import {
   type PlateItem, type RecogniserModel,
 } from '../domain/photoFoods';
 import { observeCalorieDay } from '../domain/useCases';
-import { DEFAULT_MEALS, formatKcal, formatMacros, parseNumber } from './format';
+import { DEFAULT_MEALS, formatKcal, formatMacros, mealNamesOf, parseNumber } from './format';
 import { useAsync } from './hooks';
 import { Empty, EnergyCard, Icons, Modal, PageHeader, useDebounced } from './kit';
 import { readSharing, writeSharing } from './sharing';
-import { mealNamesOf } from './Tracker';
 
 type Phase =
   | { kind: 'pick' }

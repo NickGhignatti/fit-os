@@ -9,12 +9,12 @@ import { clockNow, mealAt, parseClock, usualTime } from '../domain/mealTime';
 import { portionNutrients, sum } from '../domain/nutrition';
 import { daysOf, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
 import { logPlannedMeal, logWater, observeCalorieDay, unlogMeal, type CalorieDay, type MealLog } from '../domain/useCases';
-import { AmountDialog } from './FoodPicker';
+import { AmountDialog, TextFoodDialog } from './FoodPicker';
 import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatLitres, formatMacros, shortDayName, today } from './format';
 import { useToast } from './hooks';
-import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, Tiles, RoundActions, type FabAction } from './kit';
+import { ConfirmDialog, Empty, Fab, Icons, Loading, MacroLine, Modal, PageHeader, Tiles, RoundActions, type FabAction } from './kit';
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
-import { MacroLine, MealNames, areDistinct } from './Tracker';
+import { MealNames, areDistinct } from './Tracker';
 import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
 import { BodyStats, CompositionCard, METRICS, MetricCard, WeightDialog } from './Weight';
 
@@ -98,23 +98,6 @@ const SplitDialog = ({ meal, days, onSubmit, onClose }: {
         <p className="muted">On which days? They get their own copy, and changing it leaves the other days as they are.</p>
         <DayToggles label="Days" days={days} value={picked} onChange={setPicked} />
         <RoundActions label="Continue" disabled={picked.length === 0 || picked.length === days.length} onClose={onClose} />
-      </form>
-    </Modal>
-  );
-};
-
-/** A food without nutrition data: only what was written about it. */
-const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
-  food: PlannedFood; onSubmit: (name: string, quantity: string) => void; onDelete: () => void; onClose: () => void;
-}) => {
-  const [name, setName] = useState(food.name);
-  const [quantity, setQuantity] = useState(food.quantity);
-  return (
-    <Modal title="Edit food" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
-        <input className="field" aria-label="Food" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="field" aria-label="Quantity" maxLength={200} placeholder="Quantity (optional), e.g. 1 cup" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-        <RoundActions label="Save" disabled={!name.trim()} onDelete={onDelete} deleteLabel="Delete food" onClose={onClose} />
       </form>
     </Modal>
   );

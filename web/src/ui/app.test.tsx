@@ -355,7 +355,7 @@ describe('the calorie tracker', () => {
     expect(await screen.findByRole('button', { name: /200 g \d+ kcal/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /200 g/ }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     // "Pending" was already on screen for the other meals, so it proves nothing: wait for the entry itself to go.
     await waitFor(() => expect(screen.queryByText(/200 g/)).not.toBeInTheDocument());
   });
@@ -1097,6 +1097,17 @@ describe('widgets', () => {
     ] as const) await waitFor(() => expect(screen.getByRole('region', { name })).toHaveTextContent(text));
     expect(screen.getByRole('region', { name: 'Calories this week' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Body composition' })).toBeInTheDocument();
+  });
+
+  it('lists the last foods logged first, whatever their meal', async () => {
+    const device = makeDevice();
+    const portionOfFood = (name: string) => ({ grams: 100, food: { id: 'crea:1' as const, name, brand: null, per100g: { kcal: 100, protein: 1, carbs: 1, fat: 1 }, servingGrams: null } });
+    await device.repos.foodLog.saveDay({ date: today(), entries: [
+      { id: 'a', meal: 'Dinner', portion: portionOfFood('Soup') }, { id: 'b', meal: 'Breakfast', portion: portionOfFood('Bread') },
+    ] });
+    await device.repos.profile.saveProfile({ ...defaultProfile, layout: { today: [{ id: 'eaten', size: 'half' }] } });
+    renderApp('/', device);
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Eaten today' })).toHaveTextContent(/Bread.*Soup/));
   });
 
   it('shows the body on Diet, and every chart in Stats', async () => {

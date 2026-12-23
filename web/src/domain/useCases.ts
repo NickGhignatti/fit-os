@@ -66,6 +66,8 @@ export interface MealLog {
 /** A day of eating, meal by meal, next to what the active diet plans. */
 export interface CalorieDay {
   readonly date: LocalDate;
+  /** Everything logged that day, in the order it was logged. */
+  readonly entries: readonly FoodLogEntry[];
   readonly meals: readonly MealLog[];
   readonly hasDietPlan: boolean;
   readonly eaten: Nutrients;
@@ -107,7 +109,7 @@ export const calorieDay = (day: FoodLogDay, plan: DietPlan | undefined, defaultM
       canLogAsPlanned: entries.length === 0 && (planned?.foods.some((f) => f.portion !== null) ?? false),
     };
   });
-  return { date: day.date, meals, hasDietPlan: plan !== undefined, eaten: eaten(day.entries), planned: plannedNutrients(meals) };
+  return { date: day.date, entries: day.entries, meals, hasDietPlan: plan !== undefined, eaten: eaten(day.entries), planned: plannedNutrients(meals) };
 };
 
 /** A day of eating next to what the active diet plans: see [calorieDay]. */

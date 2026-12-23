@@ -338,12 +338,16 @@ export const Segmented = <T extends string>({
   </div>
 );
 
-export const MacroChips = ({ n }: { n: Nutrients }) => (
-  <span className="chips">
-    <span className="chip protein">P {Math.round(n.protein)} g</span>
-    <span className="chip carbs">C {Math.round(n.carbs)} g</span>
-    <span className="chip fat">F {Math.round(n.fat)} g</span>
-  </span>
+const MACRO_DOTS = [
+  { key: 'protein', label: 'P', color: 'var(--protein)' },
+  { key: 'carbs', label: 'C', color: 'var(--carbs)' },
+  { key: 'fat', label: 'F', color: 'var(--fat)' },
+] as const;
+
+export const MacroLine = ({ n }: { n: Nutrients }) => (
+  <div className="meal-macros small muted">
+    {MACRO_DOTS.map((m) => <span key={m.key}><i style={{ background: m.color }} />{m.label} {Math.round(n[m.key])} g</span>)}
+  </div>
 );
 
 export const ProgressBar = ({ value, max, label, color }: { value: number; max: number; label: string; color?: string }) => (

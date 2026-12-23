@@ -123,11 +123,12 @@ const ProfileDialog = ({ account, onClose }: { account: Account; onClose: () => 
 
 const MyPlansDialog = ({ onClose }: { onClose: () => void }) => {
   const { community } = useContainer();
+  const toast = useToast();
   const [version, setVersion] = useState(0);
   const result = useAsync(() => community!.plans.mine(), [version]);
   const remove = async (plan: PublicPlanSummary) => {
-    await community!.plans.unpublish(plan.id);
-    setVersion((v) => v + 1);
+    if (await community!.plans.unpublish(plan.id)) setVersion((v) => v + 1);
+    else toast('Could not unpublish it, so it is still public. Check your connection and try again.');
   };
   return (
     <Modal title="My published plans" onClose={onClose}>
