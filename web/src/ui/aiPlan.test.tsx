@@ -11,6 +11,7 @@ afterEach(cleanup);
 type User = ReturnType<typeof userEvent.setup>;
 
 const openDialog = async (user: User) => {
+  await user.click(await screen.findByRole('button', { name: 'Workout actions' }));
   await user.click(await screen.findByRole('button', { name: 'Add a workout' }));
   await user.click(await screen.findByRole('button', { name: 'Create with AI' }));
   return screen.findByRole('dialog', { name: 'Create with AI' });

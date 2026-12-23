@@ -34,6 +34,12 @@ const chooseFromMenu = async (user: ReturnType<typeof userEvent.setup>, menu: st
   await user.click(await screen.findByRole('button', { name: entry }));
 };
 
+/** Opens "Add a workout" from the + of Workouts and picks a way to add one. */
+const addWorkout = async (user: ReturnType<typeof userEvent.setup>, entry: string) => {
+  await chooseFromMenu(user, 'Workout actions', 'Add a workout');
+  await user.click(within(await dialog('Add a workout')).getByRole('button', { name: entry }));
+};
+
 const firstFoodResult = async () => (await screen.findAllByRole('button', { name: /per 100 g/ }))[0]!;
 
 describe('navigation', () => {
@@ -109,7 +115,7 @@ describe('a workout plan, from creation to a logged session', () => {
     const user = userEvent.setup();
     renderApp('/workouts');
 
-    await chooseFromMenu(user, 'Add a workout', 'New workout');
+    await addWorkout(user, 'New workout');
     const create = await dialog('New workout');
     await user.clear(within(create).getByLabelText('Name'));
     await user.type(within(create).getByLabelText('Name'), 'Push day');
@@ -450,13 +456,13 @@ describe('moving a plan to another device', () => {
 
     const laptop = makeDevice(server);
     renderApp('/workouts', laptop);
-    await chooseFromMenu(user, 'Add a workout', 'Receive from another device');
+    await addWorkout(user, 'Receive from another device');
     const receive = await dialog('Receive from another device');
     await user.type(within(receive).getByLabelText('Transfer code'), code.toLowerCase());
     await user.click(within(receive).getByRole('button', { name: 'Receive' }));
 
     expect(await screen.findByText(/Imported workout plan “Strength”/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'All workouts' }));
+    await chooseFromMenu(user, 'Workout actions', 'Your workouts');
     expect(await within(await dialog('Your workouts')).findByRole('link', { name: /Strength/ })).toBeInTheDocument();
     expect(server.size).toBe(0);
   }, 20_000);
@@ -464,7 +470,7 @@ describe('moving a plan to another device', () => {
   it('explains a wrong or already used code', async () => {
     const user = userEvent.setup();
     renderApp('/workouts', makeDevice(new InMemoryTransferGateway()));
-    await chooseFromMenu(user, 'Add a workout', 'Receive from another device');
+    await addWorkout(user, 'Receive from another device');
     const receive = await dialog('Receive from another device');
     await user.type(within(receive).getByLabelText('Transfer code'), 'K7QM2-X9RTA');
     await user.click(within(receive).getByRole('button', { name: 'Receive' }));
@@ -479,7 +485,7 @@ describe('moving a plan to another device', () => {
   it('turns sending off when the build has no Supabase', async () => {
     const user = userEvent.setup();
     renderApp('/workouts', makeDevice(null));
-    await user.click(await screen.findByRole('button', { name: 'Add a workout' }));
+    await chooseFromMenu(user, 'Workout actions', 'Add a workout');
     expect(screen.getByRole('button', { name: 'Receive from another device' })).toBeDisabled();
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('link', { name: 'Diet' }));
@@ -566,7 +572,7 @@ describe('following several workouts at once', () => {
     const user = userEvent.setup();
     renderApp('/workouts', await twoPlans());
 
-    await user.click(await screen.findByRole('button', { name: 'All workouts' }));
+    await chooseFromMenu(user, 'Workout actions', 'Your workouts');
     const list = await dialog('Your workouts');
     await user.click(within(list).getByRole('button', { name: 'Set as active Lifting' }));
     await user.click(await within(list).findByRole('button', { name: 'Set as active Volleyball' }));
@@ -578,7 +584,7 @@ describe('following several workouts at once', () => {
       expect(within(await cardToday(name)).getByRole('button', { name: `Start today's session of ${name}` })).toBeInTheDocument();
     }
 
-    await user.click(screen.getByRole('button', { name: 'All workouts' }));
+    await chooseFromMenu(user, 'Workout actions', 'Your workouts');
     await user.click(within(await dialog('Your workouts')).getByRole('button', { name: 'Deactivate Lifting' })); // turning one off leaves the other
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.getByRole('region', { name: 'This week' })).not.toHaveTextContent('Lifting'));
@@ -673,6 +679,45 @@ describe('following several workouts at once', () => {
     await user.click(await screen.findByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('link', { name: 'Continue Lifting' })).toHaveAttribute('href', `/day/${today()}`);
     expect(screen.getByRole('button', { name: "Start today's session of Volleyball" })).toBeInTheDocument();
+  });
+
+  it('shows only the days on top, and a check instead of play once a workout is done', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const plan = newTrainingPlan('Lifting', 'daily', { 0: [exercise('Squat')] });
+    await device.repos.trainingPlans.save(plan);
+    await device.repos.trainingPlans.setPlanActive(plan.id, true);
+    renderApp('/workouts', device);
+
+    const lifting = await cardToday('Lifting');
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(new RegExp(`^\\w{3} ${new Date().getDate()}$`));
+    expect(screen.getAllByRole('tab')).toHaveLength(7);
+    expect(lifting).not.toHaveTextContent(/up next|%|sets/i);
+
+    await user.click(within(lifting).getByRole('button', { name: "Start today's session of Lifting" }));
+    await user.click(await screen.findByRole('button', { name: 'Set 1 not done' }));
+    await screen.findByText('1/1 sets done');
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await within(await cardToday('Lifting')).findByRole('img', { name: 'Done' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Continue Lifting' })).not.toBeInTheDocument();
+  });
+
+  it('opens the library and saves a record from the +', async () => {
+    const user = userEvent.setup();
+    renderApp('/workouts');
+    await chooseFromMenu(user, 'Workout actions', 'Library');
+    expect(await screen.findByLabelText('Search exercises')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    await chooseFromMenu(user, 'Workout actions', 'Save a record');
+    const form = await dialog('Log progress');
+    await user.type(within(form).getByLabelText('Exercise'), 'Back squat');
+    await user.type(within(form).getByLabelText('Weight (kg)'), '100');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await screen.findByText('Progress saved');
+
+    await chooseFromMenu(user, 'Workout actions', 'Progress');
+    expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('Weight: 100 kg');
   });
 
   it('keeps a long workout short behind dots, and a tap on the card opens the day', async () => {
@@ -865,7 +910,7 @@ describe('deleting from the lists', () => {
 
     cleanup();
     renderApp('/workouts', device);
-    await user.click(await screen.findByRole('button', { name: 'all workouts' }));
+    await user.click(await screen.findByRole('button', { name: 'your workouts' }));
     await chooseFromMenu(user, 'Legs options', 'Delete');
     await user.click(within(await dialog('Delete “Legs”?')).getByRole('button', { name: 'Delete' }));
     await waitFor(async () => expect(await device.store.direct.count('training_plans')).toBe(0));
