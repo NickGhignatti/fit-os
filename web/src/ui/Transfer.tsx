@@ -8,12 +8,10 @@ import { importEnvelope, prepareTrainingPlan, storeTrainingPlan, type PlanPrepar
 import { fixPrompt } from '../data/importProblems';
 import { catalogLinker } from '../domain/catalog';
 import { normalizeCode } from '../transfer/code';
-import { planLink } from '../transfer/planLink';
+import { planLink, type PlanKind } from '../transfer/planLink';
 import { envelopeFile, receiveTransfer, sendTransfer, type SentTransfer, type TransferKind } from '../transfer/transfer';
-import type { PlanKind } from '../community/ports';
 import type { DietPlan } from '../domain/diet';
 import type { TrainingPlan } from '../domain/trainingPlan';
-import { PublishDialog } from './Community';
 import { useToast } from './hooks';
 import { PlanReview } from './PlanReview';
 import { ConfirmDialog, Empty, Icons, Modal, Tiles, PageHeader, type FabAction } from './kit';
@@ -265,9 +263,9 @@ const useShareLink = () => {
  * it) and, when sending is set up, "Send with a code" to your own other device.
  */
 export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: () => void }) => {
-  const { transfer, community } = useContainer();
+  const { transfer } = useContainer();
   const share = useShareFile();
-  const [open, setOpen] = useState<'menu' | 'code' | 'publish'>('menu');
+  const [open, setOpen] = useState<'menu' | 'code'>('menu');
   const shareLink = useShareLink();
   const planKind = kind === 'training_plan' ? 'training' : kind === 'diet_plan' ? 'diet' : null;
   return (
@@ -278,14 +276,10 @@ export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: (
             ...(planKind ? [{ label: 'Send a link', line: 'Opens the plan, ready to copy', icon: Icons.share, onSelect: () => { onClose(); void shareLink(planKind, data as TrainingPlan | DietPlan); } }] : []),
             { label: 'Share as file', line: 'A file any Tracker can import', icon: Icons.file, onSelect: () => { onClose(); void share(title, envelopeFile(kind, data)); } },
             ...(transfer ? [{ label: 'Send with a code', line: 'To your other device, once', icon: Icons.receive, onSelect: () => setOpen('code') }] : []),
-            ...(community && planKind ? [{ label: 'Publish to community', line: 'Anyone can find and copy it', icon: Icons.community, onSelect: () => setOpen('publish') }] : []),
           ]} />
         </Modal>
       )}
       {open === 'code' && <SendDialog kind={kind} data={data} onClose={onClose} />}
-      {open === 'publish' && planKind && (
-        <PublishDialog kind={planKind} plan={data as TrainingPlan | DietPlan} onClose={onClose} />
-      )}
     </>
   );
 };

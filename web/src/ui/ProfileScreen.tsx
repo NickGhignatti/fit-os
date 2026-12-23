@@ -17,10 +17,9 @@ export const ProfileScreen = () => {
 
       {auth?.status === 'signedIn' && (
         <section className="card profile-hero" aria-label="You">
-          <span className="avatar" aria-hidden="true">{auth.account.handle.charAt(0).toUpperCase()}</span>
+          <span className="avatar" aria-hidden="true">{auth.account.email.charAt(0).toUpperCase()}</span>
           <span className="grow">
-            <span className="hero-title">@{auth.account.handle}</span>
-            {auth.account.displayName && <span className="hero-line muted">{auth.account.displayName}</span>}
+            <span className="hero-title">{auth.account.email}</span>
           </span>
         </section>
       )}

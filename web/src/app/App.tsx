@@ -1,6 +1,5 @@
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { CommunityPlanScreen, CommunityScreen, SharedPlanScreen } from '../ui/Community';
 import { Day } from '../ui/Day';
 import { DietPlanScreen, Food } from '../ui/Diet';
 import { ExerciseDetail, ExercisePicker } from '../ui/Exercises';
@@ -9,6 +8,7 @@ import { ToastProvider } from '../ui/hooks';
 import { PrivacyPolicy, TermsOfService } from '../ui/Legal';
 import { PhotoFoods } from '../ui/PhotoFoods';
 import { ProfileScreen } from '../ui/ProfileScreen';
+import { SharedPlanScreen } from '../ui/SharedPlan';
 import { SettingsScreen } from '../ui/SettingsScreen';
 import { ProgressScreen } from '../ui/Progress';
 import { Today } from '../ui/Today';
@@ -85,8 +85,6 @@ export const App = () => {
               <Route path="/food/photo" element={<PhotoFoods />} />
               <Route path="/import" element={<ImportShared />} />
               <Route path="/shared" element={<SharedPlanScreen />} />
-              <Route path="/community" element={<CommunityScreen />} />
-              <Route path="/community/:id" element={<CommunityPlanScreen />} />
               <Route path="/tracker" element={<Tracker />} />
               <Route path="/profile" element={<ProfileScreen />} />
               <Route path="/settings" element={<SettingsScreen />} />

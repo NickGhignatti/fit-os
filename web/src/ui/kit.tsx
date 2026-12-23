@@ -48,20 +48,20 @@ export const ConfirmDialog = ({
   </Modal>
 );
 
-/** Asks for a line of text (a name, a weight). Submit is disabled while [validate] says no. */
+/** Asks for a line of text (a name, a weight), which cannot be empty. */
 export const PromptDialog = ({
-  title, label, initial = '', confirmLabel = 'Save', inputMode, hint, maxLength = 80, validate = (v) => v.trim() !== '', onSubmit, onClose,
+  title, label, initial = '', confirmLabel = 'Save', inputMode, onSubmit, onClose,
 }: {
-  title: string; label: string; initial?: string; confirmLabel?: string; hint?: string; maxLength?: number;
-  inputMode?: 'text' | 'decimal' | 'numeric'; validate?: (value: string) => boolean;
+  title: string; label: string; initial?: string; confirmLabel?: string;
+  inputMode?: 'text' | 'decimal' | 'numeric';
   onSubmit: (value: string) => void; onClose: () => void;
 }) => {
-  const [value, setValue] = useState(initial.slice(0, maxLength));
+  const [value, setValue] = useState(initial.slice(0, 80));
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.select(), []);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!validate(value)) return;
+    if (!value.trim()) return;
     onSubmit(value.trim());
     onClose();
   };
@@ -70,10 +70,9 @@ export const PromptDialog = ({
       <form onSubmit={submit} className="stack">
         <label className="stack">
           <span className="small muted">{label}</span>
-          <input ref={ref} className="field" value={value} maxLength={maxLength} inputMode={inputMode} onChange={(e) => setValue(e.target.value)} />
+          <input ref={ref} className="field" value={value} maxLength={80} inputMode={inputMode} onChange={(e) => setValue(e.target.value)} />
         </label>
-        {hint && <p className="small muted">{hint}</p>}
-        <RoundActions label={confirmLabel} disabled={!validate(value)} onClose={onClose} />
+        <RoundActions label={confirmLabel} disabled={!value.trim()} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -127,7 +126,6 @@ export const Icons = {
   download: <Glyph d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
   share: <Glyph d="M18 2.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM6 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM18 16.1a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1" />,
   file: <Glyph d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5" />,
-  list: <Glyph d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
   /** The saved workouts or diets. */
   clipboard: <Glyph d="M8.5 4H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8.5 2.5h7v3.5h-7zM8.5 11h7M8.5 15.5h4.5" />,
   library: <Glyph d="M12 6.5c-2-1.5-5-2-9-2v13.5c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2zM12 6.5V20" />,
@@ -135,7 +133,6 @@ export const Icons = {
   createWorkout: <Glyph d="M5.5 10.5v9M2.5 13v4M14.5 10.5v9M17.5 13v4M5.5 15h9M19 2.5v6M16 5.5h6" />,
   createDiet: <Glyph d="M4 4v5a3.5 3.5 0 0 0 7 0V4M7.5 4v17M18 7v6M15 10h6" />,
   person: <Glyph d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21a8 8 0 0 1 16 0" />,
-  community: <Glyph d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6" />,
   device: <Glyph d="M7 2h8a2 2 0 0 1 2 2v6M11 22H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2M10 18h1M18 14v8M14 18h8" />,
   signOut: <Glyph d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />,
   megaphone: <Glyph d="M3 10v4h3l8 4V6L6 10H3zM18 8.5a5 5 0 0 1 0 7M7 14l1.5 6h2.5l-1-4.5" />,

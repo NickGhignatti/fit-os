@@ -114,7 +114,7 @@ export const Workouts = () => {
   const tab = params.get('tab');
   const date = today();
   const navigate = useNavigate();
-  const { repos, community } = useContainer();
+  const { repos } = useContainer();
   const plans = useStream((c) => c.repos.trainingPlans.observePlans());
   const weeks = useStream((c) => observeTrainingWeeks(c.repos, date), [date]);
   const [open, setOpen] = useState<'list' | 'add' | 'new' | 'record' | null>(null);
@@ -131,7 +131,6 @@ export const Workouts = () => {
   const waysToAdd: FabAction[] = [
     { label: 'New workout', icon: Icons.workout, onSelect: () => setOpen('new') },
     withAi, importFile, receive,
-    ...(community ? [{ label: 'Community workouts', icon: Icons.community, onSelect: () => navigate('/community') }] : []),
   ];
   // The open card lives in the address, so the phone's Back button closes it.
   const openWeek = weeks?.find((w) => w.plan.id === params.get('plan'));

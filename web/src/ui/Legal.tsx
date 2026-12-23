@@ -43,7 +43,7 @@ export const PrivacyPolicy = () => (
     <h2>2. The short version</h2>
     <ul>
       <li>Your workouts, diets, food log, weight and targets stay <strong>on your device</strong>, unless you turn on Sync. Even then we only hold an encrypted copy that we cannot read.</li>
-      <li>You do not need an account to use the app. An account is only for Sync and for publishing plans for others.</li>
+      <li>You do not need an account to use the app. An account is only for Sync.</li>
       <li>Meal photos are sent to us only if you choose to share them, to teach the food recogniser.</li>
       <li>Exercises you add are sent to us only if you choose to share them, to grow the catalogue.</li>
       <li>There is no advertising, no analytics and no tracking.</li>
@@ -60,7 +60,7 @@ export const PrivacyPolicy = () => (
     </p>
     <p>
       This information includes health-related details. It is processed only on your device, under your control. We
-      cannot see it, and we do not use it. It leaves your device only when <em>you</em> choose to sync, send or publish
+      cannot see it, and we do not use it. It leaves your device only when <em>you</em> choose to sync, send or share
       something, as described below. Clearing your browser’s site data deletes it, so use <em>Export backup</em> in
       Settings to keep a copy.
     </p>
@@ -88,20 +88,12 @@ export const PrivacyPolicy = () => (
       If you choose “Sign in with Google”, Google tells our authentication provider (Supabase) who you are. We receive
       the basic details Google shares for sign-in: a Google account identifier, your email address, and the name and
       picture on your Google account. They are stored by Supabase in the authentication system, and we use them only to
-      let you sign in and keep your account secure. They are <strong>not</strong> shown to other users and are not copied
-      to your public profile. We can technically see them in our Supabase dashboard; we do not use them for anything else
+      let you sign in and keep your account secure. They are <strong>not</strong> shown to other users. We can technically see them in our Supabase dashboard; we do not use them for anything else
       and we do not sell or share them.
     </p>
     <p>
       Our use of information received from Google is limited to providing sign-in and the features described here, and
       adheres to the Google API Services User Data Policy, including its Limited Use requirements.
-    </p>
-    <h3>Your public profile and published plans</h3>
-    <p>
-      A new account gets a random handle (for example <code>user_3f9a1c2e</code>). You may change it and add a display
-      name. When you publish a plan, its content, title, description, handle, display name and publication date are
-      <strong> public</strong>: anyone can read and copy them, with or without an account. Do not put personal or sensitive
-      information in a plan you publish. You can unpublish a plan at any time.
     </p>
     <h3>Sync</h3>
     <p>
@@ -128,17 +120,12 @@ export const PrivacyPolicy = () => (
       Settings. Your notes are not sent, and neither is your account, your name or a device identifier. We check each
       exercise by hand and may add it to the catalogue that everyone sees. Please do not put anything personal in the name.
     </p>
-    <h3>Reports</h3>
-    <p>
-      If you report a plan, we store your account identifier, the plan and your reason. Reports are visible only to us
-      and are used to keep the library safe.
-    </p>
 
     <h2>5. Other services your browser contacts</h2>
     <p>These services receive your IP address and what is needed for the request, as with any website:</p>
     <ul>
       <li><strong>Cloudflare</strong> hosts the app’s files. It processes technical request data such as IP address and browser type to deliver the site and protect it.</li>
-      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, share a meal photo or an exercise, or browse, publish or report community plans.</li>
+      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, or share a meal photo or an exercise.</li>
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
@@ -153,11 +140,11 @@ export const PrivacyPolicy = () => (
     <h2>6. Why we may process it, and on what basis</h2>
     <ul>
       <li>To provide the app and your account (performance of a contract).</li>
-      <li>To sign you in with Google and to publish what you choose to publish (your consent, which you can withdraw by signing out or deleting your account).</li>
+      <li>To sign you in with Google (your consent, which you can withdraw by signing out or deleting your account).</li>
       <li>To keep the encrypted copy of your data for Sync, which can include health-related details (your explicit consent, given when you turn Sync on; withdraw it by deleting the synced copy).</li>
       <li>To improve the food recogniser with the meal photos you choose to share (your consent, which you can withdraw in Settings).</li>
       <li>To grow the exercise catalogue with the exercises you choose to share (your consent, which you can withdraw in Settings).</li>
-      <li>To keep the service secure, prevent abuse and handle reports (our legitimate interest).</li>
+      <li>To keep the service secure, and prevent abuse (our legitimate interest).</li>
       <li>To comply with the law when required.</li>
     </ul>
 
@@ -165,8 +152,7 @@ export const PrivacyPolicy = () => (
     <ul>
       <li>Items in transit: until received, and at most 24 hours.</li>
       <li>The encrypted copy for Sync: until you delete it or your account.</li>
-      <li>Account, profile, published plans and reports you made: until you delete your account. Deletion is immediate and removes the account, the public profile, your published plans, your reports and the synced copy of your data. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
-      <li>Reports about a plan are deleted together with that plan.</li>
+      <li>Your account: until you delete it. Deletion is immediate and removes the account and the synced copy of your data. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
       <li>Shared meal photos: as long as they help train the recogniser, and at most three years. Because nothing links a photo to you, we cannot find yours to delete it later; turning sharing off stops new ones.</li>
       <li>Shared exercises: those added to the catalogue stay in it; the others until we have checked them, and at most three years. Nothing links them to you, so we cannot find yours to delete them later.</li>
       <li>Technical logs kept by our hosting providers: according to their policies.</li>
@@ -197,8 +183,8 @@ export const PrivacyPolicy = () => (
 
     <h2>11. Security</h2>
     <p>
-      Items you send and synced data are end-to-end encrypted. Connections use HTTPS. Access to community data is limited by database
-      rules so that people can read public plans but only change their own. No system is perfectly secure; keep your
+      Items you send and synced data are end-to-end encrypted. Connections use HTTPS. Database rules let each
+      account reach only its own synced data. No system is perfectly secure; keep your
       Google account protected and your backups private.
     </p>
 
@@ -219,8 +205,8 @@ export const TermsOfService = () => (
 
     <h2>1. The service</h2>
     <p>
-      Tracker lets you plan workouts and diets, log training, food and weight, and, if you want, publish plans to a
-      public library and copy plans published by others. It is operated by {OPERATOR} (<Contact />). The app is provided
+      Tracker lets you plan workouts and diets, log training, food and weight, and send plans to
+      people you choose. It is operated by {OPERATOR} (<Contact />). The app is provided
       free of charge and may change or stop at any time.
     </p>
 
@@ -233,7 +219,7 @@ export const TermsOfService = () => (
     <h2>3. Not medical advice</h2>
     <p>
       <strong>Tracker is not medical, dietetic or fitness-professional advice.</strong> Calorie and macro targets are
-      yours to set; the split into macros the app suggests is a general estimate. Plans, whether yours or published by others, are not
+      yours to set; the split into macros the app suggests is a general estimate. Plans, whether yours or sent to you by others, are not
       reviewed by professionals and may not suit you. Exercise carries risk of injury. Before starting or changing a
       training or eating plan, especially if you have a medical condition, are pregnant, are recovering from injury, or
       have or may have an eating disorder, speak to a qualified professional. Stop and seek help if you feel unwell. You
@@ -246,30 +232,26 @@ export const TermsOfService = () => (
       function. We are not liable for data lost because browser storage is cleared or a device is lost.
     </p>
 
-    <h2>5. Content you publish</h2>
+    <h2>5. Content you share</h2>
     <ul>
-      <li>You keep the rights you have in what you publish.</li>
-      <li>By publishing, you give us and other users a free, worldwide, non-exclusive licence to host, display and copy it within the app, so the library can work. You can unpublish at any time; copies other people already made for their own use stay with them.</li>
-      <li>You promise that you have the right to publish it and that it does not break the law or anyone’s rights.</li>
+      <li>You keep the rights you have in what you share.</li>
+      <li>You promise that you have the right to share it and that it does not break the law or anyone’s rights.</li>
       <li>If you choose to share meal photos, you give us a free, worldwide, non-exclusive and lasting licence to use them to train the food recogniser and to share the trained recogniser. We do not publish the photos themselves. Share only photos you took, without people in them.</li>
       <li>If you choose to share exercises, you give us and other users a free, worldwide, non-exclusive and lasting licence to use, change and publish their name, muscles and equipment, in the app’s catalogue and elsewhere.</li>
     </ul>
 
     <h2>6. What you must not do</h2>
     <ul>
-      <li>Publish anything unlawful, hateful, harassing, deceptive, or that infringes someone’s rights.</li>
-      <li>Publish content that promotes eating disorders, self-harm, dangerous crash diets or unsafe training, or that makes false health claims.</li>
-      <li>Include personal information about yourself or others in a plan, or impersonate someone else.</li>
-      <li>Spam, flood the library, or try to disrupt, probe or overload the service, or access data that is not yours.</li>
+      <li>Send or share anything unlawful, hateful, harassing, deceptive, or that infringes someone’s rights.</li>
+      <li>Send or share content that promotes eating disorders, self-harm, dangerous crash diets or unsafe training, or that makes false health claims.</li>
+      <li>Spam, or try to disrupt, probe or overload the service, or access data that is not yours.</li>
       <li>Use the app to collect other users’ data, or in violation of any law.</li>
     </ul>
 
-    <h2>7. Reports and moderation</h2>
+    <h2>7. If these terms are broken</h2>
     <p>
-      Anyone signed in can report a plan. A plan reported by several people is hidden until we review it. We may remove
-      content, limit features or suspend or delete accounts that break these terms or the law, with or without notice
-      where reasonable. To report illegal content or ask us to review a decision, write to <Contact /> with the plan,
-      what the problem is and how to reach you.
+      We may limit features or suspend or delete accounts that break these terms or the law, with or without notice
+      where reasonable. To report a problem or ask us to review a decision, write to <Contact />.
     </p>
 
     <h2>8. Third-party data</h2>

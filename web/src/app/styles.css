@@ -893,9 +893,9 @@ a.sheet-close svg { width: 24px; height: 24px; }
   background: radial-gradient(120% 120% at 20% 0%, #3a3f47 0%, var(--ink) 70%); color: var(--ink-inverse); font-size: 26px; font-weight: 700;
 }
 .avatar svg { width: 30px; height: 30px; }
-.hero-title { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.hero-title { display: block; overflow-wrap: anywhere; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .hero-line { display: block; font-size: 14px; margin-top: 2px; }
-/* The account card: the handle on top (opens the public profile), then what an account can do. */
+/* The account card: who is signed in on top, then what an account can do. */
 .account-hero {
   display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 2px 0;
   font: inherit; color: inherit; text-align: left; cursor: pointer;

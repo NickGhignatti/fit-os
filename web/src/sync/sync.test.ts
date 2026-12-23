@@ -2,7 +2,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { webcrypto } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { FakeCommunity } from '../community/fake';
+import { FakeAccounts } from '../account/fake';
 import { sqlDietPlans, SqlFoodLogRepository, SqlProfileRepository, SqlWorkoutRepository } from '../data/repositories';
 import { Tables } from '../data/schema';
 import { testStore } from '../data/testStore';
@@ -25,16 +25,16 @@ const food = (name: string): FoodItem => ({ id: `custom:${name}`, name, brand: n
 const DAY = '2026-12-01';
 
 const device = async (server: InMemorySyncServer, user = 'nick') => {
-  const community = new FakeCommunity(server);
-  community.nextUser = user;
-  await community.signInWithGoogle();
+  const accounts = new FakeAccounts(server);
+  accounts.nextUser = user;
+  await accounts.signInWithGoogle();
   const store = testStore();
-  const sync = new Sync(store, community.blocks, community.auth);
+  const sync = new Sync(store, accounts.blocks, accounts.auth);
   let state: SyncState = { status: 'off' };
   sync.observe().subscribe((s) => { state = s; });
   const log = new SqlFoodLogRepository(store);
   return {
-    community, store, sync, log,
+    accounts, store, sync, log,
     workouts: new SqlWorkoutRepository(store), diets: sqlDietPlans(store), profile: new SqlProfileRepository(store),
     phase: () => (state.status === 'on' ? state.phase : 'off'),
     eat: async (name: string) => log.saveDay(withEntry(await log.getDay(DAY), { id: newId(), meal: 'Lunch', portion: { food: food(name), grams: 100 } })),
@@ -179,8 +179,8 @@ describe('sync', () => {
     expect(await other.sync.turnOn(newSyncCode())).toBe('wrongCode');
     expect(await other.eaten()).toEqual([]);
 
-    b.community.nextUser = 'someone_else';
-    await b.community.signInWithGoogle();
+    b.accounts.nextUser = 'someone_else';
+    await b.accounts.signInWithGoogle();
     await b.eat('Secret');
     await b.sync.syncNow();
     expect(b.phase()).toBe('signedOut');

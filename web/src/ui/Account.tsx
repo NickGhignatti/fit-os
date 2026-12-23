@@ -1,10 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
-import type { Account, AuthState, ProfileEdit, PublicPlanSummary } from '../community/ports';
+import type { AuthState } from '../account/ports';
 import type { Stream } from '../domain/repositories';
-import { useAsync, useToast } from './hooks';
-import { ConfirmDialog, Icons, Modal, RoundActions, Tiles } from './kit';
+import { useToast } from './hooks';
+import { ConfirmDialog, Icons, Modal, Tiles } from './kit';
 import { LegalLinks, MIN_AGE } from './Legal';
 import { SyncDialog, syncLine, useSync } from './Sync';
 
@@ -16,7 +15,7 @@ const signedOut: Stream<AuthState> = {
 };
 
 /** The sign-in state; undefined only before the app has asked. Builds without accounts are "signed out". */
-export const useAuth = (): AuthState | undefined => useStream((c) => c.community?.auth.observe() ?? signedOut);
+export const useAuth = (): AuthState | undefined => useStream((c) => c.accounts?.auth.observe() ?? signedOut);
 
 const GoogleMark = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
@@ -27,16 +26,13 @@ const GoogleMark = () => (
   </svg>
 );
 
-export const GoogleButton = ({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) => (
+const GoogleButton = ({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) => (
   <button className="btn google" disabled={disabled} onClick={onClick}><GoogleMark /> Sign in with Google</button>
 );
 
-/**
- * Asks for explicit agreement before sending the user to Google. [returnTo] is where the app
- * reopens afterwards.
- */
-export const SignInDialog = ({ onClose, returnTo }: { onClose: () => void; returnTo?: string }) => {
-  const { community } = useContainer();
+/** Asks for explicit agreement before sending the user to Google. */
+const SignInDialog = ({ onClose }: { onClose: () => void }) => {
+  const { accounts } = useContainer();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -48,11 +44,11 @@ export const SignInDialog = ({ onClose, returnTo }: { onClose: () => void; retur
   }, [auth?.status, onClose]);
 
   const go = async () => {
-    if (!community || !agreed) return;
+    if (!accounts || !agreed) return;
     setBusy(true);
     setFailed(false);
     try {
-      await community.auth.signInWithGoogle(returnTo); // leaves the page for Google
+      await accounts.auth.signInWithGoogle(); // leaves the page for Google
     } catch {
       setFailed(true);
       setBusy(false);
@@ -62,12 +58,11 @@ export const SignInDialog = ({ onClose, returnTo }: { onClose: () => void; retur
   return (
     <Modal title="Sign in" onClose={onClose}>
       <p className="muted">
-        An account lets you keep your devices in sync and publish plans to the community. You do not need one to use the app
-        or to copy plans. Your workouts, food and weight stay on your device unless you turn on Sync.
+        An account lets you keep your devices in sync. You do not need one to use the app. Your workouts, food and weight
+        stay on your device unless you turn on Sync.
       </p>
       <p className="small muted">
-        Google tells us who you are; other people only ever see a handle that you choose. We never show your Google
-        name, email or photo.
+        Google tells us who you are. We never show your name, email or photo to other people.
       </p>
       <label className="row" style={{ alignItems: 'flex-start', margin: '12px 0' }}>
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ marginTop: 4 }} />
@@ -82,88 +77,19 @@ export const SignInDialog = ({ onClose, returnTo }: { onClose: () => void; retur
   );
 };
 
-const PROFILE_MESSAGES: Record<Exclude<ProfileEdit['status'], 'ok'>, string> = {
-  taken: 'That handle is already taken.',
-  invalid: 'Use 3 to 24 lowercase letters, digits or underscores for the handle, and at most 40 characters for the name.',
-  failed: 'Could not save. Check your connection and try again.',
-};
-
-const ProfileDialog = ({ account, onClose }: { account: Account; onClose: () => void }) => {
-  const { community } = useContainer();
-  const toast = useToast();
-  const [handle, setHandle] = useState(account.handle);
-  const [name, setName] = useState(account.displayName);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const save = async () => {
-    const result = await community!.auth.updateProfile(handle.trim().toLowerCase(), name);
-    if (result.status === 'ok') {
-      toast('Public profile saved');
-      onClose();
-    } else {
-      setProblem(PROFILE_MESSAGES[result.status]);
-    }
-  };
-
-  return (
-    <Modal title="Public profile" onClose={onClose}>
-      <p className="small muted">This is all other people see: it appears next to the plans you publish.</p>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <label className="stack"><span className="small muted">Handle</span>
-          <input className="field" value={handle} autoCapitalize="none" autoComplete="off" onChange={(e) => setHandle(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Display name (optional)</span>
-          <input className="field" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
-        {problem && <p className="danger-text" role="alert">{problem}</p>}
-        <RoundActions label="Save" disabled={handle.trim() === ''} onClose={onClose} />
-      </form>
-    </Modal>
-  );
-};
-
-const MyPlansDialog = ({ onClose }: { onClose: () => void }) => {
-  const { community } = useContainer();
-  const toast = useToast();
-  const [version, setVersion] = useState(0);
-  const result = useAsync(() => community!.plans.mine(), [version]);
-  const remove = async (plan: PublicPlanSummary) => {
-    if (await community!.plans.unpublish(plan.id)) setVersion((v) => v + 1);
-    else toast('Could not unpublish it, so it is still public. Check your connection and try again.');
-  };
-  return (
-    <Modal title="My published plans" onClose={onClose}>
-      {result.state === 'loading' && <p className="muted" role="status">Loading…</p>}
-      {result.state === 'failed' && <p className="danger-text">Could not load your plans.</p>}
-      {result.state === 'ready' && result.value.length === 0 && <p className="muted">You have not published anything yet. Open a plan, tap share and choose “Publish to community”.</p>}
-      {result.state === 'ready' && result.value.map((plan) => (
-        <div key={plan.id} className="list-item" style={{ cursor: 'default' }}>
-          <Link to={`/community/${plan.id}`} className="grow" style={{ color: 'inherit', textDecoration: 'none' }} onClick={onClose}>
-            <div className="title">{plan.title} {plan.hidden && <span className="chip carbs">Hidden for review</span>}</div>
-            <div className="small muted">{plan.kind === 'training' ? 'Workout' : 'Diet'}</div>
-          </Link>
-          <button className="btn secondary small" aria-label={`Unpublish ${plan.title}`} onClick={() => void remove(plan)}>Unpublish</button>
-        </div>
-      ))}
-      <div className="actions"><button className="btn" onClick={onClose}>Close</button></div>
-    </Modal>
-  );
-};
-
 /**
  * The account card on the Settings screen: who you are on top, and what an account can do folded
  * away below it, folded again each time the screen opens. Hidden in builds without accounts.
  */
 export const AccountSection = () => {
-  const { community, sync } = useContainer();
+  const { accounts, sync } = useContainer();
   const toast = useToast();
-  const navigate = useNavigate();
   const auth = useAuth();
   const syncState = useSync();
-  const [dialog, setDialog] = useState<'signIn' | 'profile' | 'plans' | 'sync' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'signIn' | 'sync' | 'delete' | null>(null);
   const [open, setOpen] = useState(false);
   const panel = useId();
-  if (!community || !auth) return null;
-
-  const toggle = () => setOpen(!open);
+  if (!accounts || !auth) return null;
 
   return (
     <>
@@ -172,34 +98,23 @@ export const AccountSection = () => {
         {auth.status === 'loading' && <p className="muted" role="status">Checking sign-in…</p>}
         {auth.status === 'signedOut' && (
           <div className="stack">
-            <button className="account-hero" aria-expanded={open} aria-controls={panel} aria-label="Account options" onClick={toggle}>
+            <div className="profile-hero">
               <span className="avatar small" aria-hidden="true">{Icons.person}</span>
               <span className="grow">
                 <span className="hero-title">Not signed in</span>
-                <span className="hero-line muted">Sync your devices, publish plans</span>
+                <span className="hero-line muted">Sign in to sync your devices. Not needed to use the app.</span>
               </span>
-              <span className="chevron" aria-hidden="true">{Icons.chevron}</span>
-            </button>
+            </div>
             <GoogleButton onClick={() => setDialog('signIn')} />
-            {open && (
-              <div id={panel} className="stack">
-                <p className="small muted">
-                  Sign in to keep your devices in sync and to publish your plans. Not needed to use the app or to copy plans.
-                </p>
-                <Tiles actions={[
-                  { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
-                ]} />
-              </div>
-            )}
           </div>
         )}
         {auth.status === 'signedIn' && (
           <div className="stack">
-            <button className="account-hero" aria-expanded={open} aria-controls={panel} aria-label="Account options" onClick={toggle}>
-              <span className="avatar small" aria-hidden="true">{auth.account.handle.charAt(0).toUpperCase()}</span>
+            <button className="account-hero" aria-expanded={open} aria-controls={panel} aria-label="Account options" onClick={() => setOpen(!open)}>
+              <span className="avatar small" aria-hidden="true">{auth.account.email.charAt(0).toUpperCase()}</span>
               <span className="grow">
-                <span className="hero-title">@{auth.account.handle}</span>
-                <span className="hero-line muted">{auth.account.displayName || 'Your public profile'}</span>
+                <span className="hero-title">{auth.account.email}</span>
+                <span className="hero-line muted">Signed in with Google</span>
               </span>
               <span className="chevron" aria-hidden="true">{Icons.chevron}</span>
             </button>
@@ -207,10 +122,7 @@ export const AccountSection = () => {
               <div id={panel} className="stack">
                 <Tiles actions={[
                   { label: 'Sync', line: syncLine(syncState), icon: Icons.sync, onSelect: () => setDialog('sync') },
-                  { label: 'Edit public profile', line: 'Your handle and name', icon: Icons.person, onSelect: () => setDialog('profile') },
-                  { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
-                  { label: 'My published plans', line: 'See or unpublish what you shared', icon: Icons.list, onSelect: () => setDialog('plans') },
-                  { label: 'Sign out', line: 'Your data stays on this device', icon: Icons.signOut, onSelect: () => void community.auth.signOut() },
+                  { label: 'Sign out', line: 'Your data stays on this device', icon: Icons.signOut, onSelect: () => void accounts.auth.signOut() },
                 ]} />
                 <button className="link danger-text account-delete" onClick={() => setDialog('delete')}>Delete account</button>
               </div>
@@ -220,16 +132,14 @@ export const AccountSection = () => {
       </section>
 
       {dialog === 'signIn' && <SignInDialog onClose={() => setDialog(null)} />}
-      {dialog === 'profile' && auth.status === 'signedIn' && <ProfileDialog account={auth.account} onClose={() => setDialog(null)} />}
-      {dialog === 'plans' && <MyPlansDialog onClose={() => setDialog(null)} />}
       {dialog === 'sync' && <SyncDialog onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
           title="Delete your account?"
-          message="This permanently removes your account, your public profile, the plans you published, the reports you sent and the synced copy of your data. Your workouts, food and weight on this device are not touched. This cannot be undone."
+          message="This permanently removes your account and the synced copy of your data. Your workouts, food and weight on this device are not touched. This cannot be undone."
           confirmLabel="Delete account"
           onClose={() => setDialog(null)}
-          onConfirm={() => void community.auth.deleteAccount().then(async (r) => {
+          onConfirm={() => void accounts.auth.deleteAccount().then(async (r) => {
             if (r === 'ok') await sync?.turnOff();
             toast(r === 'ok' ? 'Account deleted' : 'Could not delete the account. Try again.');
           })}

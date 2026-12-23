@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { Blob as NodeBlob } from 'node:buffer';
 import { webcrypto } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FakeCommunity } from '../community/fake';
+import { FakeAccounts } from '../account/fake';
 import { Tables } from '../data/schema';
 import { newTrainingPlan } from '../domain/edit';
 import { InMemorySyncServer } from '../sync/fake';
@@ -18,10 +18,10 @@ globalThis.Blob = NodeBlob as unknown as typeof Blob;
 afterEach(cleanup);
 
 const phone = async (server: InMemorySyncServer) => {
-  const community = new FakeCommunity(server);
-  community.nextUser = 'nick';
-  await community.signInWithGoogle();
-  return makeDevice(null, community);
+  const accounts = new FakeAccounts(server);
+  accounts.nextUser = 'nick';
+  await accounts.signInWithGoogle();
+  return makeDevice(null, accounts);
 };
 
 const openSync = async (user: ReturnType<typeof userEvent.setup>, device: ReturnType<typeof makeDevice>) => {

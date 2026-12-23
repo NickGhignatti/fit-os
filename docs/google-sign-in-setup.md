@@ -1,4 +1,4 @@
-# Setting up Supabase, Google sign-in, the community and Sync
+# Setting up Supabase, Google sign-in and Sync
 
 The code is finished; these steps connect it to your own Google and Supabase accounts. None of the
 values below go in the repository: the Google client secret lives only in the Supabase dashboard.
@@ -12,7 +12,7 @@ values below go in the repository: the Google client secret lives only in the Su
 3. Put both at the top of `web/vite.config.ts`. If `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are
    set as build variables in Cloudflare, change them there too: they win over the file.
 
-   Every build after this has sending, accounts and the community on. To try another project on one
+   Every build after this has sending, accounts and Sync on. To try another project on one
    computer only, use a `.env` instead (see `web/.env.example`).
 
 ## 1. Create the tables (Supabase)
@@ -21,16 +21,15 @@ Open **SQL Editor** and run these files from `supabase/migrations/`, one after t
 order:
 
 1. `20261017000000_transfers.sql`: "Send with a code" (one item, no account).
-2. `20261018000000_community.sql`: `profiles`, `public_plans`, `plan_reports` and
-   `delete_my_account()`, with their access rules.
+2. `20261018000000_community.sql`: `delete_my_account()`, and the public plan library that step 9 removes.
 3. `20261025000000_device_links.sql`: an older way to add a device; step 8 removes it.
-4. `20261025000100_backfill_profiles.sql`: a public profile for accounts that signed in before
-   step 2 (without it they show "@…" and cannot save a handle). Harmless to run again.
-5. `20261116000000_abuse_limits.sql`: limits on transfers, plan reports and the size of the library.
+4. `20261025000100_backfill_profiles.sql`: profiles for older accounts; step 9 removes them.
+5. `20261116000000_abuse_limits.sql`: limits on transfers (and on the library).
 6. `20261128000000_photo_contributions.sql`: the private bucket for meal photos people share.
 7. `20261223000000_exercise_contributions.sql`: the exercises people share.
 8. `20261224000000_sync.sql`: Sync (encrypted copies, at most 10 MB per account and 300 MB in all), and
-   lower limits for transfers and the plan library so that everything fits in the free 500 MB.
+   lower limits for transfers so that everything fits in the free 500 MB.
+9. `20261224000100_drop_community.sql`: removes the public plan library and public profiles.
 
 ## 2. Google Cloud: the consent screen and the client
 
@@ -60,26 +59,20 @@ order:
 2. **Authentication → URL Configuration**
    - **Site URL**: `https://<your-site>`
    - **Redirect URLs**: add `https://<your-site>/**` and `http://localhost:4173/**` (sign-in returns
-     to the page it started from: Profile or a plan).
+     to Profile).
 
 ## 4. Try it
 
 Open the site, go to **Profile → Settings → Account → Sign in with Google**, tick the agreement, and sign in.
-You should come back to Profile showing `@user_xxxxxxxx`. Publish a plan from a workout page (the
-share button), then look at it in **Community**.
+You should come back to Profile showing your Google address.
 
 Then try **Sync**: on the phone with your data, Profile → Settings → Account → Sync → Turn on Sync, and save
 the recovery code. On the other device, sign in with the same Google account, open Sync, scan the code, and
 everything arrives.
 
-## Looking after the community
+## Looking after accounts
 
-All of this is done in the Supabase dashboard (the API cannot do it, on purpose).
-
-- **Reports:** Table editor → `plan_reports`. Three different reporters hide a plan automatically.
-- **Hidden plans:** Table editor → `public_plans`, filter `hidden = true`. To restore one:
-  `update public_plans set hidden = false where id = '<id>';`. To remove one: delete the row.
-- **Remove a user:** Authentication → Users → delete. Their profile, plans and reports go with them.
+- **Remove a user:** Supabase dashboard, Authentication → Users → delete. Their synced data goes with them.
 - **Legal requests:** people write to the contact address in the Privacy Policy. Account deletion
   is self-service in the app (Profile → Settings → Account → Delete account).
 

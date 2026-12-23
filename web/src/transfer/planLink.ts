@@ -1,8 +1,9 @@
-import type { PlanKind } from '../community/ports';
 import { copyDietPlan, copyTrainingPlan } from '../domain/copy';
 import type { DietPlan } from '../domain/diet';
 import type { TrainingPlan } from '../domain/trainingPlan';
 import { fromBase64, pipe, toBase64 } from './crypto';
+
+export type PlanKind = 'training' | 'diet';
 
 /** Telegram cuts a message at 4096 characters, the shortest limit among the usual chats. */
 const MAX_LENGTH = 4000;

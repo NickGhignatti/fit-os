@@ -30,7 +30,7 @@ mise exec -- npm run typecheck
 ```mermaid
 flowchart LR
   push[Push to master] --> build[Cloudflare: test and build] --> site[Static site]
-  site --> supabase[Supabase: accounts, sync, community, sending]
+  site --> supabase[Supabase: accounts, sync, sending]
   photos[Shared meal photos in Supabase] --> retrain[GitHub Actions, weekly: retrain] --> push
 ```
 
@@ -44,14 +44,14 @@ A new computer needs none of these again.
 
 ## When something is down
 
-- **Accounts, community or sending fail, or the retraining says `Name or service not known`:** the free
+- **Accounts, Sync or sending fail, or the retraining says `Name or service not known`:** the free
   Supabase project may be paused for inactivity. Restore it from the Supabase dashboard.
 - **A deploy is missing:** read the log under Workers Builds in the Cloudflare dashboard. A failing
   test stops the deploy, and the previous version stays online.
 
 ## More
 
-- [Supabase, Google sign-in and the community](docs/google-sign-in-setup.md)
+- [Supabase and Google sign-in](docs/google-sign-in-setup.md)
 - [How Sync works](docs/sync.md)
 - [Photo food recogniser](tools/food-model/README.md)
 - [Licence](LICENSE) and [third-party material](NOTICE)

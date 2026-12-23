@@ -8,7 +8,7 @@ import { createContainer, type Container } from '../app/container';
 import { ContainerProvider } from '../app/hooks';
 import { ExerciseLibrary, OpenFoodFactsRepository, StaticBasicFoods, StaticExerciseCatalog } from '../data/catalog';
 import { testStore } from '../data/testStore';
-import type { Community } from '../community/ports';
+import type { Accounts } from '../account/ports';
 import { Sync } from '../sync/sync';
 import type { TransferGateway } from '../transfer/gateway';
 
@@ -20,7 +20,7 @@ configure({ asyncUtilTimeout: 5000 });
 const catalog = (name: string) => async () => readFileSync(join(process.cwd(), 'public', 'catalog', name), 'utf8');
 
 /** A "device": its own empty SQLite database, the real catalogue files, no internet, and an optional transfer server. */
-export const makeDevice = (transfer: TransferGateway | null = null, community: Community | null = null): Container => {
+export const makeDevice = (transfer: TransferGateway | null = null, accounts: Accounts | null = null): Container => {
   const base = createContainer(readConfig('', ''), testStore());
   const offline = async () => { throw new TypeError('offline'); };
   return {
@@ -32,8 +32,8 @@ export const makeDevice = (transfer: TransferGateway | null = null, community: C
       products: new OpenFoodFactsRepository({ products: 'https://off.invalid', search: 'https://off.invalid' }, offline as unknown as typeof fetch),
     },
     transfer,
-    community,
-    sync: community && new Sync(base.store, community.blocks, community.auth),
+    accounts,
+    sync: accounts && new Sync(base.store, accounts.blocks, accounts.auth),
   };
 };
 

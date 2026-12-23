@@ -1,4 +1,4 @@
-import type { AuthGateway } from '../community/ports';
+import type { AuthGateway } from '../account/ports';
 import { MONTHLY_TABLES, SYNCED_TABLES, SYNC_SETTINGS, Tables, blockOf } from '../data/schema';
 import type { Docs, Store } from '../data/store';
 import type { FoodLogDay } from '../domain/foodLog';

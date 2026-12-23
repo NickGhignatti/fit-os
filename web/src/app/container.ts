@@ -17,8 +17,8 @@ import { SupabaseExerciseContributions, type ExerciseContributions } from '../da
 import { SupabasePhotoContributions, type PhotoContributions } from '../data/photoContributions';
 import { CacheSharedFileInbox, type SharedFileInbox } from '../data/importFile';
 import type { Store } from '../data/store';
-import type { Community } from '../community/ports';
-import { createCommunity } from '../community/supabase';
+import type { Accounts } from '../account/ports';
+import { createAccounts } from '../account/supabase';
 import { Sync } from '../sync/sync';
 import { SupabaseTransferGateway, type TransferGateway } from '../transfer/gateway';
 import type { AppConfig } from './config';
@@ -44,8 +44,8 @@ export interface Container {
   };
   /** Null when no Supabase is configured: sending and receiving are then unavailable. */
   readonly transfer: TransferGateway | null;
-  /** Accounts, the public plan library and the server side of Sync. Null when no Supabase is configured. */
-  readonly community: Community | null;
+  /** Sign-in and the server side of Sync. Null when no Supabase is configured. */
+  readonly accounts: Accounts | null;
   /** Keeps the devices of an account equal. Null when there are no accounts. */
   readonly sync: Sync | null;
   readonly foodRecognizer: FoodRecognizer;
@@ -59,7 +59,7 @@ export interface Container {
 
 export const createContainer = (config: AppConfig, store: Store): Container => {
   const customExercises = new SqlCustomExercises(store);
-  const community = config.transferEnabled ? createCommunity(config.supabaseUrl, config.supabaseKey) : null;
+  const accounts = config.transferEnabled ? createAccounts(config.supabaseUrl, config.supabaseKey) : null;
   return {
   store,
   repos: {
@@ -79,8 +79,8 @@ export const createContainer = (config: AppConfig, store: Store): Container => {
     savedProducts: new SqlSavedProducts(store),
   },
   transfer: config.transferEnabled ? new SupabaseTransferGateway(config.supabaseUrl, config.supabaseKey) : null,
-  community,
-  sync: community && new Sync(store, community.blocks, community.auth),
+  accounts,
+  sync: accounts && new Sync(store, accounts.blocks, accounts.auth),
   foodRecognizer: new OnnxFoodRecognizer(),
   photoContributions: config.transferEnabled ? new SupabasePhotoContributions(config.supabaseUrl, config.supabaseKey) : null,
   exerciseContributions: config.transferEnabled ? new SupabaseExerciseContributions(config.supabaseUrl, config.supabaseKey) : null,

@@ -308,7 +308,7 @@ export const Food = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const date = today();
-  const { repos, community } = useContainer();
+  const { repos } = useContainer();
   const plans = useStream((c) => c.repos.dietPlans.observePlans());
   const weights = useStream((c) => c.repos.profile.observeWeights());
   const [open, setOpen] = useState<'list' | 'add' | 'new' | 'weight' | null>(null);
@@ -335,7 +335,6 @@ export const Food = () => {
   };
   const waysToAdd: FabAction[] = [
     { label: 'New diet', icon: Icons.meal, onSelect: () => setOpen('new') }, importFile, receive,
-    ...(community ? [{ label: 'Community diets', icon: Icons.community, onSelect: () => navigate('/community') }] : []),
   ];
   return (
     <>
