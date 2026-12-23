@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WhatsNew } from './WhatsNew';
 
 const entries = [
-  { id: 'new', date: '2026-11-09T10:00:00+01:00', title: 'Second', body: 'Plans can be reviewed before importing.' },
+  { id: 'new', date: '2026-11-09T10:00:00+01:00', title: 'feat(web): review a workout first', body: 'Plans can be reviewed\nbefore importing, with "Add a workout".' },
   { id: 'old', date: '2026-11-08T10:00:00+01:00', title: 'First', body: 'Sets no longer slide away.' },
 ];
 
@@ -25,10 +25,11 @@ describe('what is new', () => {
     await user.click(screen.getByRole('button', { name: "What's new, unread" }));
 
     const list = screen.getByRole('dialog', { name: "What's new" });
-    expect(within(list).getAllByText(/\.$/).map((p) => p.textContent)).toEqual([
-      'Plans can be reviewed before importing.', 'Sets no longer slide away.',
+    const releases = within(list).getAllByRole('group');
+    expect(releases.map((r) => r.textContent)).toEqual([
+      '🏋️Review a workout firstNewPlans can be reviewed before importing, with Add a workout.', '✨FirstSets no longer slide away.',
     ]);
-    expect(within(list).queryByText('Second')).not.toBeInTheDocument(); // the first line is for developers
+    expect(releases.map((r) => r.hasAttribute('open'))).toEqual([true, false]); // only the newest starts unfolded
 
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: "What's new" })).toBeInTheDocument();

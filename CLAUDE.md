@@ -6,10 +6,12 @@ Cloudflare build runs the tests too, so a failing or flaky test breaks the deplo
 ## Commit messages are release notes
 
 The app has a megaphone on Today ("What's new") that lists what changed in each version. Its text is **the body of the
-commit message**, read from git at build time (`web/changelog.ts`); the first line is not shown. Every commit that changes
-what people see or can do therefore needs a body written **for the people who use the app**, not for developers.
+commit message**, read from git at build time (`web/changelog.ts`), under the first line as its headline. Every commit that
+changes what people see or can do therefore needs both written **for the people who use the app**, not for developers.
 
-- First line: a short developer-facing summary, as usual.
+- First line: a short summary in plain language. Its kind (`feat(web): `) is not shown, and its words choose the emoji beside
+  it (`emojiOf` in `web/src/domain/changelog.ts`).
+- Put the names of buttons and pages in double quotes: they show in bold.
 - Body (after a blank line): one to three short paragraphs, in English, in plain language, saying what is new or fixed and
   what it means for the person. Lead with the benefit ("You can now…", "Sets no longer…"), name the screen or button where
   they will find it, and use the words the app uses.
