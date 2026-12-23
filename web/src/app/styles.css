@@ -245,15 +245,19 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   background: var(--surface); border-radius: 28px 28px 0 0;
   padding: 28px 20px calc(20px + env(safe-area-inset-bottom));
   position: relative; animation: sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: translate 0.2s ease;
 }
-.modal::before {
+.modal.dragging { transition: none; }
+/* Taller than the line it shows, so a thumb finds it; it lies over the title, under the buttons. */
+.modal-grip { position: absolute; inset: 0 0 auto; height: 52px; touch-action: none; cursor: grab; }
+.modal-grip::before {
   content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
   width: 36px; height: 4px; border-radius: 999px; background: var(--border);
 }
 .modal-title { margin: 0 0 14px; font-size: 20px; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .backdrop, .modal { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .backdrop, .modal { animation: none; transition: none; } }
 @media (min-width: 700px) {
   .backdrop { align-items: center; }
   .modal { border-radius: 28px; }

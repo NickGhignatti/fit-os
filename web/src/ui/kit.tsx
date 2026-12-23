@@ -5,9 +5,15 @@ import { DEFAULT_REST } from '../domain/workout';
 import { formatRest } from './format';
 import { TimeWheel } from './TimeWheel';
 
-/** A dialog that slides up on phones. Closes on Escape and on a tap outside. */
+/** How far down a sheet must be dragged before letting go closes it. */
+const CLOSE_DRAG_PX = 70;
+
+/** A dialog that slides up on phones. Closes on Escape, on a tap outside, and dragged down by its top. */
 export const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => {
   const titleId = useId();
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dy, setDy] = useState(0);
+  const release = () => { setDragFrom(null); setDy(0); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -16,7 +22,11 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
 
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className={`modal ${dragFrom === null ? '' : 'dragging'}`} role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ translate: dy ? `0 ${dy}px` : undefined }}>
+        <div className="modal-grip" aria-hidden="true" onPointerCancel={release}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); setDragFrom(e.clientY); }}
+          onPointerMove={(e) => dragFrom !== null && setDy(Math.max(0, e.clientY - dragFrom))}
+          onPointerUp={() => { release(); if (dy >= CLOSE_DRAG_PX) onClose(); }} />
         <h2 id={titleId} className="modal-title">{title}</h2>
         {children}
       </div>

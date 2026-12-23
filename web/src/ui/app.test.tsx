@@ -900,6 +900,27 @@ describe('resting between sets', () => {
   });
 });
 
+describe('a sheet', () => {
+  it('closes when its top is dragged down, and springs back from a short drag', async () => {
+    const user = userEvent.setup();
+    renderApp('/workouts');
+    await chooseFromMenu(user, 'Workout actions', 'Add a workout');
+    const sheet = await dialog('Add a workout');
+    const drag = (dy: number) => {
+      const grip = sheet.querySelector('.modal-grip')!;
+      grip.setPointerCapture = () => {}; // jsdom refuses to capture a pointer that only exists in this test
+      const touch = (type: string, y: number) => fireEvent(grip, new MouseEvent(type, { bubbles: true, clientY: y }));
+      touch('pointerdown', 100);
+      touch('pointermove', 100 + dy);
+      touch('pointerup', 100 + dy);
+    };
+    drag(30);
+    expect(sheet).toBeInTheDocument();
+    drag(120);
+    expect(sheet).not.toBeInTheDocument();
+  });
+});
+
 describe('swiping a set', () => {
   /** Drags a row sideways, as a finger would, and lets go. */
   const swipe = (row: HTMLElement, dx: number) => {
