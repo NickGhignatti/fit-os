@@ -13,7 +13,7 @@ import { observeCalorieDay } from '../domain/useCases';
 import { DEFAULT_MEALS, formatKcal, formatMacros, parseNumber } from './format';
 import { useAsync } from './hooks';
 import { Empty, EnergyCard, Icons, Modal, PageHeader, useDebounced } from './kit';
-import { readPhotoSharing, writePhotoSharing } from './photoSharing';
+import { readSharing, writeSharing } from './sharing';
 import { mealNamesOf } from './Tracker';
 
 type Phase =
@@ -148,7 +148,7 @@ export const PhotoFoods = () => {
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const [preview, setPreview] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
-  const [sharing, setSharing] = useState(readPhotoSharing);
+  const [sharing, setSharing] = useState(() => readSharing('meal-photos'));
   const [items, setItems] = useState<PlateItem[]>([]);
   const [adding, setAdding] = useState(false);
   const profile = useStream((c) => c.repos.profile.observeProfile());
@@ -241,8 +241,8 @@ export const PhotoFoods = () => {
             at any time in Profile.
           </p>
           <div className="actions">
-            <button className="btn secondary" onClick={() => { writePhotoSharing('no'); setSharing('no'); }}>No thanks</button>
-            <button className="btn" onClick={() => { writePhotoSharing('yes'); setSharing('yes'); }}>Yes, share</button>
+            <button className="btn secondary" onClick={() => { writeSharing('meal-photos', 'no'); setSharing('no'); }}>No thanks</button>
+            <button className="btn" onClick={() => { writeSharing('meal-photos', 'yes'); setSharing('yes'); }}>Yes, share</button>
           </div>
         </section>
       )}

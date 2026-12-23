@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useContainer, useStream } from '../app/hooks';
 import { exportBackup } from '../data/backup';
 import { ACTIVITY_FACTOR, PACE_KG_PER_WEEK, ageOn, type ActivityLevel, type GoalPace, type Profile, type Sex } from '../domain/profile';
@@ -7,7 +7,7 @@ import { Calendar } from './Calendar';
 import { ACTIVITY_LABEL, PACE_LABEL, SEX_LABEL, formatKg, parseNumber, today } from './format';
 import { Icons, Loading, Modal, PageHeader, type FabAction } from './kit';
 import { LegalLinks } from './Legal';
-import { readPhotoSharing, writePhotoSharing } from './photoSharing';
+import { readSharing, writeSharing, type Shared } from './sharing';
 import { useImportFileAction, useReceiveAction, useShareFile } from './Transfer';
 
 const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => void; onClose: () => void }) => {
@@ -84,27 +84,43 @@ const DataSection = () => {
   );
 };
 
-/** The switch for sharing meal photos, first asked on the photo screen. Hidden when there is nowhere to send them. */
-const PhotoSharingSection = () => {
-  const { photoContributions } = useContainer();
-  const [sharing, setSharing] = useState(readPhotoSharing);
-  if (!photoContributions) return null;
+const SharingSwitch = ({ what, label, children }: { what: Shared; label: string; children: ReactNode }) => {
+  const [sharing, setSharing] = useState(() => readSharing(what));
+  return (
+    <div className="stack">
+      <label className="row">
+        <span className="grow">{label}</span>
+        <input type="checkbox" className="switch" checked={sharing === 'yes'} onChange={(e) => {
+          const choice = e.target.checked ? 'yes' : 'no';
+          writeSharing(what, choice);
+          setSharing(choice);
+        }} />
+      </label>
+      <p className="small muted">{children}</p>
+    </div>
+  );
+};
+
+/** What the person agrees to send, one switch each. Hidden when there is nowhere to send it. */
+const SharingSection = () => {
+  const { photoContributions, exerciseContributions } = useContainer();
+  if (!photoContributions && !exerciseContributions) return null;
   return (
     <>
-      <h2>Meal photos</h2>
+      <h2>Help improve the app</h2>
       <section className="card stack">
-        <label className="row">
-          <input type="checkbox" checked={sharing === 'yes'} onChange={(e) => {
-            const choice = e.target.checked ? 'yes' : 'no';
-            writePhotoSharing(choice);
-            setSharing(choice);
-          }} />
-          Share photos of logged meals to improve recognition
-        </label>
-        <p className="small muted">
-          A small copy of each photo you log, with the foods you confirmed, and no name, account or location. Turning this
-          off stops new photos; ones already sent cannot be told apart from anyone else's, so they stay.
-        </p>
+        {photoContributions && (
+          <SharingSwitch what="meal-photos" label="Share photos of logged meals to improve recognition">
+            A small copy of each photo you log, with the foods you confirmed, and no name, account or location. Turning this
+            off stops new photos; ones already sent cannot be told apart from anyone else's, so they stay.
+          </SharingSwitch>
+        )}
+        {exerciseContributions && (
+          <SharingSwitch what="exercises" label="Share exercises you add to grow the catalogue">
+            The name, muscles and equipment of each new exercise you add, without your notes, name or account. We check them,
+            and may add them to the catalogue everyone sees. Turning this off stops new ones; ones already sent stay.
+          </SharingSwitch>
+        )}
       </section>
     </>
   );
@@ -148,7 +164,7 @@ export const ProfileScreen = () => {
 
       <DataSection />
 
-      <PhotoSharingSection />
+      <SharingSection />
 
       <p className="small muted" style={{ marginTop: 24 }}><LegalLinks />.</p>
       <p className="small muted">

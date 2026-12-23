@@ -16,12 +16,15 @@ import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RestPicker, useDebounced } from './kit';
 import { MuscleMap, levelsOf } from './MuscleMap';
 import { ExerciseProgressSection } from './Progress';
+import { readSharing, writeSharing } from './sharing';
 
 /** Makes up an exercise, or edits one. Only the name is needed; it is kept on this device. */
 const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: {
   initialName?: string; exercise?: CustomExercise; onSaved: (exercise: CustomExercise) => void; onClose: () => void;
 }) => {
-  const { repos } = useContainer();
+  const { repos, exerciseContributions } = useContainer();
+  const [sharing, setSharing] = useState(() => readSharing('exercises') === 'yes');
+  const asksToShare = exerciseContributions !== null && !exercise;
   const [name, setName] = useState(exercise?.name ?? initialName);
   const [muscle, setMuscle] = useState<Muscle | ''>(exercise?.muscle ?? '');
   const [helping, setHelping] = useState<readonly Muscle[]>(exercise?.secondaryMuscles ?? []);
@@ -50,6 +53,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
       notes: notes.trim(),
     };
     await repos.customExercises.save(saved);
+    if (asksToShare && sharing) exerciseContributions.send(saved).catch(() => {}); // a favour to us: never the person's problem
     onSaved(saved);
     onClose();
   };
@@ -87,6 +91,15 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
           </select></label>
         <label className="stack"><span className="small muted">Notes (optional)</span>
           <textarea className="field" rows={3} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} /></label>
+        {asksToShare && (
+          <>
+            <label className="row">
+              <span className="grow">Share the exercises I add</span>
+              <input type="checkbox" className="switch" checked={sharing} onChange={(e) => { setSharing(e.target.checked); writeSharing('exercises', e.target.checked ? 'yes' : 'no'); }} />
+            </label>
+            <p className="small muted">Sends us the name, muscles and equipment, not your notes or who you are. We may add it to the catalogue for everyone. Change this at any time in Profile.</p>
+          </>
+        )}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn" disabled={!valid}>Save</button>

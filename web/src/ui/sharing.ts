@@ -1,21 +1,24 @@
-/** Whether this device's person agreed to share meal photos: asked once, changed in Profile. Null until asked. */
-export type PhotoSharing = 'yes' | 'no' | null;
+/** What a person can agree to share, each on its own: a yes to one is never a yes to the other. */
+export type Shared = 'meal-photos' | 'exercises';
 
-const SHARING_KEY = 'fit-os.share-meal-photos';
+/** The answer on this device, changed in Profile. Null until asked. */
+export type Sharing = 'yes' | 'no' | null;
 
-// Browser storage can be missing or refuse (private windows): then the question is simply asked again.
-export const readPhotoSharing = (): PhotoSharing => {
+const keyOf = (what: Shared): string => `fit-os.share-${what}`;
+
+// Browser storage can be missing or refuse (private windows): then nothing counts as agreed.
+export const readSharing = (what: Shared): Sharing => {
   try {
-    const choice = localStorage.getItem(SHARING_KEY);
+    const choice = localStorage.getItem(keyOf(what));
     return choice === 'yes' || choice === 'no' ? choice : null;
   } catch {
     return null;
   }
 };
 
-export const writePhotoSharing = (choice: 'yes' | 'no') => {
+export const writeSharing = (what: Shared, choice: 'yes' | 'no') => {
   try {
-    localStorage.setItem(SHARING_KEY, choice);
+    localStorage.setItem(keyOf(what), choice);
   } catch {
     // not remembered: asked again next time
   }

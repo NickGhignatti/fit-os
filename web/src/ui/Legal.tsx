@@ -5,7 +5,7 @@ import { PageHeader } from './kit';
 /** Who runs the service, for the legal texts below. Change here, and every page follows. */
 export const OPERATOR = 'Nick Ghignatti';
 export const CONTACT_EMAIL = 'nick.ghignatti@gmail.com';
-export const LEGAL_UPDATED = '29 November 2026';
+export const LEGAL_UPDATED = '23 December 2026';
 export const MIN_AGE = 16;
 
 const Doc = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -45,6 +45,7 @@ export const PrivacyPolicy = () => (
       <li>Your workouts, diets, food log, weight and profile stay <strong>on your device</strong>. We do not receive them.</li>
       <li>You do not need an account to use the app. An account is only for publishing plans for others.</li>
       <li>Meal photos are sent to us only if you choose to share them, to teach the food recogniser.</li>
+      <li>Exercises you add are sent to us only if you choose to share them, to grow the catalogue.</li>
       <li>There is no advertising, no analytics and no tracking.</li>
       <li>You can delete your account, and everything we hold about it, from inside the app.</li>
     </ul>
@@ -113,6 +114,13 @@ export const PrivacyPolicy = () => (
       no device identifier. We use these photos only to train the recogniser, which runs on everyone’s device; we do not
       publish them or share them with anyone. Please do not share photos that show people or anything personal.
     </p>
+    <h3>Sharing exercises</h3>
+    <p>
+      If you turn on sharing, in your profile or when you add an exercise of your own, the app sends us the name, muscles
+      and equipment of each new exercise you add. It is off unless you turn it on, and you can turn it off at any time in
+      your profile. Your notes are not sent, and neither is your account, your name or a device identifier. We check each
+      exercise by hand and may add it to the catalogue that everyone sees. Please do not put anything personal in the name.
+    </p>
     <h3>Reports</h3>
     <p>
       If you report a plan, we store your account identifier, the plan and your reason. Reports are visible only to us
@@ -123,7 +131,7 @@ export const PrivacyPolicy = () => (
     <p>These services receive your IP address and what is needed for the request, as with any website:</p>
     <ul>
       <li><strong>Cloudflare</strong> hosts the app’s files. It processes technical request data such as IP address and browser type to deliver the site and protect it.</li>
-      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, add a device, share a meal photo, or browse, publish or report community plans.</li>
+      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, add a device, share a meal photo or an exercise, or browse, publish or report community plans.</li>
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
@@ -140,6 +148,7 @@ export const PrivacyPolicy = () => (
       <li>To provide the app and your account (performance of a contract).</li>
       <li>To sign you in with Google and to publish what you choose to publish (your consent, which you can withdraw by signing out or deleting your account).</li>
       <li>To improve the food recogniser with the meal photos you choose to share (your consent, which you can withdraw in your profile).</li>
+      <li>To grow the exercise catalogue with the exercises you choose to share (your consent, which you can withdraw in your profile).</li>
       <li>To keep the service secure, prevent abuse and handle reports (our legitimate interest).</li>
       <li>To comply with the law when required.</li>
     </ul>
@@ -150,6 +159,7 @@ export const PrivacyPolicy = () => (
       <li>Account, profile, published plans and reports you made: until you delete your account. Deletion is immediate and removes the account, the public profile, your published plans and your reports. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
       <li>Reports about a plan are deleted together with that plan.</li>
       <li>Shared meal photos: as long as they help train the recogniser, and at most three years. Because nothing links a photo to you, we cannot find yours to delete it later; turning sharing off stops new ones.</li>
+      <li>Shared exercises: those added to the catalogue stay in it; the others until we have checked them, and at most three years. Nothing links them to you, so we cannot find yours to delete them later.</li>
       <li>Technical logs kept by our hosting providers: according to their policies.</li>
       <li>Everything on your device: until you delete it or clear your browser’s data.</li>
     </ul>
@@ -233,6 +243,7 @@ export const TermsOfService = () => (
       <li>By publishing, you give us and other users a free, worldwide, non-exclusive licence to host, display and copy it within the app, so the library can work. You can unpublish at any time; copies other people already made for their own use stay with them.</li>
       <li>You promise that you have the right to publish it and that it does not break the law or anyone’s rights.</li>
       <li>If you choose to share meal photos, you give us a free, worldwide, non-exclusive and lasting licence to use them to train the food recogniser and to share the trained recogniser. We do not publish the photos themselves. Share only photos you took, without people in them.</li>
+      <li>If you choose to share exercises, you give us and other users a free, worldwide, non-exclusive and lasting licence to use, change and publish their name, muscles and equipment, in the app’s catalogue and elsewhere.</li>
     </ul>
 
     <h2>6. What you must not do</h2>

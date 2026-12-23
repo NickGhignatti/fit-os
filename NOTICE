@@ -13,7 +13,8 @@ Exercise catalogue: web/public/catalog/exercises.json
            https://github.com/yuhonas/free-exercise-db
            commit f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5
   Licence: The Unlicense (public domain)
-  Built by tools/exercises/fetch_exercises.py. The exercise photos are not stored here: the app
+  Built by tools/exercises/fetch_exercises.py, which also adds the exercises people chose to share
+  (tools/exercises/contributed.json), under the licence given in the Terms. The exercise photos are not stored here: the app
   loads them from the same commit of that repository.
 
 Food composition data: web/public/catalog/crea_foods.csv, and the food names in
