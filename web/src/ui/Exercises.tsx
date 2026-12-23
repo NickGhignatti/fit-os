@@ -222,6 +222,7 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
   exercise: ExerciseInfo; onSubmit: (plan: ExercisePlan, pickAnother: boolean) => void; onClose: () => void;
 }) => {
   const [title, setTitle] = useState(exercise.name);
+  const [renaming, setRenaming] = useState(false);
   const [sets, setSets] = useState('3');
   const [tab, setTab] = useState<'sets' | 'rest'>('sets');
   // One amount for all the sets, or with [perSet] one each; a set without its own takes the last one.
@@ -247,17 +248,23 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
     }, pickAnother);
     onClose();
   };
-  const input = (label: string, value: string, change: (v: string) => void) => (
-    <label className="stack"><span className="small muted">{label}</span>
-      <input className="field" value={value} onChange={(e) => change(e.target.value)} /></label>
-  );
+  const endRenaming = () => {
+    if (title.trim() === '') setTitle(exercise.name);
+    setRenaming(false);
+  };
   return (
     <Modal title="Add exercise" onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(false); }}>
         <div className="add-head">
           {exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
           <div className="grow">
-            <div className="title">{title}</div>
+            {renaming ? (
+              <input className="field" aria-label="Exercise name" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); endRenaming(); } }} />
+            ) : (
+              <div className="add-title"><span className="title">{title}</span>
+                <button type="button" className="icon-btn small-icon" aria-label="Change the name" onClick={() => setRenaming(true)}>{Icons.pencil}</button></div>
+            )}
             {exercise.primaryMuscles.length > 0 && <div className="small"><i className="swatch" />{names(exercise.primaryMuscles)}</div>}
             {exercise.secondaryMuscles.length > 0 && <div className="small muted"><i className="swatch light" />{names(exercise.secondaryMuscles)}</div>}
           </div>
@@ -266,6 +273,10 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
         {tab === 'sets' ? (
           <>
             <Stepper label="Sets" value={sets} onChange={setSets} />
+            <label className="either"><span className={timed ? 'muted' : ''}>Reps</span>
+              <input type="checkbox" className="switch" aria-label="Time instead of reps" checked={timed}
+                onChange={(e) => setAmounts(amounts.map((a) => ({ ...a, seconds: e.target.checked ? DEFAULT_HOLD : null })))} />
+              <span className={timed ? '' : 'muted'}>Time</span></label>
             {perSet ? (
               <ol className="set-rows">
                 {Array.from({ length: count }, (_, i) => (
@@ -273,10 +284,8 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
                 ))}
               </ol>
             ) : <RepsAndLoad value={amountOf(0)} onChange={(a) => changeAmount(0, a)} />}
-            <label className="row"><span className="grow">Different for each set</span>
-              <input type="checkbox" className="switch" checked={perSet} onChange={(e) => { setPerSet(e.target.checked); setAmounts([amounts[0]!]); }} /></label>
-            <label className="row"><span className="grow">Hold for time, like a plank</span>
-              <input type="checkbox" className="switch" checked={timed} onChange={(e) => setAmounts(amounts.map((a) => ({ ...a, seconds: e.target.checked ? DEFAULT_HOLD : null })))} /></label>
+            <button type="button" className="link" onClick={() => { setPerSet(!perSet); setAmounts([amounts[0]!]); }}>
+              {perSet ? 'Same for all sets' : 'Different for each set'}</button>
           </>
         ) : (
           <>
@@ -284,17 +293,11 @@ const AddExerciseDialog = ({ exercise, onSubmit, onClose }: {
             <RestWheel label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
           </>
         )}
-        <details>
-          <summary className="more-summary">Name and notes</summary>
-          <div className="stack">
-            {input('Exercise', title, setTitle)}
-            {input('Notes (optional)', notes, setNotes)}
-          </div>
-        </details>
-        <button type="submit" className="btn" disabled={!valid}>Add</button>
+        <input className="field" aria-label="Notes" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="row between">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>
           <button type="button" className="btn secondary" disabled={!valid} onClick={() => submit(true)}>Add and pick another</button>
+          <button type="submit" className="round-btn yes" aria-label="Add" disabled={!valid}>{Icons.check}</button>
         </div>
       </form>
     </Modal>

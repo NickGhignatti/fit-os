@@ -380,7 +380,16 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .set-rows .step-value { width: 48px; font-size: 20px; }
 .add-head { display: flex; align-items: center; gap: 16px; }
 .add-head .muscle-map { flex: none; width: 128px; }
-.more-summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+.add-title { display: flex; align-items: center; gap: 4px; }
+.either { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 600; cursor: pointer; }
+/* Two equal choices, not on and off: the track stays the same. */
+.either .switch, .either .switch:checked { background: var(--accent); }
+.round-btn { flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer; }
+.round-btn svg { width: 26px; height: 26px; }
+.round-btn.yes { background: var(--accent); }
+.round-btn.no { background: var(--danger); }
+.round-btn:active { transform: scale(0.94); }
+.round-btn:disabled { opacity: 0.4; cursor: default; }
 
 .switch {
   appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--ink-tertiary);

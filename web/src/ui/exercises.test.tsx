@@ -36,7 +36,7 @@ describe('making up an exercise', () => {
 
     // it carries straight on to "Add exercise", with the name filled in
     const add = await dialog('Add exercise');
-    expect(within(add).getByLabelText('Exercise')).toHaveValue('Sandbag carry');
+    expect(within(add).getByText('Sandbag carry')).toBeInTheDocument();
     await user.click(within(add).getByRole('button', { name: 'Add' }));
 
     await waitFor(async () => expect(await device.store.direct.count('custom_exercises')).toBe(1));

@@ -138,6 +138,7 @@ export const Icons = {
   shrink: <Glyph d="M4 14h6v6M20 10h-6V4M10 14l-6 6M14 10l6-6" />,
   filter: <Glyph d="M4 6h16M7 12h10M10 18h4" />,
   close: <Glyph d="M6 6l12 12M18 6L6 18" />,
+  pencil: <Glyph d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
   check: <Glyph d="M5 12.5l4.5 4.5L19 7.5" />,
   pause: <Glyph d="M9 5v14M15 5v14" />,
   reset: <Glyph d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />,

@@ -54,7 +54,7 @@ describe('adding an exercise', () => {
     renderApp(`/exercises/pick?date=${today()}`, device);
     const form = await pick(user, 'Barbell Squat');
     await user.type(within(form).getByLabelText('kg'), '60');
-    await user.click(within(form).getByRole('checkbox', { name: 'Different for each set' }));
+    await user.click(within(form).getByRole('button', { name: 'Different for each set' }));
     await user.click(within(form).getByRole('button', { name: 'More: kg, set 2' }));
     await user.click(within(form).getByRole('button', { name: 'Less: Reps, set 3' }));
     await user.click(within(form).getByRole('button', { name: 'More: Sets' }));
@@ -70,7 +70,7 @@ describe('adding an exercise', () => {
     const device = makeDevice();
     renderApp(`/exercises/pick?date=${today()}`, device);
     const form = await pick(user, 'Plank');
-    const hold = within(form).getByRole('checkbox', { name: 'Hold for time, like a plank' });
+    const hold = within(form).getByRole('checkbox', { name: 'Time instead of reps' });
     await user.click(within(form).getByRole('button', { name: 'More: Reps' }));
     await user.click(hold);
     expect(within(form).queryByLabelText('Reps')).not.toBeInTheDocument();
@@ -85,6 +85,23 @@ describe('adding an exercise', () => {
     await waitFor(async () => {
       const [w] = await device.repos.workouts.getWorkouts(today());
       expect(w!.exercises[0]!.sets[0]).toMatchObject({ plannedReps: 1, plannedSeconds: 45, plannedWeight: null });
+    });
+  });
+
+  it('takes another name and notes', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    renderApp(`/exercises/pick?date=${today()}`, device);
+    const form = await pick(user, 'Plank');
+    await user.click(within(form).getByRole('button', { name: 'Change the name' }));
+    await user.clear(within(form).getByLabelText('Exercise name'));
+    await user.type(within(form).getByLabelText('Exercise name'), 'Long plank{Enter}'); // Enter ends the name, not the dialog
+    expect(within(form).getByText('Long plank')).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Notes'), 'Hips low');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(async () => {
+      const [w] = await device.repos.workouts.getWorkouts(today());
+      expect(w!.exercises[0]).toMatchObject({ name: 'Long plank', notes: 'Hips low' });
     });
   });
 
