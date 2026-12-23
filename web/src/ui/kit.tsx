@@ -73,10 +73,7 @@ export const PromptDialog = ({
           <input ref={ref} className="field" value={value} inputMode={inputMode} onChange={(e) => setValue(e.target.value)} />
         </label>
         {hint && <p className="small muted">{hint}</p>}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!validate(value)}>{confirmLabel}</button>
-        </div>
+        <RoundActions label={confirmLabel} disabled={!validate(value)} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -158,6 +155,9 @@ export const Icons = {
   check: <Glyph d="M5 12.5l4.5 4.5L19 7.5" />,
   sync: <Glyph d="M4 11a8 8 0 0 1 14-4.3L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.3L4 15M4 20v-5h5" />,
   pause: <Glyph d="M9 5v14M15 5v14" />,
+  height: <Glyph d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />,
+  stopwatch: <Glyph d="M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 10v4l2.5 1.5M10 2.5h4" />,
+  place: <Glyph d="M12 21.5c-4.5-5-6.5-8.300-6.500-11.500a6.500 6.500 0 0 1 13 0c0 3.200-2 6.500-6.500 11.500zM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z" />,
   reset: <Glyph d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />,
   record: <Glyph d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" />,
 };
@@ -171,12 +171,24 @@ export interface FabAction {
   readonly disabled?: boolean;
 }
 
+/** Actions as boxes, two to a row, each with its icon in a circle; when they are odd the first one is as wide as two. */
+export const Tiles = ({ actions, onPick }: { actions: readonly (FabAction & { readonly line?: string })[]; /** Runs before the action picked. */ onPick?: () => void }) => (
+  <div className="tiles">
+    {actions.map((a) => (
+      <button key={a.label} type="button" className="tile" aria-label={a.label} disabled={a.disabled} onClick={() => { onPick?.(); a.onSelect(); }}>
+        <span className="tile-icon" aria-hidden="true">{a.icon}</span>
+        <span><span className="title">{a.label}</span>{a.line && <span className="tile-line">{a.line}</span>}</span>
+      </button>
+    ))}
+  </div>
+);
+
 /**
- * The round button in the bottom-right corner of a screen, a + unless [icon] is given. Its actions
+ * The round button in the bottom-right corner of a screen: a + for one action, a grid for several. They
  * always fan out around it on a quarter circle, from straight up to straight left, over a frosted
  * backdrop; a lone action sits halfway, up and to the left.
  */
-export const Fab = ({ label, icon = Icons.plus, actions }: { label: string; icon?: ReactNode; actions: readonly FabAction[] }) => {
+export const Fab = ({ label, actions }: { label: string; actions: readonly FabAction[] }) => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -208,7 +220,7 @@ export const Fab = ({ label, icon = Icons.plus, actions }: { label: string; icon
           </div>
         )}
         <button className="fab" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? Icons.plus : icon /* styles.css turns the open + into an X */}
+          {open || actions.length === 1 ? Icons.plus : Icons.grid /* styles.css turns the open + into an X */}
         </button>
       </div>
     </>

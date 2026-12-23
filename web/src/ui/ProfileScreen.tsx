@@ -1,11 +1,28 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { ACTIVITY_FACTOR, PACE_KG_PER_WEEK, ageOn, type ActivityLevel, type GoalPace, type Profile, type Sex } from '../domain/profile';
 import { useAuth } from './Account';
 import { ACTIVITY_LABEL, PACE_LABEL, SEX_LABEL, formatKg, parseNumber, today } from './format';
-import { Icons, Loading, Modal, PageHeader } from './kit';
+import { Icons, Loading, Modal, RoundActions, Segmented, PageHeader } from './kit';
+import { Stepper } from './SetFields';
 import { TrainingOverview } from './TrainingOverview';
+
+/** One of a few choices that go from less to more, on a slider with the chosen one spelled out. */
+const ChoiceSlider = <T extends string>({ label, choices, value, onChange, title, line }: {
+  label: string; choices: readonly T[]; value: T; onChange: (value: T) => void; title: string; line?: string;
+}) => {
+  const last = choices.length - 1;
+  const at = choices.indexOf(value);
+  return (
+    <div className="choice-slider">
+      <span className="small muted">{label}</span>
+      <div><span className="title">{title}</span>{line && <span className="small muted"> · {line}</span>}</div>
+      <input type="range" className="target-slider" aria-label={label} aria-valuetext={title} min={0} max={last} value={at}
+        style={{ '--color': 'var(--accent)', '--fill': `${(at / last) * 100}%` } as CSSProperties} onChange={(e) => onChange(choices[Number(e.target.value)]!)} />
+    </div>
+  );
+};
 
 const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => void; onClose: () => void }) => {
   const [sex, setSex] = useState<Sex | ''>(profile.sex ?? '');
@@ -24,27 +41,17 @@ const ProfileDialog = ({ profile, onSave, onClose }: { profile: Profile; onSave:
         onSave({ ...profile, sex: sex || null, birthDate: birthDate || null, heightCm: height.trim() === '' ? null : h, activity, pace });
         onClose();
       }}>
-        <label className="stack"><span className="small muted">Sex</span>
-          <select className="field" value={sex} onChange={(e) => setSex(e.target.value as Sex | '')}>
-            <option value="">Not set</option>
-            {(Object.keys(SEX_LABEL) as Sex[]).map((s) => <option key={s} value={s}>{SEX_LABEL[s]}</option>)}
-          </select></label>
-        <label className="stack"><span className="small muted">Birth date</span>
-          <input type="date" className="field" value={birthDate} max={today()} onChange={(e) => setBirthDate(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Height (cm)</span>
-          <input className="field" inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Activity</span>
-          <select className="field" value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)}>
-            {(Object.keys(ACTIVITY_FACTOR) as ActivityLevel[]).map((a) => <option key={a} value={a}>{ACTIVITY_LABEL[a].title} — {ACTIVITY_LABEL[a].description}</option>)}
-          </select></label>
-        <label className="stack"><span className="small muted">Goal</span>
-          <select className="field" value={pace} onChange={(e) => setPace(e.target.value as GoalPace)}>
-            {(Object.keys(PACE_KG_PER_WEEK) as GoalPace[]).map((p) => <option key={p} value={p}>{PACE_LABEL[p]}</option>)}
-          </select></label>
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
+        <Segmented<Sex | ''> label="Sex" value={sex} onChange={(s) => setSex(s === sex ? '' : s) /* a second tap clears it */}
+          options={(Object.keys(SEX_LABEL) as Sex[]).map((s) => ({ value: s, label: SEX_LABEL[s] }))} />
+        <div className="step-fields">
+          <label className="step-field"><span className="small muted">Birth date</span>
+            <input type="date" className="field" value={birthDate} max={today()} onChange={(e) => setBirthDate(e.target.value)} /></label>
+          <Stepper label="Height (cm)" value={height} min={50} placeholder="–" onChange={setHeight} />
         </div>
+        <ChoiceSlider label="Activity" choices={Object.keys(ACTIVITY_FACTOR) as ActivityLevel[]} value={activity} onChange={setActivity}
+          title={ACTIVITY_LABEL[activity].title} line={ACTIVITY_LABEL[activity].description} />
+        <ChoiceSlider label="Goal" choices={Object.keys(PACE_KG_PER_WEEK) as GoalPace[]} value={pace} onChange={setPace} title={PACE_LABEL[pace]} />
+        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );

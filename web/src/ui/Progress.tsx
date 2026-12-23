@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { progressCsv } from '../data/progressExport';
@@ -10,10 +10,11 @@ import {
   type ExerciseProgress, type Metric, type ProgressEntry,
 } from '../domain/progress';
 import {
-  METRIC_LABEL, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, today,
+  METRIC_LABEL, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, relativeDay, today,
 } from './format';
 import { useAsync, useToast } from './hooks';
-import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, useDebounced, type FabAction } from './kit';
+import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, Loading, Modal, RoundActions, PageHeader, useDebounced, type FabAction } from './kit';
+import { Stepper } from './SetFields';
 import { CSV_FILE, useShareFile } from './Transfer';
 
 /**
@@ -54,19 +55,16 @@ const ExerciseField = ({ name, onChange, onPick, locked }: {
   );
 };
 
-/**
- * The measurement to log, as wrapping pills: six choices do not fit one segmented row on a
- * phone, and a menu would hide them.
- */
+const METRIC_ICON: Record<Metric, ReactNode> = {
+  weight: Icons.workout, reps: Icons.sync, length: Icons.height, hold: Icons.pause, time: Icons.stopwatch, distance: Icons.place,
+};
+
+/** The measurement to log, a box each: six choices do not fit one row on a phone, and a menu would hide them. */
 const MetricPicker = ({ value, onChange }: { value: Metric; onChange: (metric: Metric) => void }) => (
-  <div className="stack">
-    <span className="small muted">Measurement</span>
-    <div className="pills wrap" role="radiogroup" aria-label="Measurement">
-      {METRICS.map((m) => (
-        <button key={m} type="button" role="radio" aria-checked={m === value} className={`pill ${m === value ? 'on' : ''}`}
-          onClick={() => onChange(m)}>{METRIC_LABEL[m]}</button>
-      ))}
-    </div>
+  <div className="choices" role="radiogroup" aria-label="Measurement">
+    {METRICS.map((m) => (
+      <button key={m} type="button" role="radio" aria-checked={m === value} className="choice" onClick={() => onChange(m)}>{METRIC_ICON[m]}{METRIC_LABEL[m]}</button>
+    ))}
   </div>
 );
 
@@ -148,9 +146,9 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
     onClose();
   };
 
-  const field = (label: string, value: string, set: (v: string) => void, props: { placeholder?: string; mode?: 'decimal' | 'numeric' | 'text' } = {}) => (
+  const field = (label: string, value: string, set: (v: string) => void, placeholder?: string) => (
     <label className="stack grow"><span className="small muted">{label}</span>
-      <input className="field" inputMode={props.mode ?? 'decimal'} value={value} placeholder={props.placeholder} onChange={(e) => set(e.target.value)} /></label>
+      <input className="field" value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>
   );
 
   return (
@@ -158,23 +156,27 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <ExerciseField name={name} locked={locked} onChange={(v) => { setName(v); setCatalogId(null); }} onPick={(id, picked) => { setName(picked); setCatalogId(id); }} />
         {!editing && <MetricPicker value={metric} onChange={setMetric} />}
-        {metric === 'weight' && <div className="row">{field('Weight (kg)', weight, setWeight)}{field('Reps', reps, setReps, { placeholder: '1', mode: 'numeric' })}</div>}
-        {metric === 'reps' && field('Reps in one go', reps, setReps, { mode: 'numeric' })}
-        {metric === 'length' && field('Height or length (cm)', cm, setCm, { placeholder: 'e.g. 62, or 320 for a reach' })}
-        {metric === 'hold' && field('Time held', held, setHeld, { placeholder: 'seconds, or m:ss', mode: 'text' })}
-        {metric === 'time' && field('Time', time, setTime, { placeholder: 'mm:ss or h:mm:ss', mode: 'text' })}
-        {metric === 'distance' && field('Distance (km)', km, setKm)}
-        <label className="stack"><span className="small muted">Date</span>
-          <input type="date" className="field" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
-        {field('Note (optional)', note, setNote, { mode: 'text' })}
+        {metric === 'weight' && (
+          <div className="step-fields">
+            <Stepper label="Weight (kg)" value={weight} step={2.5} min={0.01} clearable placeholder="0" onChange={setWeight} />
+            <Stepper label="Reps" value={reps} clearable placeholder="1" onChange={setReps} />
+          </div>
+        )}
+        {metric === 'reps' && <Stepper label="Reps in one go" value={reps} clearable placeholder="0" onChange={setReps} />}
+        {metric === 'length' && <Stepper label="Height or length (cm)" value={cm} min={0.01} clearable placeholder="0" onChange={setCm} />}
+        {metric === 'hold' && field('Time held', held, setHeld, 'seconds, or m:ss')}
+        {metric === 'time' && field('Time', time, setTime, 'mm:ss or h:mm:ss')}
+        {metric === 'distance' && <Stepper label="Distance (km)" value={km} step={0.5} min={0.01} clearable placeholder="0" onChange={setKm} />}
+        <div className="row">
+          <label className="stack grow"><span className="small muted">Date</span>
+            <input type="date" className="field" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
+          {field('Note (optional)', note, setNote)}
+        </div>
         {metric === 'weight' && parsed && parsed.reps !== null && parsed.reps > 1 && (
           <p className="small muted" role="status">Estimated one-rep max: {formatKg(oneRepMax(parsed.value, parsed.reps))}</p>
         )}
         {metric === 'hold' && parsed && <p className="small muted" role="status">{formatSeconds(parsed.value)} held</p>}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -268,15 +270,14 @@ export const ProgressTab = () => {
       {groups.length === 0 ? (
         <Empty>Nothing tracked yet.<br />Your workouts show up here by themselves. You can also log lifts, jumps, holds and runs.</Empty>
       ) : (
-        <section className="card" aria-label="Progress">
+        <section className="exercise-cards" aria-label="Progress">
           {groups.map((g: ExerciseProgress) => (
-            <Link key={g.exerciseKey} to={`/progress/${encodeURIComponent(g.exerciseKey)}`} className="list-item">
+            <Link key={g.exerciseKey} to={`/progress/${encodeURIComponent(g.exerciseKey)}`} className="exercise-card">
               <span className="grow">
-                <span className="title">{g.exerciseName}</span>
-                <br />
-                <span className="small muted">{g.bests.map((b) => `${METRIC_LABEL[b.metric]}: ${describeEntry(b)}`).join(' · ')}</span>
+                <span className="exercise-card-name">{g.exerciseName}</span>
+                <span className="exercise-card-muscles">{relativeDay(g.lastDate)}</span>
               </span>
-              <span className="muted">›</span>
+              <span className="progress-bests">{g.bests.map((b) => <b key={b.metric}>{describeEntry(b)}</b>)}</span>
             </Link>
           ))}
         </section>

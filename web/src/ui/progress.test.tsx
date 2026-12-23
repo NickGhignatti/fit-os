@@ -49,7 +49,7 @@ describe('the Progress tab', () => {
 
     const list = await screen.findByRole('region', { name: 'Progress' });
     expect(list).toHaveTextContent('Back squat');
-    expect(list).toHaveTextContent('Weight: 100 kg × 5');
+    expect(list).toHaveTextContent('100 kg × 5');
 
     await user.click(within(list).getByRole('link', { name: /Back squat/ }));
     const weight = await screen.findByRole('region', { name: 'Weight' });
@@ -113,9 +113,9 @@ describe('the Progress tab', () => {
 
     const list = await screen.findByRole('region', { name: 'Progress' });
     await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(3));
-    expect(list).toHaveTextContent('Time: 21:45');
-    expect(list).toHaveTextContent('Distance: 12.5 km');
-    expect(list).toHaveTextContent('Reps: 18 reps');
+    expect(list).toHaveTextContent('21:45');
+    expect(list).toHaveTextContent('12.5 km');
+    expect(list).toHaveTextContent('18 reps');
   });
 
   it('will not save a time that is not a time, or a lift without a weight', async () => {
@@ -311,8 +311,8 @@ describe('jumps and holds', () => {
 
     const list = await screen.findByRole('region', { name: 'Progress' });
     await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(2));
-    expect(list).toHaveTextContent('Jump / length: 318.5 cm');
-    expect(list).toHaveTextContent('Hold: 1m 15s');
+    expect(list).toHaveTextContent('318.5 cm');
+    expect(list).toHaveTextContent('1m 15s');
   });
 
   it('offers a longer hold in a workout as a new best', async () => {

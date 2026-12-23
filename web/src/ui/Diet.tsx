@@ -12,7 +12,7 @@ import { logPlannedMeal, logWater, observeCalorieDay, unlogMeal, type CalorieDay
 import { AmountDialog } from './FoodPicker';
 import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatLitres, formatMacros, shortDayName, today } from './format';
 import { useToast } from './hooks';
-import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, RoundActions, type FabAction } from './kit';
+import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader, Tiles, RoundActions, type FabAction } from './kit';
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
 import { MacroLine, MealNames, areDistinct } from './Tracker';
 import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
@@ -371,7 +371,7 @@ export const Food = () => {
       ) : (
         <TodayMeals plan={plan} date={date} />
       )}
-      <Fab label="Diet actions" icon={Icons.grid} actions={[
+      <Fab label="Diet actions" actions={[
         ...(plan ? [{ label: `Edit ${plan.name}`, short: 'Edit', icon: Icons.pencil, onSelect: () => navigate(href(plan)) }] : []),
         weigh,
         { label: 'Your diets', short: 'Diets', icon: Icons.list, onSelect: () => setOpen('list') },
@@ -381,11 +381,7 @@ export const Food = () => {
       {open === 'new' && <NewDietDialog onCreate={create} onClose={close} />}
       {open === 'add' && (
         <Modal title="Add a diet" onClose={close}>
-          <div className="stack">
-            {waysToAdd.map((a) => (
-              <button key={a.label} className="menu-item with-icon" disabled={a.disabled} onClick={() => { close(); a.onSelect(); }}>{a.icon}{a.label}</button>
-            ))}
-          </div>
+          <Tiles actions={waysToAdd} onPick={close} />
         </Modal>
       )}
       {open === 'list' && (

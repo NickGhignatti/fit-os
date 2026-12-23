@@ -15,7 +15,7 @@ import {
 } from '../domain/workout';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
-import { ActionMenu, ConfirmDialog, Icons, Modal, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
+import { ActionMenu, ConfirmDialog, Icons, Modal, RoundActions, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
 import { NewBestPrompt } from './Progress';
 import { RirPicker, SetKindPicker } from './SetFields';
 import { BETWEEN_EXERCISES, RestTimer, SessionClock, restFor, useRest } from './Timers';
@@ -85,10 +85,7 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
           <textarea className="field" rows={2} maxLength={500} value={note} placeholder="How did it go? Grip, tempo, a niggle…"
             onChange={(e) => setNote(e.target.value)} /></label>
         <label className="row"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> Completed</label>
-        <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { onDelete(); onClose(); }}>Delete set</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onDelete={() => { onDelete(); onClose(); }} deleteLabel="Delete set" onClose={onClose} />
       </form>
     </Modal>
   );
@@ -118,10 +115,7 @@ const ExerciseDialog = ({ exercise, onSave, onClose }: {
         <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
         <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
         <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> Superset with the next exercise</label>
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim()}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!name.trim()} onClose={onClose} />
       </form>
     </Modal>
   );

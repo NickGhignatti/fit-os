@@ -1,11 +1,11 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import type { Account, AuthState, ProfileEdit, PublicPlanSummary } from '../community/ports';
 import type { Stream } from '../domain/repositories';
 import { AddDeviceDialog } from './AddDevice';
 import { useAsync, useToast } from './hooks';
-import { ConfirmDialog, Icons, Modal } from './kit';
+import { ConfirmDialog, Icons, Modal, RoundActions, Tiles } from './kit';
 import { LegalLinks, MIN_AGE } from './Legal';
 
 const signedOut: Stream<AuthState> = {
@@ -115,10 +115,7 @@ const ProfileDialog = ({ account, onClose }: { account: Account; onClose: () => 
         <label className="stack"><span className="small muted">Display name (optional)</span>
           <input className="field" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
         {problem && <p className="danger-text" role="alert">{problem}</p>}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={handle.trim() === ''}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={handle.trim() === ''} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -150,12 +147,6 @@ const MyPlansDialog = ({ onClose }: { onClose: () => void }) => {
     </Modal>
   );
 };
-
-const Row = ({ icon, title, line, onClick }: { icon: ReactNode; title: string; line: string; onClick: () => void }) => (
-  <button className="menu-item with-icon" aria-label={title} onClick={onClick}>
-    {icon}<span className="grow">{title}<br /><span className="small muted">{line}</span></span>
-  </button>
-);
 
 /**
  * The account card on the Settings screen: who you are on top, and what an account can do folded
@@ -194,8 +185,10 @@ export const AccountSection = () => {
                 <p className="small muted">
                   Sign in to publish your plans and to move everything to a new phone. Not needed to use the app or to copy plans.
                 </p>
-                <Row icon={Icons.community} title="Community plans" line="Workouts and diets shared by others" onClick={() => navigate('/community')} />
-                <Row icon={Icons.receive} title="Get data from another device" line="On a new phone, after signing in" onClick={() => navigate('/link')} />
+                <Tiles actions={[
+                  { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
+                  { label: 'Get data from another device', line: 'On a new phone, after signing in', icon: Icons.receive, onSelect: () => navigate('/link') },
+                ]} />
               </div>
             )}
           </div>
@@ -212,12 +205,14 @@ export const AccountSection = () => {
             </button>
             {open && (
               <div id={panel} className="stack">
-                <Row icon={Icons.person} title="Edit public profile" line="Your handle and name" onClick={() => setDialog('profile')} />
-                <Row icon={Icons.device} title="Add a device" line="Copy everything to your new phone" onClick={() => setDialog('device')} />
-                <Row icon={Icons.receive} title="Get data from another device" line="On the new phone" onClick={() => navigate('/link')} />
-                <Row icon={Icons.community} title="Community plans" line="Workouts and diets shared by others" onClick={() => navigate('/community')} />
-                <Row icon={Icons.list} title="My published plans" line="See or unpublish what you shared" onClick={() => setDialog('plans')} />
-                <Row icon={Icons.signOut} title="Sign out" line="Your data stays on this device" onClick={() => void community.auth.signOut()} />
+                <Tiles actions={[
+                  { label: 'Edit public profile', line: 'Your handle and name', icon: Icons.person, onSelect: () => setDialog('profile') },
+                  { label: 'Add a device', line: 'Copy everything to your new phone', icon: Icons.device, onSelect: () => setDialog('device') },
+                  { label: 'Get data from another device', line: 'On the new phone', icon: Icons.receive, onSelect: () => navigate('/link') },
+                  { label: 'Community plans', line: 'Workouts and diets shared by others', icon: Icons.community, onSelect: () => navigate('/community') },
+                  { label: 'My published plans', line: 'See or unpublish what you shared', icon: Icons.list, onSelect: () => setDialog('plans') },
+                  { label: 'Sign out', line: 'Your data stays on this device', icon: Icons.signOut, onSelect: () => void community.auth.signOut() },
+                ]} />
                 <button className="link danger-text account-delete" onClick={() => setDialog('delete')}>Delete account</button>
               </div>
             )}

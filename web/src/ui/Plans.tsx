@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Recurrence } from '../domain/plan';
 import type { PlanRepository } from '../domain/repositories';
-import { Modal, ActionMenu, ConfirmDialog, PromptDialog, Segmented, type FabAction, type MenuAction } from './kit';
+import { Icons, Modal, RoundActions, ActionMenu, ConfirmDialog, PromptDialog, Segmented, type FabAction, type MenuAction } from './kit';
 
 export interface PlanLike {
   readonly id: string;
@@ -49,10 +49,7 @@ export const NewPlanDialog = ({ texts, onCreate, onClose }: {
         <Segmented<Recurrence> label="Repeats" value={recurrence} onChange={setRecurrence}
           options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }]} />
         <p className="small muted">{recurrence === 'daily' ? texts.daily : texts.weekly}</p>
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim()}>Create</button>
-        </div>
+        <RoundActions label="Create" disabled={!name.trim()} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -83,26 +80,25 @@ export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, extra = [], af
   );
 };
 
-/** Every saved plan, each with a switch to follow it or not, a ⋮ to delete it, and a tap to open it. */
+/** Every saved plan in a box: a switch to follow it or not, a bin to delete it, and a tap to open it. */
 export const PlanRows = <P extends PlanLike>({ plans, repo, texts, summary, href, onOpen }: {
   plans: readonly P[]; repo: PlanRepository<P>; texts: DeleteText; summary: (plan: P) => string; href: (plan: P) => string; onOpen?: () => void;
 }) => {
   const [deleting, setDeleting] = useState<P | null>(null);
   return (
     <>
-      {plans.map((plan) => (
-        <div key={plan.id} className="list-item" style={{ cursor: 'default' }}>
-          <Link to={href(plan)} className="grow" style={{ color: 'inherit', textDecoration: 'none' }} onClick={onOpen}>
-            <div className="title">{plan.name} {plan.isActive && <span className="badge">Active</span>}</div>
-            <div className="small muted">{summary(plan)}</div>
-          </Link>
-          <button className="btn secondary" aria-label={`${plan.isActive ? 'Deactivate' : 'Set as active'} ${plan.name}`}
-            onClick={() => void repo.setPlanActive(plan.id, !plan.isActive)}>
-            {plan.isActive ? 'Deactivate' : 'Activate'}
-          </button>
-          <ActionMenu label={`${plan.name} options`} actions={[{ label: 'Delete', danger: true, onSelect: () => setDeleting(plan) }]} />
-        </div>
-      ))}
+      <div className="stack">
+        {plans.map((plan) => (
+          <div key={plan.id} className="plan-box">
+            <Link to={href(plan)} className="grow" onClick={onOpen}>
+              <span className="title">{plan.name}</span><br />
+              <span className="small muted">{summary(plan)}</span>
+            </Link>
+            <button className="icon-btn small-icon" aria-label={`Delete ${plan.name}`} onClick={() => setDeleting(plan)}>{Icons.trash}</button>
+            <input type="checkbox" className="switch" aria-label={`${plan.name} active`} checked={plan.isActive} onChange={(e) => void repo.setPlanActive(plan.id, e.target.checked)} />
+          </div>
+        ))}
+      </div>
       {deleting && (
         <ConfirmDialog title={`Delete “${deleting.name}”?`} message={texts.deleteMessage} onClose={() => setDeleting(null)}
           onConfirm={() => void repo.delete(deleting.id)} />

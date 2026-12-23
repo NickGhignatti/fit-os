@@ -131,7 +131,7 @@ const WeekBody = ({ plan }: { plan: TrainingPlan }) => {
       {restDays.length > 0 && <Fab label="Add to this workout" actions={[{ label: 'Add a day', icon: Icons.calendar, onSelect: () => setAdding(true) }]} />}
       {adding && (
         <Modal title="Add a day" onClose={() => setAdding(false)}>
-          <div className="stack">
+          <div className="tiles">
             {restDays.map((d) => <button key={d} className="menu-item" onClick={() => navigate(`?day=${d}`)}>{dayName(d)}</button>)}
           </div>
         </Modal>

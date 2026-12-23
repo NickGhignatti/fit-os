@@ -103,10 +103,7 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
             <p className="small muted">Sends us the name, muscles and equipment, not your notes or who you are. We may add it to the catalogue for everyone. Change this at any time in Settings.</p>
           </>
         )}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );

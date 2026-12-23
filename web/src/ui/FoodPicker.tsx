@@ -85,10 +85,7 @@ const CustomFoodDialog = ({ initialName, onCreate, onClose }: {
         <div className="row">{field('kcal', 'kcal')}{field('Protein g', 'protein')}</div>
         <div className="row">{field('Carbs g', 'carbs')}{field('Fat g', 'fat')}</div>
         {field('Serving in g (optional)', 'serving')}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Create</button>
-        </div>
+        <RoundActions label="Create" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -104,10 +101,7 @@ const FreeTextDialog = ({ onSubmit, onClose }: { onSubmit: (name: string, quanti
           <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} /></label>
         <label className="stack"><span className="small muted">Quantity (optional)</span>
           <input className="field" placeholder="80 g" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!name.trim()}>Add</button>
-        </div>
+        <RoundActions label="Add" disabled={!name.trim()} onClose={onClose} />
       </form>
     </Modal>
   );

@@ -14,7 +14,7 @@ import type { TrainingPlan } from '../domain/trainingPlan';
 import { PublishDialog } from './Community';
 import { useToast } from './hooks';
 import { PlanReview } from './PlanReview';
-import { ConfirmDialog, Empty, Icons, Modal, PageHeader, type FabAction } from './kit';
+import { ConfirmDialog, Empty, Icons, Modal, Tiles, PageHeader, type FabAction } from './kit';
 import { ScannerDialog } from './Scanner';
 
 const LIFETIMES = [
@@ -266,21 +266,11 @@ export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: (
     <>
       {open === 'menu' && (
         <Modal title={`Share “${title}”`} onClose={onClose}>
-          <div className="stack">
-            <button className="menu-item with-icon" onClick={() => { onClose(); void share(title, envelopeFile(kind, data)); }}>
-              {Icons.file}<span className="grow">Share as file<br /><span className="small muted">A file any Tracker can import</span></span>
-            </button>
-            {transfer && (
-              <button className="menu-item with-icon" onClick={() => setOpen('code')}>
-                {Icons.receive}<span className="grow">Send with a code<br /><span className="small muted">To your other device, once</span></span>
-              </button>
-            )}
-            {publishable && (
-              <button className="menu-item with-icon" onClick={() => setOpen('publish')}>
-                {Icons.community}<span className="grow">Publish to community<br /><span className="small muted">Anyone can find and copy it</span></span>
-              </button>
-            )}
-          </div>
+          <Tiles actions={[
+            { label: 'Share as file', line: 'A file any Tracker can import', icon: Icons.file, onSelect: () => { onClose(); void share(title, envelopeFile(kind, data)); } },
+            ...(transfer ? [{ label: 'Send with a code', line: 'To your other device, once', icon: Icons.receive, onSelect: () => setOpen('code') }] : []),
+            ...(publishable ? [{ label: 'Publish to community', line: 'Anyone can find and copy it', icon: Icons.community, onSelect: () => setOpen('publish') }] : []),
+          ]} />
         </Modal>
       )}
       {open === 'code' && <SendDialog kind={kind} data={data} onClose={onClose} />}

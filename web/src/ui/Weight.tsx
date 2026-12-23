@@ -6,7 +6,7 @@ import {
 } from '../domain/profile';
 import { formatKg, formatWeight, parseNumber } from './format';
 import { useToast } from './hooks';
-import { Icons, Modal, ProgressBar } from './kit';
+import { Icons, Modal, RoundActions, ProgressBar } from './kit';
 import { BodyGauge } from './MuscleMap';
 import type { WidgetKind } from './Widgets';
 
@@ -185,10 +185,7 @@ export const WeightDialog = ({ date, onClose }: { date: string; onClose: () => v
             ))}
           </div>
         )}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );

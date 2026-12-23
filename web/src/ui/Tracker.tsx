@@ -9,7 +9,7 @@ import { MAX_MEALS, type Profile } from '../domain/profile';
 import { mapStream } from '../domain/stream';
 import { calorieDay, observeDailyTargets, type MealLog } from '../domain/useCases';
 import { DEFAULT_MEALS, dateTitle, formatGrams, formatKcal, parseNumber, relativeDay, shortDayName, today } from './format';
-import { EnergyCard, Fab, Icons, Loading, Modal, PageHeader } from './kit';
+import { EnergyCard, Fab, Icons, Loading, Modal, RoundActions, PageHeader } from './kit';
 import { TargetsDialog } from './TargetsDialog';
 import { ShareSheet } from './Transfer';
 
@@ -65,10 +65,7 @@ const MealsDialog = ({ names, planSetsMeals, onSave, onClose }: {
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(list.map((name) => name.trim())); onClose(); } }}>
         <MealNames names={list} onChange={setList} />
         {planSetsMeals && <p className="small muted">Your active diet sets the meals today. These are used on days it plans none.</p>}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -97,10 +94,7 @@ const EntryDialog = ({ entry, onSave, onDelete, onClose }: {
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(grams); onClose(); } }}>
         <label className="stack"><span className="small muted">Grams</span>
           <input className="field" inputMode="decimal" value={text} autoFocus onChange={(e) => setText(e.target.value)} /></label>
-        <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { onDelete(); onClose(); }}>Remove</button>
-          <button type="submit" className="btn" disabled={!valid}>Save</button>
-        </div>
+        <RoundActions label="Save" disabled={!valid} onDelete={() => { onDelete(); onClose(); }} deleteLabel="Remove" onClose={onClose} />
       </form>
     </Modal>
   );
@@ -204,7 +198,7 @@ export const Tracker = () => {
       <h2>Eaten</h2>
       <EatenLog meals={day.meals.filter((m) => m.entries.length > 0)} onEdit={setEditing} />
 
-      <Fab label="Log food" icon={Icons.grid} actions={[
+      <Fab label="Log food" actions={[
         ...(meal ? [
           { label: `Search food for ${meal.name}`, short: 'Search', icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
           { label: `Scan a barcode for ${meal.name}`, short: 'Scan', icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },

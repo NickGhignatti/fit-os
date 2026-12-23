@@ -231,6 +231,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .danger-text { color: var(--danger); }
 .link { appearance: none; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.link.danger-text { color: var(--danger); }
 
 /* ---- Dialogs ---------------------------------------------------------------------------- */
 .backdrop {
@@ -263,10 +264,35 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   .modal { border-radius: 28px; }
 }
 .menu-item {
-  appearance: none; border: 0; background: var(--surface-muted); text-align: left; font-weight: 500;
-  padding: 14px 16px; border-radius: 14px; min-height: 52px; cursor: pointer;
+  appearance: none; border: 0; background: var(--surface-muted); text-align: left; font-weight: 600;
+  padding: 14px 18px; border-radius: 18px; min-height: 56px; cursor: pointer; transition: transform 0.12s ease;
 }
-.menu-item:active { background: var(--track); }
+.menu-item:active, .tile:active { transform: scale(0.98); }
+.menu-item.danger-text { background: var(--danger-container); }
+/* Actions as boxes, two to a row; an odd one out goes first and takes the whole row. */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border: 0; border-radius: 20px;
+  background: var(--surface-muted); color: inherit; font: inherit; line-height: 1.25; text-align: left; cursor: pointer; transition: transform 0.12s ease;
+}
+.tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.tile:disabled { opacity: 0.45; cursor: default; }
+.tile-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-container); color: var(--on-accent-container); }
+.tile-line { display: block; margin-top: 3px; font-size: 13px; color: var(--ink-secondary); }
+/* One of several choices, three boxes to a row. */
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.choice {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; border: 0; border-radius: 18px;
+  background: var(--surface-muted); color: var(--ink-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s ease;
+}
+.choice[aria-checked='true'] { background: var(--accent); color: var(--on-accent); }
+.choice-slider { padding: 12px 16px 6px; border-radius: 18px; background: var(--surface-muted); }
+.choice-slider .target-slider { --track: var(--border); }
+/* A saved workout or diet; the ones followed are tinted. */
+.plan-box { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-radius: 20px; background: var(--surface-muted); transition: background 0.15s ease; }
+.plan-box:has(.switch:checked) { background: color-mix(in oklab, var(--accent-container) 55%, var(--surface)); }
+.plan-box .small-icon { width: 40px; height: 44px; }
+.plan-box a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 
 /* ---- Controls --------------------------------------------------------------------------- */
 .seg { display: flex; background: var(--track); border-radius: 999px; padding: 4px; margin-bottom: 14px; }
@@ -369,8 +395,9 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .step-btn:disabled { color: var(--ink-tertiary); cursor: default; }
 .step-value {
   width: 56px; min-width: 0; padding: 4px 0; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: center;
-  font: inherit; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font: inherit; font-size: 24px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
 }
+form > .step-field .step-value { width: 88px; }
 .step-value::placeholder { font-size: 16px; font-weight: 500; color: var(--ink-tertiary); }
 /* Daily targets: calories inside a ring split by macro, then a slider for each macro in its colour. */
 .target-kcal { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -882,7 +909,7 @@ a.sheet-close svg { width: 24px; height: 24px; }
 .account-hero .hero-title { font-size: 18px; }
 .account-hero .avatar svg { width: 22px; height: 22px; }
 .account-hero[aria-expanded='true'] .chevron { transform: rotate(180deg); color: var(--ink); }
-.card > .stack > p:first-child { margin-top: 0; }
+.card > p:first-child, .card > .stack > p:first-child { margin-top: 0; }
 .avatar.small { width: 48px; height: 48px; font-size: 20px; font-weight: 700; }
 .account-delete { align-self: center; margin-top: 8px; font-size: 14px; }
 .btn.google {
@@ -893,22 +920,11 @@ a.sheet-close svg { width: 24px; height: 24px; }
 .steps { margin: 0 0 12px; padding-left: 20px; line-height: 1.5; }
 .steps li + li { margin-top: 6px; }
 
-/* Round icon buttons for the data tools; their names are in the tooltip and for screen readers. */
-.tools { display: flex; gap: 12px; margin-top: 12px; }
-.tool {
-  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; cursor: pointer;
-  background: var(--surface-muted); color: var(--ink); transition: transform 0.12s ease, background 0.15s ease;
-}
-.tool:active { transform: scale(0.92); background: var(--track); }
-.tool:disabled { color: var(--ink-tertiary); cursor: default; }
-
 /* A count with a − and a + on either side. */
 .stepper { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 4px 0 8px; }
 .stepper-value { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .icon-btn.small-icon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; color: var(--ink-tertiary); }
 .icon-btn.small-icon svg { width: 16px; height: 16px; }
-.menu-item.with-icon { display: flex; align-items: center; gap: 14px; text-align: left; }
-.menu-item.with-icon > svg { flex: none; }
 .menu-item:disabled { opacity: 0.45; cursor: default; }
 
 /* ---- Week of training ------------------------------------------------------------------- */
@@ -1022,6 +1038,7 @@ a.chip { text-decoration: none; }
 .exercise-card-photo { flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--track); object-fit: cover; }
 .exercise-card-name { font-weight: 700; font-size: 16px; }
 .exercise-card-muscles { font-size: 13px; color: var(--ink-secondary); }
+.progress-bests { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .exercise-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--ink-secondary); font-size: 11px; font-weight: 600; }
 .tag.yours { background: var(--accent-container); color: var(--on-accent-container); }

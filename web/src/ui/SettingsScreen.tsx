@@ -3,7 +3,7 @@ import { useContainer } from '../app/hooks';
 import { exportBackup } from '../data/backup';
 import { AccountSection } from './Account';
 import { today } from './format';
-import { Icons, PageHeader, type FabAction } from './kit';
+import { Icons, PageHeader, Tiles, type FabAction } from './kit';
 import { LegalLinks } from './Legal';
 import { readSharing, writeSharing, type Shared } from './sharing';
 import { useImportFileAction, useReceiveAction, useShareFile } from './Transfer';
@@ -27,11 +27,7 @@ const DataSection = () => {
           Everything is stored on this device only. Export a backup now and then, in case the browser clears its storage. On
           another phone, import the file, or share it to Tracker, to bring everything there.
         </p>
-        <div className="tools">
-          {tools.map((t) => (
-            <button key={t.label} className="tool" aria-label={t.label} title={t.label} disabled={t.disabled} onClick={t.onSelect}>{t.icon}</button>
-          ))}
-        </div>
+        <Tiles actions={tools} />
       </section>
       {importing}
       {receiving}

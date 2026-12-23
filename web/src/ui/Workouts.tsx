@@ -7,7 +7,7 @@ import { sessionOn, sessionOnDay, trainingDays, type TrainingPlan } from '../dom
 import { observeTrainingWeeks, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
 import { ExerciseBrowser } from './Exercises';
 import { WEEKDAYS, setSummary, shortDayName, today } from './format';
-import { Carousel, Empty, Fab, Icons, Loading, Modal, PageHeader, type FabAction } from './kit';
+import { Carousel, Empty, Fab, Icons, Loading, Modal, PageHeader, Tiles, type FabAction } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { PlanRows, TRAINING_TEXTS, usePlanCreation } from './Plans';
 import { AddEntryDialog, ProgressTab } from './Progress';
@@ -124,7 +124,7 @@ export const Workouts = () => {
           <WeekCarousel weeks={weeks} date={date} start={params.get('date')} />
         </section>
       )}
-      <Fab label="Workout actions" icon={Icons.grid} actions={[
+      <Fab label="Workout actions" actions={[
         { label: 'Library', icon: Icons.search, onSelect: () => navigate('/workouts?tab=library') },
         { label: 'Save a record', short: 'Record', icon: Icons.record, onSelect: () => setOpen('record') },
         { label: 'Progress', icon: Icons.flame, onSelect: () => navigate('/workouts?tab=progress') },
@@ -135,11 +135,7 @@ export const Workouts = () => {
       {open === 'record' && <AddEntryDialog onClose={close} />}
       {open === 'add' && (
         <Modal title="Add a workout" onClose={close}>
-          <div className="stack">
-            {waysToAdd.map((a) => (
-              <button key={a.label} className="menu-item with-icon" disabled={a.disabled} onClick={() => { close(); a.onSelect(); }}>{a.icon}{a.label}</button>
-            ))}
-          </div>
+          <Tiles actions={waysToAdd} onPick={close} />
         </Modal>
       )}
       {open === 'list' && (

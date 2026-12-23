@@ -484,11 +484,12 @@ describe('the profile', () => {
     renderApp('/profile');
     await user.click(await screen.findByRole('button', { name: 'Set up profile' }));
     const form = await dialog('Edit profile');
-    await user.selectOptions(within(form).getByLabelText('Sex'), 'male');
+    await user.click(within(form).getByRole('radio', { name: 'Male' }));
+    fireEvent.change(within(form).getByRole('slider', { name: 'Goal' }), { target: { value: '0' } });
     fireEvent.change(within(form).getByLabelText('Birth date'), { target: { value: '1996-01-01' } });
     await user.type(within(form).getByLabelText('Height (cm)'), '180');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toHaveTextContent('180 cm');
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toHaveTextContent(/180 cm.*Lose 0.75 kg a week/);
 
     await user.click(screen.getByRole('link', { name: 'Diet' }));
     await chooseFromMenu(user, 'Diet actions', 'Log weight');
@@ -641,8 +642,8 @@ describe('following several workouts at once', () => {
 
     await chooseFromMenu(user, 'Workout actions', 'Your workouts');
     const list = await dialog('Your workouts');
-    await user.click(within(list).getByRole('button', { name: 'Set as active Lifting' }));
-    await user.click(await within(list).findByRole('button', { name: 'Set as active Volleyball' }));
+    await user.click(within(list).getByRole('checkbox', { name: 'Lifting active' }));
+    await user.click(within(list).getByRole('checkbox', { name: 'Volleyball active' }));
     await user.keyboard('{Escape}');
 
     const week = await screen.findByRole('region', { name: 'This week' });
@@ -652,7 +653,7 @@ describe('following several workouts at once', () => {
     }
 
     await chooseFromMenu(user, 'Workout actions', 'Your workouts');
-    await user.click(within(await dialog('Your workouts')).getByRole('button', { name: 'Deactivate Lifting' })); // turning one off leaves the other
+    await user.click(within(await dialog('Your workouts')).getByRole('checkbox', { name: 'Lifting active' })); // turning one off leaves the other
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.getByRole('region', { name: 'This week' })).not.toHaveTextContent('Lifting'));
     expect(screen.getByRole('region', { name: 'This week' })).toHaveTextContent('Volleyball');
@@ -791,7 +792,7 @@ describe('following several workouts at once', () => {
     await screen.findByText('Progress saved');
 
     await chooseFromMenu(user, 'Workout actions', 'Progress');
-    expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('Weight: 100 kg');
+    expect(await screen.findByRole('region', { name: 'Progress' })).toHaveTextContent('100 kg');
   });
 
   it('opens only the tapped workout, exercise by exercise, and Back closes it', async () => {
@@ -1021,12 +1022,12 @@ describe('deleting from the lists', () => {
     renderApp('/food', device);
     await user.click(await screen.findByRole('button', { name: 'your diets' }));
 
-    await chooseFromMenu(user, 'Cut options', 'Delete');
+    await user.click(await screen.findByRole('button', { name: 'Delete Cut' }));
     const confirm = await dialog('Delete “Cut”?');
     await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
     expect(await device.store.direct.count('diet_plans')).toBe(2); // asked first: cancelling keeps it
 
-    await chooseFromMenu(user, 'Cut options', 'Delete');
+    await user.click(await screen.findByRole('button', { name: 'Delete Cut' }));
     await user.click(within(await dialog('Delete “Cut”?')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('Cut')).not.toBeInTheDocument());
     expect(screen.getByText('Bulk')).toBeInTheDocument();
@@ -1035,7 +1036,7 @@ describe('deleting from the lists', () => {
     cleanup();
     renderApp('/workouts', device);
     await user.click(await screen.findByRole('button', { name: 'your workouts' }));
-    await chooseFromMenu(user, 'Legs options', 'Delete');
+    await user.click(await screen.findByRole('button', { name: 'Delete Legs' }));
     await user.click(within(await dialog('Delete “Legs”?')).getByRole('button', { name: 'Delete' }));
     await waitFor(async () => expect(await device.store.direct.count('training_plans')).toBe(0));
   });
