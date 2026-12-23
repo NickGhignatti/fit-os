@@ -7,7 +7,7 @@ import { webcrypto } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../domain/edit';
 import { packWeek } from '../domain/diet';
-import { daysOf, weekdayOf } from '../domain/plan';
+import { addDays, daysOf, weekdayOf } from '../domain/plan';
 import { defaultProfile } from '../domain/profile';
 import { InMemoryTransferGateway } from '../transfer/gateway';
 import { envelopeFile } from '../transfer/transfer';
@@ -1090,16 +1090,28 @@ describe('widgets', () => {
     const meals = ['Breakfast', 'Dinner'].map((name) => ({ ...newMeal(name, name === 'Dinner' ? '23:59' : '00:01'), foods: [{ id: name, name: 'Pollo', quantity: '', portion: { food: chicken, grams: 200 } }] }));
     const diet = meals.reduce((p, meal) => putMeal(p, meal, daysOf('weekly')), newDietPlan('Cut'));
     await device.repos.dietPlans.save({ ...packWeek(diet), isActive: true });
-    await device.repos.foodLog.saveDay({ date: today(), entries: [{ id: 'e', meal: 'Breakfast', portion: { food: chicken, grams: 100 } }] });
+    await device.repos.foodLog.saveDay({ date: today(), waterMl: 500, entries: [{ id: 'e', meal: 'Breakfast', portion: { food: chicken, grams: 100 } }] });
+    await device.repos.foodLog.saveDay({ date: addDays(today(), -3), entries: [{ id: 'f', meal: 'Lunch', portion: { food: chicken, grams: 1000 } }] });
+    const ids = [
+      'macros', 'muscles', 'streak', 'meals', 'untrained', 'activity', 'volume', 'month', 'time', 'lastWorkout', 'tomorrow', 'bests',
+      'quickAdd', 'eaten', 'calorieWeek', 'averageDay', 'waterWeek', 'composition',
+    ];
     const squat = { id: 'x', name: 'Squat', notes: '', catalogId: 'Barbell_Squat', restSeconds: null, restAfterSeconds: null, sets: [{ id: 's', plannedReps: 5, plannedWeight: 100, actualReps: 5, actualWeight: 100, done: true, note: '' }] };
-    await device.repos.workouts.save({ id: 'w', date: today(), title: 'Legs', planId: null, elapsedMs: 0, runningSince: null, exercises: [squat] });
-    await device.repos.profile.saveProfile({ ...defaultProfile, layout: { today: ['macros', 'muscles', 'streak', 'meals'].map((id) => ({ id, size: 'half' as const })) } });
+    await device.repos.workouts.save({ id: 'w', date: today(), title: 'Legs', planId: null, elapsedMs: 75 * 60_000, runningSince: null, exercises: [squat] });
+    await device.repos.profile.saveProfile({ ...defaultProfile, layout: { today: ids.map((id) => ({ id, size: 'half' as const })) } });
     renderApp('/', device);
 
     expect(await screen.findByRole('region', { name: 'Macros' })).toHaveTextContent('Protein 23 g');
     await waitFor(() => expect(screen.getByRole('region', { name: 'Muscles this week' })).toHaveTextContent('Most: Quads'));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Streak' })).toHaveTextContent('1week in a row'));
     expect(screen.getByRole('region', { name: 'Next meal' })).toHaveTextContent(/Dinner.*Pollo.*220 kcal/);
+    for (const [name, text] of [
+      ['Weight lifted', '500 kg'], ['This month', /^This month1workout · 0 last month/], ['Time trained', '1h 15m'], ['Last workout', /LegsToday1 set · 500 kg/],
+      ['Tomorrow', 'Rest day'], ['Latest bests', /Squat100 kg × 5/], ['Activity', '1 day in 9 weeks'], ['Left to train', 'No sets in the last 7 days'],
+      ['Eaten today', /Pollo110 kcal/], ['Average day', /1100 kcal.*over 1 of the last 7 days/], ['Water this week', /0\.5 L/], ['Add food', 'SearchScanPhoto'],
+    ] as const) await waitFor(() => expect(screen.getByRole('region', { name })).toHaveTextContent(text));
+    expect(screen.getByRole('region', { name: 'Calories this week' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Body composition' })).toBeInTheDocument();
   });
 
   it('shows the body on Diet, and every chart in Stats', async () => {

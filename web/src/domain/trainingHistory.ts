@@ -146,6 +146,13 @@ export const trainingStats = (workouts: readonly Workout[], today: LocalDate): T
   };
 };
 
+/** Kilograms moved in each of the last [weeks] weeks, the current one last. */
+export const volumePerWeek = (workouts: readonly Workout[], today: LocalDate, weeks: number): { readonly monday: LocalDate; readonly kg: number }[] => {
+  const kg = new Map<LocalDate, number>();
+  for (const w of workouts) kg.set(mondayOnOrBefore(w.date), (kg.get(mondayOnOrBefore(w.date)) ?? 0) + volumeOf(w));
+  return Array.from({ length: weeks }, (_, i) => addDays(mondayOnOrBefore(today), 7 * (i + 1 - weeks))).map((monday) => ({ monday, kg: kg.get(monday) ?? 0 }));
+};
+
 export type MuscleLookup = ReadonlyMap<string, Pick<ExerciseInfo, 'primaryMuscles' | 'secondaryMuscles'>>;
 
 /** Working sets done per muscle: one for each main muscle, half for the others. Exercises missing from the library are left out. */

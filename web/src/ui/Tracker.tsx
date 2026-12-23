@@ -107,7 +107,7 @@ const EntryDialog = ({ entry, onSave, onDelete, onClose }: {
 };
 
 /** The calories of each day of a week against the [goal]; tapping a day opens it. */
-const WeekCalories = ({ week, days, date, goal, onPick }: {
+export const WeekCalories = ({ week, days, date, goal, onPick }: {
   week: readonly LocalDate[]; days: readonly FoodLogDay[]; date: LocalDate; goal: number | undefined; onPick: (date: LocalDate) => void;
 }) => {
   const kcalOn = (d: LocalDate) => Math.round(eaten(days.find((x) => x.date === d)?.entries ?? []).kcal);

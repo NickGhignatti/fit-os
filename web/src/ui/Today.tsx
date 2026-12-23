@@ -11,12 +11,12 @@ import { DEFAULT_MEALS, dateTitle, formatKcal, today } from './format';
 import { useToast } from './hooks';
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
-import { MacrosWidget, MusclesWidget, NextMealWidget, StreakWidget, WeekWidget } from './TodayWidgets';
-import { WaterCard } from './Diet';
+import { NextMealWidget, foodWidgets } from './FoodWidgets';
+import { trainingWidgets } from './TrainingWidgets';
 import { WhatsNew } from './WhatsNew';
 import { restQuoteFor } from './restDay';
 import { mealNamesOf } from './Tracker';
-import { WeightDialog, metricWidgets } from './Weight';
+import { CompositionCard, WeightDialog, metricWidgets } from './Weight';
 import { WidgetBoard } from './Widgets';
 
 /** What Today shows until the user picks: the day's energy, training and meals. */
@@ -167,26 +167,24 @@ export const Today = () => {
 
       <WidgetBoard label="Widgets" kinds={[
         {
-          id: 'energy', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full', 'half'],
+          id: 'energy', group: 'Food', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full', 'half'],
           render: () => (
             <EnergyCard label="Energy consumed" eaten={calories.eaten} goal={targets?.nutrients.kcal} macroGoals={targets?.nutrients}>
               <span><Link to="/profile">Set up your profile</Link> to get a daily goal.</span>
             </EnergyCard>
           ),
         },
-        { id: 'training', title: 'Training', description: 'The sessions left to do today, or a rest-day note', sizes: ['full', 'half'], render: () => (trainsToday ? training : restDay) },
+        { id: 'training', group: 'Training', title: 'Training', description: 'The sessions left to do today, or a rest-day note', sizes: ['full', 'half'], render: () => (trainsToday ? training : restDay) },
         {
-          id: 'progress', title: 'Training week', description: 'A circle for each day, filling up as you train', sizes: ['full', 'half'],
-          render: (size) => (weeks.length > 0 ? <WeekWidget weeks={weeks} date={date} size={size} /> : null),
-        },
-        {
-          id: 'meals', title: 'Meals', description: 'Your diet’s meals for today, ticked off as you log them; just the next one when small', sizes: ['full', 'half'],
+          id: 'meals', group: 'Food', title: 'Meals', description: 'Your diet’s meals for today, ticked off as you log them; just the next one when small', sizes: ['full', 'half'],
           render: (size) => (!eatsByPlan ? null : size === 'full' ? meals : <NextMealWidget meal={mealsLeft[0]} />),
         },
-        { id: 'macros', title: 'Macros', description: 'Protein, carbs and fat as rings that close at your goal', sizes: ['half', 'full'], render: () => <MacrosWidget eaten={calories.eaten} goals={targets?.nutrients} /> },
-        { id: 'water', title: 'Water', description: 'What you drank today, a glass at a time', sizes: ['half', 'full'], render: () => <WaterCard date={date} /> },
-        { id: 'muscles', title: 'Muscles this week', description: 'The body coloured by what you trained since Monday', sizes: ['half', 'full'], render: () => <MusclesWidget date={date} /> },
-        { id: 'streak', title: 'Streak', description: 'Weeks in a row with training', sizes: ['half', 'full'], render: () => <StreakWidget date={date} /> },
+        ...trainingWidgets(weeks, date),
+        ...foodWidgets({ date, day: calories, goals: targets?.nutrients, link: foodLink }),
+        {
+          id: 'composition', group: 'Body', title: 'Body composition', description: 'Lean mass, muscle, water and fat on the figure', sizes: ['full'],
+          render: () => <CompositionCard entries={weights} onLog={() => setWeighing(true)} />,
+        },
         ...metricWidgets(weights),
       ]} slots={profile?.layout?.today ?? DEFAULT_TODAY}
         onChange={(today) => { if (profile) void repos.profile.saveProfile({ ...profile, layout: { ...profile.layout, today } }); }} />

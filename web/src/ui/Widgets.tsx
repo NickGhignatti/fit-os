@@ -2,15 +2,47 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import type { WidgetSize, WidgetSlot } from '../domain/profile';
 import { Icons, Modal } from './kit';
 
+export const WIDGET_GROUPS = ['Training', 'Food', 'Body'] as const;
+
 /** A kind of widget a board can hold. [render] returns null when it has nothing to show right now. */
 export interface WidgetKind {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+  /** Where "Add a widget" lists it. */
+  readonly group: (typeof WIDGET_GROUPS)[number];
   /** The sizes it comes in; the first is the one it gets when added. */
   readonly sizes: readonly WidgetSize[];
   readonly render: (size: WidgetSize) => ReactNode;
 }
+
+/** A widget's card, with its name small at the top and something beside it. */
+export const WidgetCard = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => (
+  <section className="card widget-card" aria-label={title}>
+    <div className="row between"><span className="metric-label">{title}</span>{aside}</div>
+    {children}
+  </section>
+);
+
+/** One big number and what it means. */
+export const NumberWidget = ({ title, aside, value, caption }: { title: string; aside?: ReactNode; value: string; caption: string }) => (
+  <WidgetCard title={title} aside={aside}>
+    <span className="widget-number">{value}</span>
+    <span className="small muted">{caption}</span>
+  </WidgetCard>
+);
+
+/** Small bars side by side, the one marked [now] in full colour. */
+export const MiniBars = ({ label, bars }: { label: string; bars: readonly { readonly key: string; readonly value: number; readonly text: string; readonly now: boolean }[] }) => {
+  const most = Math.max(...bars.map((b) => b.value));
+  return (
+    <div className="mini-bars" role="img" aria-label={label}>
+      {bars.map((b) => (
+        <span key={b.key} className={b.now ? 'now' : ''}><span className="mini-bar"><i style={{ height: `${most > 0 ? (b.value / most) * 100 : 0}%` }} /></span>{b.text}</span>
+      ))}
+    </div>
+  );
+};
 
 const HOLD_MS = 500;
 /** How close to the top or bottom of the screen a dragged widget scrolls the page, past the bars there. */
@@ -153,11 +185,16 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
       {adding && (
         <Modal title="Add a widget" onClose={() => setAdding(false)}>
           <div className="stack">
-            {missing.map((k) => (
-              <button key={k.id} className="menu-item" aria-label={`Add ${k.title}`}
-                onClick={() => { change([...shown, { id: k.id, size: k.sizes[0]! }]); setAdding(false); }}>
-                <span className="title">{k.title}</span><br /><span className="small muted">{k.description}</span>
-              </button>
+            {WIDGET_GROUPS.map((group) => [group, missing.filter((k) => k.group === group)] as const).filter(([, list]) => list.length > 0).map(([group, list]) => (
+              <section key={group} className="stack" aria-label={group}>
+                <h3 className="eyebrow widget-group">{group}</h3>
+                {list.map((k) => (
+                  <button key={k.id} className="menu-item" aria-label={`Add ${k.title}`}
+                    onClick={() => { change([...shown, { id: k.id, size: k.sizes[0]! }]); setAdding(false); }}>
+                    <span className="title">{k.title}</span><br /><span className="small muted">{k.description}</span>
+                  </button>
+                ))}
+              </section>
             ))}
           </div>
         </Modal>

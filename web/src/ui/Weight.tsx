@@ -129,6 +129,7 @@ export const metricWidgets = (entries: readonly WeightEntry[]): WidgetKind[] =>
   METRICS.map((m) => ({
     id: m.key,
     title: m.label,
+    group: 'Body',
     description: m.key === 'weight' ? 'Your weight and its trend' : `${m.label} from your scale, over time`,
     sizes: m.key === 'weight' ? ['full', 'half'] : ['half', 'full'],
     render: (size) => <MetricCard metric={m} entries={entries} size={size} />,

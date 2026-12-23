@@ -17,7 +17,7 @@ const GRID_WIDTH = WEEKS * PITCH;
 const GRID_HEIGHT = 7 * PITCH + 16;
 
 /** Colour steps of a day by its done sets: none, a few, a normal session, a long one. */
-const stepOf = (sets: number): number => (sets === 0 ? 0 : sets < 8 ? 1 : sets < 16 ? 2 : 3);
+export const stepOf = (sets: number): number => (sets === 0 ? 0 : sets < 8 ? 1 : sets < 16 ? 2 : 3);
 
 /** The last year as a grid, a column per week and a row per weekday, greener with more sets done. Tap a day, or pick any date, to open it. */
 const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: LocalDate }) => {
