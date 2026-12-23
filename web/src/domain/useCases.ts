@@ -83,38 +83,41 @@ const plannedNutrients = (meals: readonly MealLog[]): Nutrients | null => {
 };
 
 /**
- * A day of eating. Meals follow the active diet's plan for that day, or [defaultMeals] without
+ * What was logged on [day], by meal. Meals follow [plan] for that day, or [defaultMeals] without
  * one; anything logged under another name follows, in the order it was first logged.
  */
+export const calorieDay = (day: FoodLogDay, plan: DietPlan | undefined, defaultMeals: readonly string[]): CalorieDay => {
+  const plannedMeals = plan ? mealsOn(plan, day.date) : [];
+  const byName = new Map<string, FoodLogEntry[]>();
+  for (const entry of day.entries) byName.set(entry.meal, [...(byName.get(entry.meal) ?? []), entry]);
+  const seen = new Set<string>();
+  const sections: { name: string; planned: Meal | null }[] =
+    plannedMeals.length > 0
+      ? plannedMeals.filter((m) => !seen.has(m.name) && seen.add(m.name)).map((m) => ({ name: m.name, planned: m }))
+      : defaultMeals.map((name) => ({ name, planned: null }));
+  const known = new Set(sections.map((s) => s.name));
+  for (const name of byName.keys()) if (!known.has(name)) sections.push({ name, planned: null });
+
+  const meals = sections.map(({ name, planned }): MealLog => {
+    const entries = byName.get(name) ?? [];
+    return {
+      name,
+      planned,
+      entries,
+      eaten: eaten(entries),
+      canLogAsPlanned: entries.length === 0 && (planned?.foods.some((f) => f.portion !== null) ?? false),
+    };
+  });
+  return { date: day.date, meals, hasDietPlan: plan !== undefined, eaten: eaten(day.entries), planned: plannedNutrients(meals) };
+};
+
+/** A day of eating next to what the active diet plans: see [calorieDay]. */
 export const observeCalorieDay = (
   repos: { foodLog: FoodLogRepository; dietPlans: DietPlanRepository },
   date: LocalDate,
   defaultMeals: readonly string[],
 ): Stream<CalorieDay> =>
-  combine([repos.foodLog.observeDay(date), repos.dietPlans.observeActivePlan()], (day, plan): CalorieDay => {
-    const plannedMeals = plan ? mealsOn(plan, date) : [];
-    const byName = new Map<string, FoodLogEntry[]>();
-    for (const entry of day.entries) byName.set(entry.meal, [...(byName.get(entry.meal) ?? []), entry]);
-    const seen = new Set<string>();
-    const sections: { name: string; planned: Meal | null }[] =
-      plannedMeals.length > 0
-        ? plannedMeals.filter((m) => !seen.has(m.name) && seen.add(m.name)).map((m) => ({ name: m.name, planned: m }))
-        : defaultMeals.map((name) => ({ name, planned: null }));
-    const known = new Set(sections.map((s) => s.name));
-    for (const name of byName.keys()) if (!known.has(name)) sections.push({ name, planned: null });
-
-    const meals = sections.map(({ name, planned }): MealLog => {
-      const entries = byName.get(name) ?? [];
-      return {
-        name,
-        planned,
-        entries,
-        eaten: eaten(entries),
-        canLogAsPlanned: entries.length === 0 && (planned?.foods.some((f) => f.portion !== null) ?? false),
-      };
-    });
-    return { date, meals, hasDietPlan: plan !== undefined, eaten: eaten(day.entries), planned: plannedNutrients(meals) };
-  });
+  combine([repos.foodLog.observeDay(date), repos.dietPlans.observeActivePlan()], (day, plan) => calorieDay(day, plan, defaultMeals));
 
 /** Sets done, and sets in all. */
 export interface SetCount {

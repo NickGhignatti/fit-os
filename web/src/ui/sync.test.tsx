@@ -66,7 +66,8 @@ describe('moving data between phones with a file', () => {
     const pasta = (await first.repos.basicFoods.byCode('000805'))!;
     await first.repos.foodLog.saveDay(withEntry(emptyDay(today()), { id: 'e1', meal: 'Lunch', portion: portionOf(pasta, 100) }));
     renderApp('/tracker', first);
-    await user.click(await screen.findByRole('button', { name: "Share this day's food log" }));
+    await user.click(await screen.findByRole('button', { name: 'Log food' }));
+    await user.click(screen.getByRole('button', { name: "Share this day's food log" }));
     await user.click(within(await screen.findByRole('dialog', { name: `Share “Food log ${today()}”` })).getByRole('button', { name: /Share as file/ }));
     await waitFor(() => expect(shared).toHaveLength(1));
     const text = await readText(shared[0]!);

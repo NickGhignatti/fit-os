@@ -63,6 +63,8 @@ export interface DietPlanRepository extends PlanRepository<DietPlan> {
 export interface FoodLogRepository {
   /** An empty day when nothing was logged. */
   observeDay(date: LocalDate): Stream<FoodLogDay>;
+  /** The days with something logged between [from] and [to], both included, oldest first. */
+  observeDays(from: LocalDate, to: LocalDate): Stream<FoodLogDay[]>;
   getDay(date: LocalDate): Promise<FoodLogDay>;
   /** Stores the day; a day without entries is removed. */
   saveDay(day: FoodLogDay): Promise<void>;

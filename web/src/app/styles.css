@@ -718,17 +718,12 @@ svg.chart { width: 100%; height: auto; }
 .carousel-slide > .card { flex: 1; margin: 0; display: flex; flex-direction: column; }
 
 /* A meal on its card: status and name on the left, its calories big on the right. */
-.meal-card { min-height: 260px; }
 .meal-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
 .meal-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .meal-kcal { text-align: right; line-height: 1.1; }
 .meal-kcal b { display: block; font-size: 26px; letter-spacing: -0.03em; }
-.meal-card .eyebrow.next { color: var(--accent); }
 .meal-macros { display: flex; gap: 12px; margin: 4px 0 6px; }
 .meal-macros i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
-.meal-empty { padding: 18px 0 8px; }
-.meal-planned { list-style: none; padding: 0; margin: 6px 0 12px; }
-.meal-planned li { display: flex; justify-content: space-between; padding: 6px 0; color: var(--ink-secondary); }
 .add-row {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
   appearance: none; border: 1.5px dashed var(--border); background: none; border-radius: var(--radius-sm);
@@ -736,8 +731,17 @@ svg.chart { width: 100%; height: auto; }
 }
 .add-row svg { width: 18px; height: 18px; }
 .add-row:active { background: var(--surface-muted); }
-/* Pushes the add row to the bottom of the card, leaving at least a little air above it. */
-.meal-card .spacer { flex: 1; min-height: 12px; }
+/* The foods eaten in a day, straight on the page like a receipt: name and grams on the left,
+   calories and macros on the right, with a line only under each meal's name. */
+.log-meal + .log-meal { margin-top: 24px; }
+.log-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.log-head h3 { margin: 0; font-size: inherit; font-weight: 700; color: var(--accent); }
+.eaten-log .list-item { align-items: flex-start; border: 0; padding: 10px 0 4px; min-height: 48px; }
+.log-line { display: block; }
+.log-side b { font-weight: 600; }
+.log-side { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.log-side .meal-macros { justify-content: flex-end; gap: 8px; margin: 2px 0 0; white-space: nowrap; }
+.log-side .meal-macros i { margin-right: 3px; }
 
 /* A training day: one card per workout, each with its name's link stretched over the whole card,
    so a tap anywhere opens the day. */
@@ -770,6 +774,22 @@ svg.chart { width: 100%; height: auto; }
 .week-bars li { flex: 1; min-width: 0; }
 .week-bar { display: flex; align-items: flex-end; height: 56px; margin: 4px 0; }
 .week-bar i { width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); }
+/* A week of days to tap: the open one in full colour, and the goal as a dashed line across them. */
+.week-bars button { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink-secondary); font: inherit; line-height: 1.3; cursor: pointer; }
+.week-bars button[aria-pressed='true'] { color: var(--ink); font-weight: 700; }
+.week-bars button[aria-pressed='false'] i { background: color-mix(in oklab, var(--accent) 40%, var(--border)); }
+.week-chart { position: relative; margin-top: 10px; padding-left: 40px; }
+.week-bars.tall { margin: 0; }
+.week-bars.tall .small { display: block; }
+.week-bars.tall .small:first-child { height: 18px; line-height: 18px; }
+.week-bars.tall .week-bar { position: relative; justify-content: center; height: 104px; }
+.week-bars.tall i { width: 36%; max-width: 18px; border-radius: 3px 3px 0 0; transition: height 0.3s ease; }
+/* As tall as the bars, and starting where they do: under the number and its 4px gap. */
+.week-grid { position: absolute; inset: 22px 0 auto; height: 104px; font-size: 11px; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.week-grid span { position: absolute; left: 40px; right: 0; border-top: 1px solid var(--divider); }
+.week-grid i { position: absolute; right: 100%; margin-right: 8px; font-style: normal; line-height: 1; transform: translateY(-50%); }
+.with-goal .week-bar::after { content: ''; position: absolute; inset: auto -4px var(--goal); border-top: 1.5px dashed var(--ink-secondary); }
+.goal-key::before { content: ''; display: inline-block; width: 16px; margin-right: 6px; border-top: 1.5px dashed var(--ink-secondary); vertical-align: middle; }
 /* A workout opened from its card: the body on top, exercises that unfold, and its actions kept in
    reach at the bottom while the list scrolls. */
 .modal:has(.session-sheet) { display: flex; flex-direction: column; overflow: hidden; }

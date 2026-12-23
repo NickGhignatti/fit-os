@@ -234,10 +234,12 @@ describe('a diet, from creation to a logged meal', () => {
     expect(within(meals).getByText('Lunch')).toBeInTheDocument();
     expect(within(meals).queryByRole('button')).not.toBeInTheDocument(); // a list only: food is added elsewhere
 
-    await user.click(screen.getByRole('link', { name: 'Tracker' }));
-    await user.click(await screen.findByRole('button', { name: 'Log as planned' }));
+    await user.click(screen.getByRole('link', { name: 'Diet' }));
+    await user.click(await screen.findByRole('button', { name: 'Log Lunch as planned' }));
     expect(await screen.findByText(/Logged 1 food as Lunch/)).toBeInTheDocument();
-    expect(await screen.findByText(/150 g · \d+ kcal/)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Tracker' }));
+    const eaten = await screen.findByRole('region', { name: 'Eaten' });
+    expect(within(await within(eaten).findByRole('region', { name: 'Lunch' })).getByRole('button', { name: /150 g \d+ kcal/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Today' }));
     expect(await screen.findByText('Logged')).toBeInTheDocument();
@@ -315,20 +317,20 @@ describe('the calorie tracker', () => {
   it('logs a food, changes its grams, and removes it', async () => {
     const user = userEvent.setup();
     renderApp('/tracker');
-    await chooseFromMenu(user, 'Log food or weight', /Search food/);
+    await chooseFromMenu(user, 'Log food', /Search food/);
     await user.type(await screen.findByLabelText('Search foods'), 'mela');
     await user.click(await firstFoodResult());
     const amount = await screen.findByRole('dialog');
     await user.click(within(amount).getByRole('button', { name: 'Add' }));
 
-    const entry = await screen.findByRole('button', { name: /g · \d+ kcal/ });
+    const entry = await screen.findByRole('button', { name: /g \d+ kcal/ });
     await user.click(entry);
     const edit = await screen.findByRole('dialog');
     const grams = within(edit).getByLabelText('Grams');
     await user.clear(grams);
     await user.type(grams, '200');
     await user.click(within(edit).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText(/200 g · \d+ kcal/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /200 g \d+ kcal/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /200 g/ }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
@@ -367,6 +369,27 @@ describe('the calorie tracker', () => {
     renderApp('/food/pick?date=2026-10-14&meal=Snack', device);
     await user.type(await screen.findByLabelText('Search foods'), '8076800195057');
     expect(await dialog('Spaghetti')).toHaveTextContent('359 kcal per 100 g');
+  });
+
+  it('lists each food with its macros by meal, and opens another day from the week', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const chicken = { id: 'crea:1' as const, name: 'Pollo', brand: null, per100g: { kcal: 110, protein: 23, carbs: 0, fat: 1.5 }, servingGrams: null };
+    const log = (date: string, meal: string, grams: number) => device.repos.foodLog.saveDay({ date, entries: [{ id: date, meal, portion: { food: chicken, grams } }] });
+    await log('2026-10-05', 'Lunch', 200); // a Monday
+    await log('2026-10-07', 'Late snack', 100);
+    await log('2026-10-12', 'Lunch', 300); // the week after
+    renderApp('/tracker?date=2026-10-07', device);
+
+    const eaten = await screen.findByRole('region', { name: 'Eaten' });
+    expect(within(eaten).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Late snack']); // only what was eaten
+    const week = within(screen.getByRole('region', { name: 'Calories this week' }));
+    expect(week.getAllByRole('button').map((b) => /: (\d+) kcal/.exec(b.getAttribute('aria-label')!)![1])).toEqual(['220', '0', '110', '0', '0', '0', '0']);
+
+    await user.click(week.getByRole('button', { name: /220 kcal/ }));
+    const lunch = await within(eaten).findByRole('region', { name: 'Lunch' }); // the page stays, only its day changes
+    expect(within(lunch).getByRole('button')).toHaveTextContent('Pollo 200 g 220 kcal P 46 gC 0 gF 3 g');
+    expect(week.getByRole('button', { name: /220 kcal/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -441,7 +464,7 @@ describe('custom daily targets', () => {
 });
 
 describe('the profile', () => {
-  it('works out a daily goal from the profile and a weigh-in logged on the Tracker', async () => {
+  it('works out a daily goal from the profile and a weigh-in logged on Diet', async () => {
     const user = userEvent.setup();
     renderApp('/profile');
     await user.click(await screen.findByRole('button', { name: 'Set up profile' }));
@@ -452,11 +475,12 @@ describe('the profile', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('button', { name: 'Edit profile' })).toHaveTextContent('180 cm');
 
-    await user.click(screen.getByRole('link', { name: 'Tracker' }));
-    await chooseFromMenu(user, 'Log food or weight', 'Log weight');
+    await user.click(screen.getByRole('link', { name: 'Diet' }));
+    await chooseFromMenu(user, 'Diet actions', 'Log weight');
     await user.type(await screen.findByLabelText('Weight (kg)'), '80');
     await user.click(within(await dialog('Weight')).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Logged 80 kg')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Tracker' }));
     expect(await screen.findByText(/^of \d+ goal$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Diet' }));
@@ -1107,10 +1131,7 @@ describe('meals per day', () => {
     const user = userEvent.setup();
     const device = makeDevice();
     renderApp('/tracker', device);
-    const tabs = async () => within(await screen.findByRole('tablist', { name: 'Meals' })).getAllByRole('tab').map((t) => t.textContent);
-    expect(await tabs()).toEqual(['Breakfast', 'Lunch', 'Snack', 'Dinner']);
-
-    await user.click(screen.getByRole('button', { name: 'Edit meals' }));
+    await chooseFromMenu(user, 'Log food', 'Meals per day');
     const form = await dialog('Meals per day');
     await user.click(within(form).getByRole('button', { name: 'One more meal' }));
     expect(within(form).getByLabelText('Meal 2')).toHaveValue('Morning snack'); // untouched names follow the count
@@ -1118,14 +1139,15 @@ describe('meals per day', () => {
     await user.type(within(form).getByLabelText('Meal 5'), 'Late dinner');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
 
-    await waitFor(async () => expect(await tabs()).toEqual(['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Late dinner']));
-    expect((await device.store.direct.get(Tables.profile, 'me'))!.mealNames).toHaveLength(5);
+    await waitFor(async () => expect((await device.store.direct.get(Tables.profile, 'me'))?.mealNames).toHaveLength(5));
+    await chooseFromMenu(user, 'Log food', /Search food/); // and food can go to any of them
+    expect((await screen.findAllByRole('radio')).map((r) => r.textContent)).toEqual(['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Late dinner']);
   });
 
   it('refuses two meals with the same name', async () => {
     const user = userEvent.setup();
     renderApp('/tracker');
-    await user.click(await screen.findByRole('button', { name: 'Edit meals' }));
+    await chooseFromMenu(user, 'Log food', 'Meals per day');
     const form = await dialog('Meals per day');
     await user.clear(within(form).getByLabelText('Meal 2'));
     await user.type(within(form).getByLabelText('Meal 2'), 'breakfast');

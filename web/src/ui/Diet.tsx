@@ -441,7 +441,7 @@ const PlanBody = ({ plan }: { plan: DietPlan }) => {
   const meal = meals.find((m) => m.id === params.get('meal'));
   return (
     <>
-      <label className="card row"><span className="grow"><span className="title">Follow this diet</span><br /><span className="small muted">Its meals show on Diet, Today and Tracker.</span></span>
+      <label className="card row"><span className="grow"><span className="title">Follow this diet</span><br /><span className="small muted">Its meals show on Diet and Today.</span></span>
         <input type="checkbox" className="switch" checked={plan.isActive} onChange={(e) => void repos.dietPlans.setPlanActive(plan.id, e.target.checked)} /></label>
       <WeekTotal plan={plan} />
       {meals.length === 0 && <Empty>No meals yet.<br />Tap + to add one.</Empty>}

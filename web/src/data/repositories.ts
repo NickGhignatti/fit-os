@@ -185,6 +185,10 @@ export class SqlFoodLogRepository implements FoodLogRepository {
     return this.store.live(['food_log_days'], (docs) => this.day(docs, date));
   }
 
+  observeDays(from: LocalDate, to: LocalDate): Stream<FoodLogDay[]> {
+    return this.store.live(['food_log_days'], (docs) => docs.list(Tables.foodLogDays, 'date BETWEEN ? AND ?', [from, to], 'date'));
+  }
+
   getDay(date: LocalDate): Promise<FoodLogDay> {
     return this.day(this.store.docs, date);
   }

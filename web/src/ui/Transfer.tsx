@@ -247,24 +247,27 @@ export const useShareFile = () => {
   });
 };
 
+interface Shared {
+  readonly kind: TransferKind;
+  readonly data: unknown;
+  readonly title: string;
+}
+
 /**
- * The share icon of a plan, workout or day (or a row, given a [label]): a sheet with "Share as
- * file" (anyone can import it) and, when sending is set up, "Send with a code" to your own other device.
+ * How to share a plan, workout or day: "Share as file" (anyone can import it) and, when sending is
+ * set up, "Send with a code" to your own other device.
  */
-export const ShareButton = ({ kind, data, title, label }: { kind: TransferKind; data: unknown; title: string; label?: string }) => {
+export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: () => void }) => {
   const { transfer, community } = useContainer();
   const share = useShareFile();
-  const [open, setOpen] = useState<'menu' | 'code' | 'publish' | null>(null);
+  const [open, setOpen] = useState<'menu' | 'code' | 'publish'>('menu');
   const publishable = community && (kind === 'training_plan' || kind === 'diet_plan');
   return (
     <>
-      {label
-        ? <button className="menu-item" onClick={() => setOpen('menu')}>{label}</button>
-        : <button className="icon-btn" aria-label="Share" onClick={() => setOpen('menu')}>{Icons.share}</button>}
       {open === 'menu' && (
-        <Modal title={`Share “${title}”`} onClose={() => setOpen(null)}>
+        <Modal title={`Share “${title}”`} onClose={onClose}>
           <div className="stack">
-            <button className="menu-item with-icon" onClick={() => { setOpen(null); void share(title, envelopeFile(kind, data)); }}>
+            <button className="menu-item with-icon" onClick={() => { onClose(); void share(title, envelopeFile(kind, data)); }}>
               {Icons.file}<span className="grow">Share as file<br /><span className="small muted">A file any Tracker can import</span></span>
             </button>
             {transfer && (
@@ -280,10 +283,21 @@ export const ShareButton = ({ kind, data, title, label }: { kind: TransferKind; 
           </div>
         </Modal>
       )}
-      {open === 'code' && <SendDialog kind={kind} data={data} onClose={() => setOpen(null)} />}
+      {open === 'code' && <SendDialog kind={kind} data={data} onClose={onClose} />}
       {open === 'publish' && (
-        <PublishDialog kind={kind === 'training_plan' ? 'training' : 'diet'} plan={data as TrainingPlan | DietPlan} onClose={() => setOpen(null)} />
+        <PublishDialog kind={kind === 'training_plan' ? 'training' : 'diet'} plan={data as TrainingPlan | DietPlan} onClose={onClose} />
       )}
+    </>
+  );
+};
+
+/** The share icon, opening a [ShareSheet]. */
+export const ShareButton = (shared: Shared) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="icon-btn" aria-label="Share" onClick={() => setOpen(true)}>{Icons.share}</button>
+      {open && <ShareSheet {...shared} onClose={() => setOpen(false)} />}
     </>
   );
 };
