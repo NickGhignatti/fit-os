@@ -4,6 +4,7 @@ import { useContainer } from '../app/hooks';
 import { planDayOn } from '../domain/plan';
 import { sessionOn } from '../domain/trainingPlan';
 import { startPlannedSession, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
+import { workoutPath } from './Day';
 import { dateTitle, setSummary, setsAndWork } from './format';
 import { Icons, Modal, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
@@ -14,13 +15,12 @@ export const SessionAction = ({ week, day, replace = false }: { week: TrainingWe
   const { repos } = useContainer();
   const navigate = useNavigate();
   const { plan } = week;
-  const page = `/day/${day.date}`;
   if (day.isCompleted) return <span className="done-mark" role="img" aria-label="Done">{Icons.check}</span>;
   if (!day.isToday) return null;
-  if (!week.hasPendingSessionToday) return <Link className="play" aria-label={`Continue ${plan.name}`} to={page} replace={replace}><PlayIcon /></Link>;
+  if (day.workoutId) return <Link className="play" aria-label={`Continue ${plan.name}`} to={workoutPath(day.date, day.workoutId)} replace={replace}><PlayIcon /></Link>;
   return (
     <button className="play" aria-label={`Start today's session of ${plan.name}`}
-      onClick={() => void startPlannedSession(repos, day.date, plan.id).then(() => navigate(page, { replace }))}>
+      onClick={() => void startPlannedSession(repos, day.date, plan.id).then((id) => id && navigate(workoutPath(day.date, id), { replace }))}>
       <PlayIcon />
     </button>
   );

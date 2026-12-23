@@ -6,9 +6,8 @@ import { addDays, type LocalDate } from '../domain/plan';
 import type { ProgressEntry } from '../domain/progress';
 import { FIRST_DAY, isNewBest, lastTimeOf, resultOfSet, resultsOf, volumeOf, type LastTime } from '../domain/trainingHistory';
 import { afterSet, supersetOf } from '../domain/sessionFlow';
-import type { PendingSession } from '../domain/trainingPlan';
 import {
-  LAST_TIME_DAYS, addSetLikeLast, copyWorkoutTo, logSet, saveWorkoutAsPlan, startPlannedSession, toggleSetDone,
+  LAST_TIME_DAYS, addSetLikeLast, copyWorkoutTo, logSet, saveWorkoutAsPlan, toggleSetDone,
 } from '../domain/useCases';
 import {
   actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, exerciseToPlan, isExerciseDone, isWorkingSet, kindOf, markedDone, plannedSecondsOf,
@@ -16,8 +15,7 @@ import {
 } from '../domain/workout';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
-import { ActionMenu, ConfirmDialog, Icons, Modal, PlayIcon, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
-import { SessionMuscles } from './MuscleMap';
+import { ActionMenu, ConfirmDialog, Icons, Modal, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
 import { NewBestPrompt } from './Progress';
 import { ProgressionFields, RirPicker, SetKindPicker, parseProgression, progressionText } from './SetFields';
 import { BETWEEN_EXERCISES, RestTimer, SessionClock, restFor, useRest } from './Timers';
@@ -192,9 +190,9 @@ type Dialog =
 /**
  * A workout being done. On top, the stopwatch and, after an exercise, the rest before the next;
  * then a card gathering the exercises already done; then what is left, each exercise swiped away
- * (or ticked set by set) once finished.
+ * (or ticked set by set) once finished. [titled] is off where the page already shows its name.
  */
-export const WorkoutCard = ({ workout }: { workout: Workout }) => {
+export const WorkoutCard = ({ workout, titled = true }: { workout: Workout; titled?: boolean }) => {
   const { repos } = useContainer();
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -288,7 +286,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
     <section className="card workout" aria-label={workout.title}>
       <div className="row between">
         <div className="grow">
-          <div className="title">{workout.title}</div>
+          {titled && <div className="title">{workout.title}</div>}
           <div className="small muted">{doneSetsOf(workout)}/{totalSetsOf(workout)} sets done{volume > 0 && <span> · {formatVolume(volume)} lifted</span>}</div>
         </div>        <ShareButton kind="workout" data={workout} title={workout.title} />
         <ActionMenu actions={[
@@ -403,30 +401,6 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
           onSave={(s) => void logSet(repos, workout.id, s).then(() => (s.done ? checkForBest(dialog.exercise, s) : undefined))}
           onDelete={() => save(deleteSet(workout, dialog.set.id))} />
       )}
-    </section>
-  );
-};
-
-/** A session the active plan asks for today, until it is started. */
-export const PendingSessionCard = ({ session, date }: { session: PendingSession; date: LocalDate }) => {
-  const { repos } = useContainer();
-  return (
-    <section className="session" aria-label={`${session.title}, from your plan`}>
-      <div className="grow">
-        <div className="eyebrow">From your plan</div>
-        <div className="session-title">{session.title}</div>
-        <ul className="session-list">
-          {session.exercises.map((e, i) => (
-            <li key={i}>{e.name} <span>{setSummary(e.sets)}</span></li>
-          ))}
-        </ul>
-      </div>
-      <div className="session-side">
-        <SessionMuscles exercises={session.exercises} />
-        <button className="play" aria-label="Start workout" onClick={() => void startPlannedSession(repos, date, session.planId)}>
-          <PlayIcon />
-        </button>
-      </div>
     </section>
   );
 };

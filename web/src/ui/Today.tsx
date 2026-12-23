@@ -7,6 +7,7 @@ import { weekdayOf } from '../domain/plan';
 import type { WidgetSlot } from '../domain/profile';
 import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTrainingWeeks, startPlannedSession, type TrainingWeek } from '../domain/useCases';
 import { doneSetsOf, totalSetsOf } from '../domain/workout';
+import { workoutPath } from './Day';
 import { DEFAULT_MEALS, dateTitle, formatKcal, formatKg, parseNumber, shortDayName, today } from './format';
 import { useToast } from './hooks';
 import { EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon, ProgressRing } from './kit';
@@ -92,7 +93,7 @@ const TrainingProgress = ({ weeks }: { weeks: readonly TrainingWeek[] }) => {
               </div>
               <div className="week" style={{ marginTop: 10 }}>
                 {w.days.map((d) => (
-                  <Link key={d.date} to={`/day/${d.date}`} className={`day ${d.isCompleted ? 'done' : ''} ${d.isToday ? 'today' : ''}`}
+                  <Link key={d.date} to={d.workoutId ? workoutPath(d.date, d.workoutId) : `/workouts?plan=${w.plan.id}&date=${d.date}`} className={`day ${d.isCompleted ? 'done' : ''} ${d.isToday ? 'today' : ''}`}
                     style={{ '--fill': `${percentOf(d.sets)}%` } as CSSProperties}
                     aria-label={`${w.plan.name}, ${dateTitle(d.date)}, ${d.isCompleted ? 'completed' : `${percentOf(d.sets)}% done`}`}>
                     {shortDayName(weekdayOf(d.date))}
@@ -124,8 +125,7 @@ export const Today = () => {
   // `null` means "not enough data"; `undefined` means "still loading".
   if (!agenda || !calories || weeks === undefined || targets === undefined || !weights) return <Loading />;
 
-  // Today lists only what is left to do; the workout itself is logged on the day's page.
-  const day = `/day/${date}`;
+  // Today lists only what is left to do; the workout itself is logged on its own page.
   const unfinished = agenda.workouts.filter((w) => totalSetsOf(w) === 0 || doneSetsOf(w) < totalSetsOf(w));
   const nothingToDo = agenda.pendingSessions.length === 0 && unfinished.length === 0;
   // A section shows only on a day it has something for, except training: a day without it is a rest day.
@@ -159,7 +159,7 @@ export const Today = () => {
               <div className="session-side">
                 <SessionMuscles exercises={session.exercises} />
                 <button className="play" aria-label={`Start ${session.title}`}
-                  onClick={() => void startPlannedSession(repos, date, session.planId).then(() => navigate(day))}>
+                  onClick={() => void startPlannedSession(repos, date, session.planId).then((id) => id && navigate(workoutPath(date, id)))}>
                   <PlayIcon />
                 </button>
               </div>
@@ -175,7 +175,7 @@ export const Today = () => {
               </div>
               <div className="session-side">
                 <SessionMuscles exercises={w.exercises} />
-                <Link className="play" aria-label={`Continue ${w.title}`} to={day}><PlayIcon /></Link>
+                <Link className="play" aria-label={`Continue ${w.title}`} to={workoutPath(date, w.id)}><PlayIcon /></Link>
               </div>
             </div>
           ))}

@@ -44,6 +44,6 @@ describe('the stats in Profile', () => {
     expect(open).toHaveAttribute('href', `/day/${earlier}`);
     fireEvent.change(within(activity).getByLabelText('Day'), { target: { value: addDays(today(), 3) } });
     await user.click(open);
-    expect(await screen.findByText(/Nothing planned for this day/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing logged on this day/)).toBeInTheDocument();
   });
 });

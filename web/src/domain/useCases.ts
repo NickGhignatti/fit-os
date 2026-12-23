@@ -129,6 +129,8 @@ export interface TrainingWeekDay {
   readonly sets: SetCount;
   readonly isCompleted: boolean;
   readonly isToday: boolean;
+  /** The workout started from the plan that day; null until it is started. */
+  readonly workoutId: string | null;
 }
 
 /** How one active plan is going this week (Monday to Sunday). */
@@ -165,7 +167,7 @@ export const observeTrainingWeeks = (
           const sets = started.length === 0
             ? { done: 0, total: session.reduce((n, e) => n + e.sets.length, 0) }
             : { done: started.reduce((n, w) => n + doneSetsOf(w), 0), total: started.reduce((n, w) => n + totalSetsOf(w), 0) };
-          return [{ date, sets, isCompleted: started.length > 0 && sets.total > 0 && sets.done === sets.total, isToday: date === today }];
+          return [{ date, sets, isCompleted: started.length > 0 && sets.total > 0 && sets.done === sets.total, isToday: date === today, workoutId: started[0]?.id ?? null }];
         });
         return {
           plan,

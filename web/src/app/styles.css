@@ -555,25 +555,21 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 }
 .energy-foot a { color: var(--ink); }
 
-/* What is left to train: a dark tile per session, the one thing on the page that asks to be tapped. */
+/* What is left to train: a tile per session, with a play button. */
 .today-todo .session { margin-bottom: 10px; }
 .session {
-  margin-bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 18px 18px 18px 20px; border-radius: 22px;
-  background: radial-gradient(120% 140% at 100% 0%, #2b3036 0%, var(--ink) 60%); color: var(--ink-inverse);
-  box-shadow: var(--shadow-raised);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 18px 18px 18px 20px; border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow);
 }
-.session .eyebrow { color: #8fe3a9; }
+.session .eyebrow { color: var(--accent); }
 .session-title { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
-.session-meta { font-size: 14px; color: rgba(255, 255, 255, 0.72); margin-top: 2px; }
+.session-meta { font-size: 14px; color: var(--ink-secondary); margin-top: 2px; }
 .session-names {
-  font-size: 12px; color: rgba(255, 255, 255, 0.45); margin-top: 8px;
+  font-size: 12px; color: var(--ink-secondary); margin-top: 8px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.session-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; color: rgba(255, 255, 255, 0.86); }
-.session-list li + li { margin-top: 2px; }
-.session-list span { color: rgba(255, 255, 255, 0.5); }
-.session-bar { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); margin-top: 10px; overflow: hidden; }
-.session-bar > span { display: block; height: 100%; background: #8fe3a9; border-radius: inherit; }
+.session-bar { height: 4px; border-radius: 999px; background: var(--track); margin-top: 10px; overflow: hidden; }
+.session-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 .play {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
@@ -861,7 +857,6 @@ svg.chart { width: 100%; height: auto; }
 .muscle-map.pickable .muscle { cursor: pointer; }
 .session-muscles { flex: none; width: 56px; }
 .session-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.session .muscle-map { --rest: #4a5057; --worked: #8fe3a9; }
 .muscle-legend { display: flex; gap: 24px; margin-top: 14px; }
 .muscle-legend p { flex: 1; margin: 0; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent); }

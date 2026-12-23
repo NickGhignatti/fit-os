@@ -604,9 +604,10 @@ describe('following several workouts at once', () => {
     expect(screen.getByRole('region', { name: 'Lifting, this week' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Volleyball, this week' })).toBeInTheDocument();
 
-    await user.click(within(todo).getByRole('button', { name: 'Start Volleyball' })); // opens the day to log it
+    await user.click(within(todo).getByRole('button', { name: 'Start Volleyball' })); // opens that workout, on its own
     expect(await screen.findByRole('region', { name: 'Volleyball' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Lifting, from your plan' })).toBeInTheDocument(); // the other still waits
+    expect(screen.getByRole('heading', { name: 'Volleyball' })).toBeInTheDocument();
+    expect(screen.queryByText(/Lifting/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Set 1 not done' }));
     await screen.findByText('1/1 sets done');
 
@@ -653,13 +654,30 @@ describe('following several workouts at once', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     await user.click(await screen.findByRole('button', { name: 'Start Volleyball' }));
 
-    expect(await screen.findByRole('region', { name: 'Lifting' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Volleyball' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Lifting' })).not.toBeInTheDocument();
     expect(await device.store.direct.count('workouts')).toBe(2);
 
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('link', { name: 'Continue Lifting' })).toHaveAttribute('href', expect.stringMatching(/^\/day\//));
     expect(screen.getByRole('link', { name: 'Continue Volleyball' })).toBeInTheDocument();
+  });
+
+  it('lists only what was logged on a day, and says so when an opened workout is deleted', async () => {
+    const user = userEvent.setup();
+    const device = await twoPlans();
+    for (const plan of await device.store.direct.list(Tables.trainingPlans)) await device.repos.trainingPlans.setPlanActive(plan.id, true);
+    const workout = newWorkout(today(), 'Legs');
+    await device.repos.workouts.save(workout);
+    const page = renderApp(`/day/${today()}`, device);
+    expect(await screen.findByRole('region', { name: 'Legs' })).toBeInTheDocument();
+    expect(screen.queryByText(/Lifting|Volleyball/)).not.toBeInTheDocument(); // planned, not started
+    page.unmount();
+
+    renderApp(`/day/${today()}?workout=${workout.id}`, device);
+    await chooseFromMenu(user, 'More options', 'Delete');
+    await user.click(within(await dialog('Delete workout?')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/This workout no longer exists/)).toBeInTheDocument();
   });
 
   it('gives each workout of the day its own card, and only its own play button goes on to continue', async () => {
@@ -677,7 +695,7 @@ describe('following several workouts at once', () => {
     await user.click(within(lifting).getByRole('button', { name: "Start today's session of Lifting" }));
 
     await user.click(await screen.findByRole('button', { name: 'Back' }));
-    expect(await screen.findByRole('link', { name: 'Continue Lifting' })).toHaveAttribute('href', `/day/${today()}`);
+    expect(await screen.findByRole('link', { name: 'Continue Lifting' })).toHaveAttribute('href', expect.stringContaining(`/day/${today()}?workout=`));
     expect(screen.getByRole('button', { name: "Start today's session of Volleyball" })).toBeInTheDocument();
   });
 
@@ -801,7 +819,7 @@ describe('the + while training', () => {
 
     await chooseFromMenu(user, 'Add to this day', 'Add exercise');
     await user.click(await screen.findByRole('button', { name: 'Back' })); // changed their mind: nothing is left behind
-    expect(await screen.findByText(/Nothing planned for this day/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing logged on this day/)).toBeInTheDocument();
     expect(await device.store.direct.count('workouts')).toBe(0);
 
     await chooseFromMenu(user, 'Add to this day', 'Add exercise');
@@ -829,8 +847,8 @@ describe('resting between sets', () => {
     ] });
     await device.repos.trainingPlans.save(plan);
     await device.repos.trainingPlans.setPlanActive(plan.id, true);
-    renderApp(`/day/${today()}`, device);
-    await user.click(await screen.findByRole('button', { name: 'Start workout' }));
+    renderApp('/', device);
+    await user.click(await screen.findByRole('button', { name: /^Start / }));
 
     expect(await screen.findByRole('timer', { name: 'Workout time' })).toHaveTextContent(/Workout time0:0\d/);
     await user.click(screen.getByRole('button', { name: 'Stop stopwatch' }));
@@ -902,8 +920,8 @@ describe('swiping a set', () => {
     ] });
     await device.repos.trainingPlans.save(plan);
     await device.repos.trainingPlans.setPlanActive(plan.id, true);
-    renderApp(`/day/${today()}`, device);
-    await user.click(await screen.findByRole('button', { name: 'Start workout' }));
+    renderApp('/', device);
+    await user.click(await screen.findByRole('button', { name: /^Start / }));
 
     const bench = within(await screen.findByRole('group', { name: 'Bench' }));
     await user.click(bench.getByRole('button', { name: 'Set 1 not done' }));
