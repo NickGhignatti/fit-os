@@ -39,6 +39,8 @@ export const withoutEntry = (day: FoodLogDay, id: string): FoodLogDay => ({
   entries: day.entries.filter((e) => e.id !== id),
 });
 
+export const withoutMeal = (day: FoodLogDay, meal: string): FoodLogDay => ({ ...day, entries: day.entries.filter((e) => e.meal !== meal) });
+
 export const withGrams = (day: FoodLogDay, id: string, grams: number): FoodLogDay => {
   if (!(grams > 0)) throw new Error(`grams must be positive, was ${grams}`);
   return {

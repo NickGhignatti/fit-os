@@ -8,7 +8,7 @@ import { deleteFood, newDietPlan, newMeal, putMeal, splitMeal, updateFood } from
 import { clockNow, mealAt, parseClock, usualTime } from '../domain/mealTime';
 import { portionNutrients, sum } from '../domain/nutrition';
 import { daysOf, weekdayOf, type LocalDate, type PlanDay } from '../domain/plan';
-import { logPlannedMeal, logWater, observeCalorieDay, type CalorieDay } from '../domain/useCases';
+import { logPlannedMeal, logWater, observeCalorieDay, unlogMeal, type CalorieDay, type MealLog } from '../domain/useCases';
 import { AmountDialog } from './FoodPicker';
 import { DEFAULT_MEALS, dateTitle, dayName, formatGrams, formatKcal, formatLitres, formatMacros, shortDayName, today } from './format';
 import { useToast } from './hooks';
@@ -122,18 +122,22 @@ const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
 
 const amountOf = (food: PlannedFood): string => (food.portion ? formatGrams(food.portion.grams) : food.quantity);
 
-/** Logs a planned meal as it is written, or a check once something is logged for it. Only today can be logged here. */
-const LogMeal = ({ meal, day, inWords = false }: { meal: Meal; day: CalorieDay | undefined; inWords?: boolean }) => {
+/** Logs a planned meal as it is written, only today. Once logged it shows a check or, with [onUndo], a round button to take it back. */
+const LogMeal = ({ meal, day, onUndo }: { meal: Meal; day: CalorieDay | undefined; onUndo?: (log: MealLog) => void }) => {
   const { repos } = useContainer();
   const toast = useToast();
   const log = day?.meals.find((m) => m.name === meal.name);
   if (!day || !log) return null;
-  if (log.entries.length > 0) return <span className="done-mark" role="img" aria-label="Logged">{Icons.check}</span>;
+  if (log.entries.length > 0) {
+    return onUndo
+      ? <button className="round-btn no" aria-label={`Undo ${meal.name}`} onClick={() => onUndo(log)}>{Icons.close}</button>
+      : <span className="done-mark" role="img" aria-label="Logged">{Icons.check}</span>;
+  }
   if (day.date !== today() || !log.canLogAsPlanned) return null;
   return (
-    <button className={inWords ? 'btn grow' : 'log-btn'} aria-label={`Log ${meal.name} as planned`}
+    <button className={onUndo ? 'round-btn yes' : 'btn grow'} aria-label={`Log ${meal.name} as planned`}
       onClick={() => void logPlannedMeal(repos, day.date, meal).then((n) => toast(`Logged ${n} ${n === 1 ? 'food' : 'foods'} as ${meal.name}`))}>
-      {inWords ? 'Log as planned' : Icons.plus}
+      {onUndo ? Icons.check : 'Log as planned'}
     </button>
   );
 };
@@ -229,7 +233,7 @@ const MealSheet = ({ plan, meal, date, onClose }: { plan: DietPlan; meal: Meal; 
           <Link className="add-row" to={`/food/pick?plan=${plan.id}&meal=${meal.id}`}>{Icons.plus}Add food</Link>
           {days.length > 1 && <button className="link split-link" onClick={() => setDialog({ kind: 'split' })}>Make it different on some days</button>}
         </div>
-        <div className="sheet-foot"><LogMeal meal={meal} day={day} inWords /></div>
+        <div className="sheet-foot"><LogMeal meal={meal} day={day} /></div>
       </div>
     </Modal>
   );
@@ -257,9 +261,17 @@ const WaterCard = ({ date }: { date: LocalDate }) => {
 
 /** Today's meals of the active diet, each in a few words; tapping one opens exactly what to eat. */
 const TodayMeals = ({ plan, date }: { plan: DietPlan; date: LocalDate }) => {
+  const { repos } = useContainer();
   const meals = mealsOnDay(plan, weekdayOf(date));
   const day = useStream((c) => observeCalorieDay(c.repos, date, []), [date]);
   const isLogged = (meal: Meal) => day?.meals.some((m) => m.name === meal.name && m.entries.length > 0) ?? false;
+  const [undoing, setUndoing] = useState<MealLog | null>(null);
+  const undo = (log: MealLog) => {
+    const asPlanned = log.entries.every(({ portion }) => log.planned?.foods.some((f) => f.portion?.food.id === portion.food.id && f.portion.grams === portion.grams));
+    // Foods added or changed by hand can't be logged again with one tap, so ask first.
+    if (asPlanned) void unlogMeal(repos, date, log.name);
+    else setUndoing(log);
+  };
   const next = day && meals.slice(mealAt(meals, clockNow())).find((m) => !isLogged(m));
   return (
     <section aria-label="What to eat today">
@@ -271,7 +283,7 @@ const TodayMeals = ({ plan, date }: { plan: DietPlan; date: LocalDate }) => {
       {meals.map((meal) => {
         const n = mealNutrients(meal);
         return (
-          <section key={meal.id} className={`card week-card today-meal ${meal === next ? 'next' : ''}`} aria-label={meal.name}>
+          <section key={meal.id} className={`card week-card today-meal ${isLogged(meal) ? 'eaten' : ''}`} aria-label={meal.name}>
             <div className="grow">
               <div className="today-meal-when">
                 {[meal.time, meal.name].filter(Boolean).join(' · ')}
@@ -280,10 +292,14 @@ const TodayMeals = ({ plan, date }: { plan: DietPlan; date: LocalDate }) => {
               <Link className="title card-link" to={`/food?meal=${meal.id}`}>{mealTitle(meal) || 'No foods yet'}</Link>
               {n && <div className="small muted">{formatKcal(n.kcal)} · {formatMacros(n)}</div>}
             </div>
-            <LogMeal meal={meal} day={day} />
+            <LogMeal meal={meal} day={day} onUndo={undo} />
           </section>
         );
       })}
+      {undoing && (
+        <ConfirmDialog title={`Undo ${undoing.name}?`} confirmLabel="Remove" onClose={() => setUndoing(null)} onConfirm={() => void unlogMeal(repos, date, undoing.name)}
+          message={`Some of it was logged by hand. This removes everything logged as ${undoing.name} today: ${undoing.entries.map((e) => e.portion.food.name).join(', ')}.`} />
+      )}
     </section>
   );
 };

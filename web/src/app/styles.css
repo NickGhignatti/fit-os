@@ -586,12 +586,6 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
   transition: transform 0.15s ease;
 }
 .play:active { transform: scale(0.94); }
-/* Logs a planned meal: light until it is done, when a green check takes its place. */
-.log-btn {
-  flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface-muted); color: var(--ink);
-}
-.log-btn:active { transform: scale(0.94); }
 
 .today-done { display: flex; align-items: center; gap: 12px; color: var(--ink-secondary); }
 .rest-day .eyebrow { color: var(--accent); }
@@ -754,7 +748,7 @@ svg.chart { width: 100%; height: auto; }
 .week-card .card-link:focus-visible { outline: none; }
 .week-card .card-link:focus-visible::after { box-shadow: 0 0 0 2px var(--ink); }
 .week-card:has(.card-link:active) { transform: scale(0.99); }
-.week-card :is(.more-btn, .play, .log-btn) { position: relative; z-index: 1; }
+.week-card :is(.more-btn, .play, .round-btn) { position: relative; z-index: 1; }
 .week-foot { display: flex; align-items: center; margin-top: 8px; }
 .week-foot .more-btn { margin: 0; }
 .week-foot :is(.play, .done-mark) { margin-left: auto; }
@@ -906,11 +900,10 @@ a.sheet-close svg { width: 24px; height: 24px; }
 .body-part .chart { display: block; height: 34px; margin-top: 4px; }
 .body-part .progress { margin: 10px 0 4px; }
 .today-meal { display: flex; align-items: center; gap: 12px; }
-.today-meal.next { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.today-meal.eaten { box-shadow: 0 0 0 2px var(--accent), var(--shadow); background: color-mix(in oklab, var(--accent-container) 35%, var(--surface)); }
 .today-meal-when { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .today-meal .card-link { font-size: 18px; margin-bottom: 2px; }
-.today-meal .done-mark { width: 48px; height: 48px; }
-.today-meal .done-mark svg { width: 24px; height: 24px; }
+.today-meal .round-btn { width: 48px; height: 48px; }
 a.chip { text-decoration: none; }
 .chip.next { background: var(--accent); color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .body-fill { transition: none; } }

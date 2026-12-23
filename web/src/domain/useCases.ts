@@ -1,6 +1,6 @@
 import { mealNutrients, mealsOn, type DietPlan, type Meal } from './diet';
 import { addSet, newTrainingPlan, newWorkout, updateSet } from './edit';
-import { eaten, withWater, type FoodLogDay, type FoodLogEntry } from './foodLog';
+import { eaten, withWater, withoutMeal, type FoodLogDay, type FoodLogEntry } from './foodLog';
 import { newId } from './id';
 import { sum, type Nutrients } from './nutrition';
 import { targetsForProfile } from './nutritionTargets';
@@ -307,3 +307,7 @@ export const logPlannedMeal = (
     });
     return portions.length;
   });
+
+/** Takes back everything logged under [meal] that day. */
+export const unlogMeal = (deps: { foodLog: FoodLogRepository; transaction: TransactionRunner }, date: LocalDate, meal: string): Promise<void> =>
+  deps.transaction.run(async () => deps.foodLog.saveDay(withoutMeal(await deps.foodLog.getDay(date), meal)));

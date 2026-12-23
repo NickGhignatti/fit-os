@@ -255,7 +255,19 @@ describe('a diet, from creation to a logged meal', () => {
     const card = await screen.findByRole('region', { name: 'Lunch' });
     expect(card).toHaveTextContent('220 kcal · P 46 g');
     await user.click(await within(card).findByRole('button', { name: 'Log Lunch as planned' }));
-    expect(await within(card).findByRole('img', { name: 'Logged' })).toBeInTheDocument();
+    await user.click(await within(card).findByRole('button', { name: 'Undo Lunch' })); // as planned, so one tap takes it back
+    await waitFor(async () => expect((await device.repos.foodLog.getDay(now)).entries).toEqual([]));
+
+    const byHand = { id: 'e', meal: 'Lunch', portion: { food: chicken, grams: 90 } };
+    await device.repos.foodLog.saveDay({ date: now, entries: [byHand, { ...byHand, id: 's', meal: 'Snack' }] });
+    await user.click(await within(card).findByRole('button', { name: 'Undo Lunch' }));
+    expect((await device.repos.foodLog.getDay(now)).entries).toHaveLength(2); // logged by hand: asks first
+    await user.click(within(await dialog('Undo Lunch?')).getByRole('button', { name: 'Remove' }));
+    await waitFor(async () => expect((await device.repos.foodLog.getDay(now)).entries).toMatchObject([{ meal: 'Snack' }]));
+    await device.repos.foodLog.saveDay({ date: now, entries: [] });
+
+    await user.click(await within(card).findByRole('button', { name: 'Log Lunch as planned' }));
+    expect(await within(card).findByRole('button', { name: 'Undo Lunch' })).toBeInTheDocument();
     expect((await device.repos.foodLog.getDay(now)).entries).toMatchObject([{ meal: 'Lunch', portion: { grams: 200 } }]);
     expect(screen.getByText('1 of 1 logged')).toBeInTheDocument();
 
