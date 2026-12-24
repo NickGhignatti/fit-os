@@ -61,6 +61,8 @@ export interface FoodLogRepository {
   observeDay(date: LocalDate): Stream<FoodLogDay>;
   /** The days with something logged between [from] and [to], both included, oldest first. */
   observeDays(from: LocalDate, to: LocalDate): Stream<FoodLogDay[]>;
+  /** The same days, read once. */
+  getDays(from: LocalDate, to: LocalDate): Promise<FoodLogDay[]>;
   getDay(date: LocalDate): Promise<FoodLogDay>;
   /** Stores the day; a day without entries is removed. */
   saveDay(day: FoodLogDay): Promise<void>;

@@ -23,6 +23,15 @@ export const emptyDay = (date: LocalDate): FoodLogDay => ({ date, entries: [] })
 
 export const eaten = (entries: readonly FoodLogEntry[]): Nutrients => sum(entries.map((e) => portionNutrients(e.portion)));
 
+const USUAL_FROM_DAYS = 3;
+
+/** The ids of the foods logged on at least three of the [days]. */
+export const usualFoods = (days: readonly FoodLogDay[]): ReadonlySet<string> => {
+  const daysWith = new Map<string, number>();
+  for (const day of days) for (const id of new Set(day.entries.map((e) => e.portion.food.id))) daysWith.set(id, (daysWith.get(id) ?? 0) + 1);
+  return new Set([...daysWith].filter(([, count]) => count >= USUAL_FROM_DAYS).map(([id]) => id));
+};
+
 export const withEntry = (day: FoodLogDay, entry: FoodLogEntry): FoodLogDay => ({ ...day, entries: [...day.entries, entry] });
 
 /** The day with [ml] more water, or less when negative. */

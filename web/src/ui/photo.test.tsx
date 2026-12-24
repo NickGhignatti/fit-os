@@ -91,6 +91,22 @@ describe('logging a meal from a photo', () => {
     });
   });
 
+  it('suggests first, in place of a wrong food, what the person often eats', async () => {
+    const unsure: FoodRecognizer = {
+      recognize: async () => ({ model, recognition: { likelihoods: Float32Array.from([0.25, 0.1, 0, 0.2]), patches: Float32Array.from([0, 0, 0, 0, 1]) } }),
+    };
+    const device = { ...makeDevice(), foodRecognizer: unsure };
+    const rice = (await device.repos.basicFoods.byCode('000105'))!;
+    for (const date of ['2026-10-20', '2026-10-21', '2026-10-22']) {
+      await device.repos.foodLog.saveDay({ date, entries: [{ id: date, meal: 'Lunch', portion: { food: rice, grams: 100 } }] });
+    }
+    renderApp('/food/photo?date=2026-10-25&meal=Lunch', device);
+    await screen.findByLabelText('Choose a photo');
+    takePhoto();
+    expect(await screen.findByRole('region', { name: 'Rice' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Pasta' })).not.toBeInTheDocument();
+  });
+
   it('says so when the recogniser cannot be loaded, and lets the photo be tried again', async () => {
     const device = { ...makeDevice(), foodRecognizer: { recognize: async () => { throw new TypeError('offline'); } } };
     renderApp('/food/photo?date=2026-10-25&meal=Lunch', device);

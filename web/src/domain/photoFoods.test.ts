@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { usualFoods } from './foodLog';
 import type { FoodItem } from './nutrition';
 import {
   findFoods, itemGrams, partsOf, plateNutrients, roundGrams, withPartGrams, withTotalGrams,
@@ -38,6 +39,18 @@ describe('the foods found in a photo', () => {
     expect(findFoods(model, recognition([0.1, 0.2, 0.05, 0.15], [4, 4, 4, 4])).map((f) => f.classIndex)).toEqual([1]);
   });
 
+  it('puts foods eaten often first when in doubt, but never lists one just because it is eaten often', () => {
+    // Nothing is clear: rice (15%) goes before sauce (20%) for someone who often eats rice.
+    const doubt = findFoods(model, recognition([0.1, 0.2, 0.05, 0.15], [4, 4, 4, 4]), new Set(['crea:R']));
+    expect(doubt.map((f) => f.classIndex)).toEqual([3]);
+    expect(doubt[0]!.alternatives).toEqual([1, 0]);
+    // Pasta is clear, rice (25%) is not: rice is only suggested.
+    const clear = findFoods(model, recognition([0.9, 0.1, 0, 0.25], [4, 4, 4, 4]), new Set(['crea:R']));
+    expect(clear.map((f) => f.classIndex)).toEqual([0]);
+    // A dish counts as eaten often only when all its foods are.
+    expect(findFoods(model, recognition([0.1, 0.09, 0, 0], [4, 4, 4, 4]), new Set(['crea:S'])).map((f) => f.classIndex)).toEqual([0]);
+  });
+
   it('scales a portion by the square root of how much of the photo it covers against usual, within limits', () => {
     // Pasta covers 2 of 4 patches (50%) where it usually covers 25%: √2 ≈ 1.41 times its usual portion.
     expect(findFoods(model, recognition([0.9, 0, 0, 0], [0, 0, 4, 4]))[0]).toMatchObject({ coverage: 0.5, scale: Math.SQRT2 });
@@ -46,6 +59,12 @@ describe('the foods found in a photo', () => {
     // A food with no usual share keeps its usual portion.
     expect(findFoods(model, recognition([0, 0.9, 0, 0], [1, 1, 1, 1]))[0]!.scale).toBe(1);
   });
+});
+
+it('counts a food as eaten often from three different days', () => {
+  const day = (date: string, ...ids: string[]) => ({ date, entries: ids.map((id, i) => ({ id: `${date}-${i}`, meal: 'Lunch', portion: { food: food(id, 100), grams: 100 } })) });
+  const days = [day('2026-12-01', 'R', 'S', 'S', 'S'), day('2026-12-02', 'R'), day('2026-12-05', 'R', 'S')];
+  expect([...usualFoods(days)]).toEqual(['crea:R']);
 });
 
 describe('the list being checked', () => {

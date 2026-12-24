@@ -45,6 +45,8 @@ export interface FoundFood {
 /** A portion looks at most this much bigger or smaller than usual from the photo alone. */
 const SCALE_LIMITS = [0.6, 1.6] as const;
 const ALTERNATIVES = 3;
+/** How many times the odds of a food go up when the person eats it often. */
+const USUAL_ODDS = 3;
 
 const clamp = (n: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, n));
 
@@ -63,11 +65,17 @@ export const patchClasses = (model: RecogniserModel, recognition: Recognition): 
  * The foods in the photo, most likely first: every food from the model's threshold up, or else the
  * single most likely one. Things with nothing to log (water, herbs) are left out. A food's portion
  * is scaled by how much of the photo it covers compared with usual, within limits, and by the square
- * root, since a plate twice as wide in the photo is also seen from closer.
+ * root, since a plate twice as wide in the photo is also seen from closer. Foods whose ids are in
+ * [usual] (eaten often) go up the order, but still need the threshold to be listed beside others.
  */
-export const findFoods = (model: RecogniserModel, recognition: Recognition): FoundFood[] => {
+export const findFoods = (model: RecogniserModel, recognition: Recognition, usual: ReadonlySet<string> = new Set()): FoundFood[] => {
   const { classes } = model;
-  const order = classes.map((_, i) => i).sort((a, b) => recognition.likelihoods[b]! - recognition.likelihoods[a]!);
+  const scores = classes.map(({ foods }, i) => {
+    const p = recognition.likelihoods[i]!;
+    const isUsual = foods.length > 0 && foods.every((f) => usual.has(`crea:${f.code}`));
+    return isUsual ? (USUAL_ODDS * p) / (1 + (USUAL_ODDS - 1) * p) : p;
+  });
+  const order = classes.map((_, i) => i).sort((a, b) => scores[b]! - scores[a]!);
   const loggable = order.filter((i) => classes[i]!.foods.length > 0);
   const above = order.filter((i) => recognition.likelihoods[i]! >= model.threshold);
   const picked = (above.length > 0 ? above : order.slice(0, 1)).filter((i) => classes[i]!.foods.length > 0);

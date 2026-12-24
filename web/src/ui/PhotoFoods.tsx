@@ -2,13 +2,14 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { searchFoods } from '../domain/catalog';
-import { withEntry } from '../domain/foodLog';
+import { usualFoods, withEntry } from '../domain/foodLog';
 import { newId } from '../domain/id';
 import { portionOf, type FoodItem } from '../domain/nutrition';
 import {
   findFoods, itemGrams, itemNutrients, partsOf, plateNutrients, roundGrams, withPartGrams, withTotalGrams,
   type PlateItem, type RecogniserModel,
 } from '../domain/photoFoods';
+import { addDays } from '../domain/plan';
 import { observeCalorieDay } from '../domain/useCases';
 import { DEFAULT_MEALS, formatKcal, formatMacros, mealNamesOf, parseNumber } from './format';
 import { useAsync } from './hooks';
@@ -172,7 +173,8 @@ export const PhotoFoods = () => {
     setPhase({ kind: 'working', progress: null });
     try {
       const { model, recognition } = await foodRecognizer.recognize(photo, (progress) => setPhase({ kind: 'working', progress }));
-      const found = await Promise.all(findFoods(model, recognition).map((f) => itemOf(model, f.classIndex, f.scale, f.alternatives)));
+      const usual = usualFoods(await repos.foodLog.getDays(addDays(date, -90), date));
+      const found = await Promise.all(findFoods(model, recognition, usual).map((f) => itemOf(model, f.classIndex, f.scale, f.alternatives)));
       setItems(found.filter((i): i is PlateItem => i !== null));
       setPhase({ kind: 'ready', model });
     } catch {
