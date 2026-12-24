@@ -88,7 +88,7 @@ describe('the Progress tab', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await user.click(within(await dialog('Delete entry?')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Weight' })).toHaveTextContent('100 kg × 5'));
-    expect(await device.store.direct.count('records')).toBe(1);
+    await waitFor(async () => expect(await device.store.direct.count('records')).toBe(1));
   });
 
   it('logs a time, a distance and a rep count for other exercises', async () => {
