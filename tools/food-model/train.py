@@ -2,7 +2,7 @@
 """Teaches the photo recogniser the foods in classes.csv and exports it for the web app.
 
 The recogniser is DINOv2 ViT-S/14 (Meta, Apache 2.0), a small vision network that turns a photo
-into numbers describing it, kept as it is, plus two single-layer heads trained here:
+into numbers describing it, kept as it is, plus two small heads trained here:
 
 - a photo head: for every food, how likely the photo shows it (several foods can be on one plate);
 - a patch head: for each of the 16 x 16 squares of the photo, which food it shows, or none. Counting
@@ -69,7 +69,7 @@ class Sources:
             self.n5k()
             self.open_images()
             self.coco()
-            self.commons()
+        self.commons()
         self.contributions()
 
     def public_set(self):
@@ -155,11 +155,11 @@ class Sources:
         table = folder / "attribution.csv"
         if not table.exists():
             return
-        self.commons_rows = []
+        known = {item[0] for item in self.items}  # already in the public set
         for row in csv.DictReader(open(table)):
             photo = folder / "images" / row["file"]
             found = [c for c in row["classes"].split("|") if c in self.index]
-            if photo.exists() and found:
+            if photo.exists() and found and f"commons/{row['file']}" not in known:
                 self.commons_rows.append(row)
                 self.items.append((f"commons/{row['file']}", photo, found, [], held_out(row["file"])))
 
@@ -309,11 +309,16 @@ def line_up(sources, store):
     }
 
 
-def train_head(x, y, outputs, multi_label, epochs):
-    """A single linear layer, trained with AdamW on the cached numbers."""
-    torch.manual_seed(7)
-    head = torch.nn.Linear(x.shape[1], outputs)
-    optimiser = torch.optim.AdamW(head.parameters(), lr=1e-3, weight_decay=1e-4)
+def new_photo_head(outputs):
+    """Two layers. 1536 wide is about the most that keeps the 8-bit model under the host's 25 MiB per file."""
+    return torch.nn.Sequential(
+        torch.nn.BatchNorm1d(768, affine=False), torch.nn.Dropout(0.1), torch.nn.Linear(768, 1536),
+        torch.nn.GELU(), torch.nn.Dropout(0.5), torch.nn.Linear(1536, outputs))
+
+
+def train_head(head, x, y, multi_label, epochs, weight_decay):
+    """Trains [head] with AdamW on the cached numbers."""
+    optimiser = torch.optim.AdamW(head.parameters(), lr=1e-3, weight_decay=weight_decay)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, epochs)
     x = torch.from_numpy(x.astype(np.float32))
     y = torch.from_numpy(y)
@@ -532,9 +537,11 @@ if __name__ == "__main__":
     targets = np.zeros((len(sources.items), len(sources.classes)), dtype=np.float32)
     for i, item in enumerate(sources.items):
         targets[i, [sources.index[c] for c in item[2]]] = 1
-    photo_head = train_head(data["photo"][train], targets[train], len(sources.classes), multi_label=True, epochs=40)
+    torch.manual_seed(7)
+    photo_head = train_head(new_photo_head(len(sources.classes)), data["photo"][train], targets[train], multi_label=True, epochs=30, weight_decay=0.05)
     patch_train = ~test[data["patch_owner"]]
-    patch_head = train_head(data["patch"][patch_train], data["patch_label"][patch_train], len(sources.classes) + 1, multi_label=False, epochs=20)
+    torch.manual_seed(7)
+    patch_head = train_head(torch.nn.Linear(384, len(sources.classes) + 1), data["patch"][patch_train], data["patch_label"][patch_train], multi_label=False, epochs=20, weight_decay=1e-4)
     report = evaluate(sources, data, photo_head, patch_head, use)
     print(json.dumps(report, indent=1))
     export(sources, data, photo_head, patch_head, report, use)

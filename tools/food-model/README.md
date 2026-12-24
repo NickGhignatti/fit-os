@@ -8,10 +8,10 @@ leave the device only when the person chose to share meal photos, to teach the m
 
 - **Backbone:** DINOv2 ViT-S/14 (Meta, Apache 2.0), a small vision network (22 M weights). It is
   used as it is: it turns a photo into numbers that describe it.
-- **Two heads**, each a single layer, are the only part trained here:
-  - the *photo head* gives, for each food, how likely the photo shows it; several foods can be on
+- **Two heads** are the only part trained here:
+  - the *photo head*, two layers, gives, for each food, how likely the photo shows it; several foods can be on
     one plate, so every food from 30% up is listed;
-  - the *patch head* says, for each of the 16 × 16 squares of the photo, which food it shows or
+  - the *patch head*, one layer, says, for each of the 16 × 16 squares of the photo, which food it shows or
     none. How many squares a food covers, against how many it usually covers, scales its weight.
 - **Weights** come from `classes.csv`: each recognisable food is one or more CREA foods with usual
   grams (a dish such as lasagne lists its ingredients). The app shows them for the user to check.
@@ -24,7 +24,7 @@ leave the device only when the person chose to share meal photos, to teach the m
 | Nutrition5k (Google) | 3,500 overhead plate photos with weighed ingredients | CC BY 4.0 |
 | Open Images V7 (Google) | photos labelled by people as a food we know and as "Food" or "Dish" | labels CC BY 4.0, photos CC BY 2.0 |
 | COCO 2017 | 10 foods, boxed; only photos under CC BY, no known restriction or US Government | annotations CC BY 4.0 |
-| Wikimedia Commons | photos of Italian dishes (arancini, tiramisù, risotto…), found by category in `classes.csv`; the licence is checked photo by photo | CC BY, CC0, public domain and, by default, CC BY-SA |
+| Wikimedia Commons | photos of Italian dishes (arancini, tiramisù, risotto…) and of foods the other sets show too rarely, found by category in `classes.csv`; the licence is checked photo by photo | CC BY, CC0, public domain and, by default, CC BY-SA |
 
 Not used, because their terms forbid or do not allow reuse in an app: Food-101, UEC Food,
 ISIA Food-500, Food2K, UNIMIB2016, VireoFood; nor non-commercial or no-derivatives photos.
@@ -42,10 +42,13 @@ Needs Python 3.12 with the packages in `requirements.txt`, about
 python3 tools/food-model/fetch_datasets.py ~/.cache/fit-os/food-model
 python3 tools/food-model/fetch_commons.py ~/.cache/fit-os/food-model --list   # how many photos each class has
 python3 tools/food-model/fetch_commons.py ~/.cache/fit-os/food-model          # downloads them (slow on purpose)
+python3 tools/food-model/filter_commons.py ~/.cache/fit-os/food-model         # drops orchards, shops, packets…
 python3 tools/food-model/train.py ~/.cache/fit-os/food-model
 ```
 
 Commons photos are asked for one request a second, as Wikimedia asks; downloading them takes a while.
+`filter_commons.py` is needed because a category such as "Raspberries" also holds fields and market stalls: SigLIP 2
+(Google, Apache 2.0), a network that matches photos with words, runs on this computer and dropped a third of them.
 DINOv2's description of each photo is kept in `descriptions.npz`, by photo, so a run describes only
 the photos it has not seen: the first run takes about an hour and a half, later ones minutes.
 `train.py` prints how often it is right on photos kept aside and stores the same numbers in

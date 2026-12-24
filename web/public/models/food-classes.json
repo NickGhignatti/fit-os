@@ -1,5 +1,6 @@
 {
- "version": 4,
+ "version": 6,
+ "contributions": 0,
  "size": 224,
  "grid": 16,
  "threshold": 0.3,
@@ -3204,64 +3205,68 @@
   "mfr": {
    "photos": 3791,
    "single_food_photos": 2397,
-   "top1": 0.727,
-   "top3": 0.876,
-   "precision": 0.609,
-   "recall": 0.563
+   "top1": 0.757,
+   "top3": 0.9,
+   "precision": 0.66,
+   "recall": 0.591
   },
   "n5k": {
    "photos": 357,
    "single_food_photos": 125,
-   "top1": 0.808,
-   "top3": 0.912,
-   "precision": 0.715,
-   "recall": 0.63
+   "top1": 0.856,
+   "top3": 0.936,
+   "precision": 0.747,
+   "recall": 0.72
   },
   "oi": {
    "photos": 290,
    "single_food_photos": 202,
-   "top1": 0.401,
-   "top3": 0.614,
-   "precision": 0.386,
-   "recall": 0.329
+   "top1": 0.406,
+   "top3": 0.604,
+   "precision": 0.437,
+   "recall": 0.333
   },
   "coco": {
    "photos": 269,
    "single_food_photos": 208,
-   "top1": 0.644,
-   "top3": 0.788,
-   "precision": 0.547,
-   "recall": 0.612
+   "top1": 0.678,
+   "top3": 0.851,
+   "precision": 0.641,
+   "recall": 0.644
   },
   "commons": {
-   "photos": 1332,
-   "single_food_photos": 1275,
-   "top1": 0.634,
-   "top3": 0.779,
-   "precision": 0.535,
-   "recall": 0.667
+   "photos": 2131,
+   "single_food_photos": 2073,
+   "top1": 0.665,
+   "top3": 0.817,
+   "precision": 0.611,
+   "recall": 0.693
+  },
+  "public": {
+   "photos": 6838,
+   "single_food_photos": 5005,
+   "top1": 0.704,
+   "top3": 0.853,
+   "precision": 0.646,
+   "recall": 0.615
   },
   "all": {
-   "photos": 6039,
-   "single_food_photos": 4207,
-   "top1": 0.681,
-   "top3": 0.831,
-   "precision": 0.591,
-   "recall": 0.575
+   "photos": 6838,
+   "single_food_photos": 5005,
+   "top1": 0.704,
+   "top3": 0.853,
+   "precision": 0.646,
+   "recall": 0.615
   },
   "patches": {
    "patches": 124934,
    "accuracy": 0.7
   },
-  "weights": {
-   "foods": 440,
-   "median_error_usual_portion": 0.778,
-   "median_error_scaled": 0.634
-  },
+  "weights": null,
   "quantized": {
    "photos": 500,
-   "top1_full": 0.742,
-   "top1_8bit": 0.734
+   "top1_full": 0.686,
+   "top1_8bit": 0.682
   }
  }
 }
