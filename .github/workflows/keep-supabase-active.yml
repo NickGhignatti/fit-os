@@ -1,0 +1,26 @@
+# Supabase pauses a free project after a week with too few database queries, and sync, transfers and
+# shared photos stop with it. "A few requests each day" are enough to avoid it:
+# https://supabase.com/docs/guides/platform/free-project-pausing
+# A failed run emails the owner: the project may be paused already. GitHub turns schedules off after
+# 60 days without commits in a public repository, and emails about that too.
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # four times a day
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database whether there is room for photos (reads only)
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: sb_publishable_t8bgKH5N_IX50XhUMbeQ0g_s50R3olE # public: every visitor gets it with the site
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 --retry-all-errors \
+            -X POST "$URL/rest/v1/rpc/photo_contributions_have_room" -H "apikey: $KEY" -H "content-type: application/json" -d '{}'
