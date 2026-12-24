@@ -31,7 +31,7 @@ describe('signing in with Google', () => {
   it('needs explicit agreement first, then shows which Google account is in use', async () => {
     const user = userEvent.setup();
     const fake = new FakeAccounts();
-    renderApp('/settings', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(fake));
 
     const account = await screen.findByRole('region', { name: 'Account' });
     expect(account).toHaveTextContent('Not needed to use the app');
@@ -54,7 +54,7 @@ describe('signing in with Google', () => {
 
   it('lets a signed-in user sign out again', async () => {
     const user = userEvent.setup();
-    renderApp('/settings', makeDevice(null, new FakeAccounts()));
+    renderApp('/settings', makeDevice(new FakeAccounts()));
     await signIn(user);
     await openAccount(user);
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
@@ -69,7 +69,7 @@ describe('the account card', () => {
     const fake = new FakeAccounts();
     fake.nextUser = 'nick';
     await fake.signInWithGoogle();
-    renderApp('/settings', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(fake));
 
     const toggle = await screen.findByRole('button', { name: 'Account options' });
     expect(toggle).toHaveTextContent('nick@example.com');
@@ -83,7 +83,7 @@ describe('the account card', () => {
     }
     cleanup();
 
-    renderApp('/settings', makeDevice(null, fake)); // later, folded again
+    renderApp('/settings', makeDevice(fake)); // later, folded again
     expect(await screen.findByRole('button', { name: 'Account options' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe('deleting the account', () => {
   it('asks for confirmation, then removes the account', async () => {
     const user = userEvent.setup();
     const fake = new FakeAccounts();
-    renderApp('/settings', makeDevice(null, fake));
+    renderApp('/settings', makeDevice(fake));
     await signIn(user);
 
     await openAccount(user);
@@ -110,7 +110,7 @@ describe('deleting the account', () => {
   it('keeps the data on the device when the account is deleted', async () => {
     const user = userEvent.setup();
     const fake = new FakeAccounts();
-    const device = makeDevice(null, fake);
+    const device = makeDevice(fake);
     await device.repos.trainingPlans.save(newTrainingPlan('Local plan', 'daily'));
     renderApp('/settings', device);
     await signIn(user);
@@ -145,7 +145,7 @@ describe('legal pages', () => {
   });
 
   it('are reachable from the account card', async () => {
-    renderApp('/settings', makeDevice(null, new FakeAccounts()));
+    renderApp('/settings', makeDevice(new FakeAccounts()));
     const account = await screen.findByRole('region', { name: 'Account' });
     expect(account).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Privacy Policy' })[0]).toHaveAttribute('href', '/privacy');
@@ -156,7 +156,7 @@ describe('the order of the settings page', () => {
   const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
   it('puts the account on top, then your data', async () => {
-    renderApp('/settings', makeDevice(null, new FakeAccounts()));
+    renderApp('/settings', makeDevice(new FakeAccounts()));
     await screen.findByRole('region', { name: 'Account' });
     expect(sections()).toEqual(['Account', 'Your data']);
     // the legal links close the page, after the data section
@@ -167,7 +167,7 @@ describe('the order of the settings page', () => {
   it('shows who is signed in on Profile, where Google sends you back', async () => {
     const fake = new FakeAccounts();
     await fake.signInWithGoogle();
-    renderApp('/profile', makeDevice(null, fake));
+    renderApp('/profile', makeDevice(fake));
     expect(await screen.findByText('alice@example.com')).toBeInTheDocument();
   });
 });

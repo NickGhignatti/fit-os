@@ -690,8 +690,7 @@ form > .step-field .step-value { width: 88px; }
 .timeline li.next .meal-side { color: var(--ink); font-weight: 600; }
 
 .big-number { font-size: 40px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
-.code { font-size: 34px; font-weight: 700; letter-spacing: 0.08em; text-align: center; padding: 16px 0; font-variant-numeric: tabular-nums; }
-.code.small { font-size: 18px; letter-spacing: 0.04em; padding: 8px 0; }
+.code { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; text-align: center; padding: 8px 0; font-variant-numeric: tabular-nums; }
 .photo { width: 100%; border-radius: var(--radius-sm); background: var(--track); aspect-ratio: 4 / 3; object-fit: cover; }
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .photo-preview { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 12px; }

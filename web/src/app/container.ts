@@ -20,7 +20,6 @@ import type { Store } from '../data/store';
 import type { Accounts } from '../account/ports';
 import { createAccounts } from '../account/supabase';
 import { Sync } from '../sync/sync';
-import { SupabaseTransferGateway, type TransferGateway } from '../transfer/gateway';
 import type { AppConfig } from './config';
 
 /** Everything the screens depend on, built once at start-up. Screens get it through context. */
@@ -42,8 +41,6 @@ export interface Container {
     readonly products: ProductRepository;
     readonly savedProducts: SqlSavedProducts;
   };
-  /** Null when no Supabase is configured: sending and receiving are then unavailable. */
-  readonly transfer: TransferGateway | null;
   /** Sign-in and the server side of Sync. Null when no Supabase is configured. */
   readonly accounts: Accounts | null;
   /** Keeps the devices of an account equal. Null when there are no accounts. */
@@ -59,7 +56,7 @@ export interface Container {
 
 export const createContainer = (config: AppConfig, store: Store): Container => {
   const customExercises = new SqlCustomExercises(store);
-  const accounts = config.transferEnabled ? createAccounts(config.supabaseUrl, config.supabaseKey) : null;
+  const accounts = config.supabaseEnabled ? createAccounts(config.supabaseUrl, config.supabaseKey) : null;
   return {
   store,
   repos: {
@@ -78,12 +75,11 @@ export const createContainer = (config: AppConfig, store: Store): Container => {
     products: new ProductSources([new OpenFoodFactsRepository(), new UsdaBrandedRepository(config.usdaApiKey || undefined)]),
     savedProducts: new SqlSavedProducts(store),
   },
-  transfer: config.transferEnabled ? new SupabaseTransferGateway(config.supabaseUrl, config.supabaseKey) : null,
   accounts,
   sync: accounts && new Sync(store, accounts.blocks, accounts.auth),
   foodRecognizer: new OnnxFoodRecognizer(),
-  photoContributions: config.transferEnabled ? new SupabasePhotoContributions(config.supabaseUrl, config.supabaseKey) : null,
-  exerciseContributions: config.transferEnabled ? new SupabaseExerciseContributions(config.supabaseUrl, config.supabaseKey) : null,
+  photoContributions: config.supabaseEnabled ? new SupabasePhotoContributions(config.supabaseUrl, config.supabaseKey) : null,
+  exerciseContributions: config.supabaseEnabled ? new SupabaseExerciseContributions(config.supabaseUrl, config.supabaseKey) : null,
   sharedFiles: new CacheSharedFileInbox(),
 };
 };

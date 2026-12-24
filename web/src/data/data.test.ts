@@ -6,8 +6,6 @@ import { portionOf, type FoodItem } from '../domain/nutrition';
 import type { Stream } from '../domain/repositories';
 import type { TrainingPlan } from '../domain/trainingPlan';
 import type { Workout } from '../domain/workout';
-import { receiveTransfer, sendTransfer } from '../transfer/transfer';
-import { InMemoryTransferGateway } from '../transfer/fake';
 import { exportBackup, parseBackup, restoreBackup } from './backup';
 import { Tables } from './schema';
 import type { Store } from './store';
@@ -258,12 +256,7 @@ describe('transactions', () => {
 describe('importing a received item', () => {
   it('stores a training plan as an inactive copy with new ids', async () => {
     const original = plan({ isActive: true });
-    const gateway = new InMemoryTransferGateway();
-    const { code } = await sendTransfer(gateway, 'training_plan', original);
-    const received = await receiveTransfer(gateway, code);
-    if (received.status !== 'ok') throw new Error(received.status);
-
-    const imported = await importEnvelope(db, received.envelope);
+    const imported = await importEnvelope(db, { v: 1, kind: 'training_plan', data: original, sentAt: 'x' });
     expect(imported).toMatchObject({ status: 'imported', kind: 'training_plan', title: 'Strength', ignored: [] });
     const [copy] = await db.direct.list(Tables.trainingPlans);
     expect(imported.status === 'imported' && imported.id).toBe(copy?.id);

@@ -12,7 +12,7 @@ values below go in the repository: the Google client secret lives only in the Su
 3. Put both at the top of `web/vite.config.ts`. If `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are
    set as build variables in Cloudflare, change them there too: they win over the file.
 
-   Every build after this has sending, accounts and Sync on. To try another project on one
+   Every build after this has accounts and Sync on. To try another project on one
    computer only, use a `.env` instead (see `web/.env.example`).
 
 ## 1. Create the tables (Supabase)
@@ -20,16 +20,17 @@ values below go in the repository: the Google client secret lives only in the Su
 Open **SQL Editor** and run these files from `supabase/migrations/`, one after the other, in this
 order:
 
-1. `20261017000000_transfers.sql`: "Send with a code" (one item, no account).
+1. `20261017000000_transfers.sql`: an older way to send one item with a code; step 10 removes it.
 2. `20261018000000_community.sql`: `delete_my_account()`, and the public plan library that step 9 removes.
 3. `20261025000000_device_links.sql`: an older way to add a device; step 8 removes it.
 4. `20261025000100_backfill_profiles.sql`: profiles for older accounts; step 9 removes them.
-5. `20261116000000_abuse_limits.sql`: limits on transfers (and on the library).
+5. `20261116000000_abuse_limits.sql`: limits on both; steps 9 and 10 remove them.
 6. `20261128000000_photo_contributions.sql`: the private bucket for meal photos people share.
 7. `20261223000000_exercise_contributions.sql`: the exercises people share.
 8. `20261224000000_sync.sql`: Sync (encrypted copies, at most 10 MB per account and 300 MB in all), and
-   lower limits for transfers so that everything fits in the free 500 MB.
+   lower limits for what steps 9 and 10 remove.
 9. `20261224000100_drop_community.sql`: removes the public plan library and public profiles.
+10. `20261224000200_drop_transfers.sql`: removes sending with a code.
 
 ## 2. Google Cloud: the consent screen and the client
 

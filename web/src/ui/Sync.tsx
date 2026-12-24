@@ -36,7 +36,7 @@ export const syncLine = (state: SyncState | undefined): string => {
 const Code = ({ code }: { code: string }) => (
   <>
     <QrImage text={code} />
-    <div className="code small" aria-label="Recovery code">{formatCode(code)}</div>
+    <div className="code" aria-label="Recovery code">{formatCode(code)}</div>
   </>
 );
 

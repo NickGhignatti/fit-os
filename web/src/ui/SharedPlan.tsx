@@ -104,7 +104,7 @@ export const SharedPlanScreen = () => {
       <PageHeader title={parsed.plan.name} subtitle={parsed.kind === 'training' ? 'Shared workout' : 'Shared diet'} />
       {/* On an iPhone, links open in Safari, whose data is separate from the app on the Home Screen. */}
       {(navigator as { standalone?: boolean }).standalone === false && (
-        <p className="small muted">Is Tracker on your Home Screen? Copy the link instead, then open the app and paste it in “Receive”.</p>
+        <p className="small muted">Is Tracker on your Home Screen? Copy the link instead, then open the app and paste it in “Open a link”, under + in {mine === 'diets' ? 'Diet' : 'Workouts'}.</p>
       )}
       <Preview parsed={parsed} />
       <div className="stack">

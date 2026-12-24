@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Tables } from '../data/schema';
 import type { DietPlan } from '../domain/diet';
 import type { TrainingPlan } from '../domain/trainingPlan';
-import { InMemoryTransferGateway } from '../transfer/fake';
 import { planLink, readPlanLink } from '../transfer/planLink';
 import { makeDevice, renderApp } from './testing';
 
@@ -58,17 +57,20 @@ describe('a plan sent as a link', () => {
     expect(copy!.id).not.toBe(legs.id);
   });
 
-  it('works for a diet, and when pasted in Receive', async () => {
+  it('works for a diet, and when pasted in Open a link', async () => {
     const user = userEvent.setup();
-    const device = makeDevice(new InMemoryTransferGateway());
+    const device = makeDevice();
     renderApp('/food', device);
     await user.click(await screen.findByRole('button', { name: 'Diet actions' }));
     await user.click(screen.getByRole('button', { name: 'Create diet' }));
-    await user.click(await screen.findByRole('button', { name: 'Receive from another device' }));
+    await user.click(await screen.findByRole('button', { name: 'Open a link' }));
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByLabelText('Code or link'));
+    await user.type(within(dialog).getByLabelText('Link'), 'K7QM2-X9RTA');
+    await user.click(within(dialog).getByRole('button', { name: 'Open' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/not a link to a plan/);
+    await user.clear(within(dialog).getByLabelText('Link'));
     await user.paste(`Look: ${(await planLink('https://app.test', 'diet', diet))!}`);
-    await user.click(within(dialog).getByRole('button', { name: 'Receive' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Open' }));
     await user.click(await screen.findByRole('button', { name: 'Copy to my diets' }));
     await waitFor(async () => expect((await device.store.docs.list(Tables.dietPlans))[0]).toMatchObject({ name: 'Light week', isActive: false }));
   });

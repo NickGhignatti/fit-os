@@ -9,14 +9,13 @@ import { newDietPlan, newMeal, newTrainingPlan, newWorkout, putMeal } from '../d
 import { packWeek } from '../domain/diet';
 import { addDays, daysOf, weekdayOf } from '../domain/plan';
 import { defaultProfile } from '../domain/profile';
-import { InMemoryTransferGateway } from '../transfer/fake';
 import { envelopeFile } from '../transfer/transfer';
 import { WEEKDAYS, today } from './format';
 import { restQuoteFor } from './restDay';
 import { makeDevice, renderApp } from './testing';
 import { Tables } from '../data/schema';
 
-// jsdom lacks WebCrypto and Blob streams, which the transfer encryption needs; Node has both.
+// jsdom lacks WebCrypto and Blob streams, which encryption and links need; Node has both.
 Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 globalThis.Blob = NodeBlob as unknown as typeof Blob;
 
@@ -524,61 +523,6 @@ describe('weigh-ins', () => {
     await user.click(await screen.findByRole('link', { name: 'Stats' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Body fat' })).toHaveTextContent('18.5%'));
     expect(screen.getByRole('region', { name: 'Muscle mass' })).toHaveTextContent('62 kg');
-  });
-});
-
-describe('moving a plan to another device', () => {
-  it('sends it with a one-time code and receives it on a second device', async () => {
-    const user = userEvent.setup();
-    const server = new InMemoryTransferGateway();
-
-    const phone = makeDevice(server);
-    const plan = newTrainingPlan('Strength', 'daily', { 0: [{ name: 'Squat', notes: '', catalogId: null, sets: [{ reps: 5, weight: 100 }] }] });
-    await phone.repos.trainingPlans.save(plan);
-    const first = renderApp(`/workouts/plan/${plan.id}`, phone);
-
-    await chooseFromMenu(user, 'Share', /Send with a code/);
-    await user.click(within(await dialog(/Send this workout plan/)).getByRole('button', { name: 'Create code' }));
-    const code = (await screen.findByLabelText('Transfer code')).textContent!;
-    expect(code).toMatch(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
-    expect(server.size).toBe(1);
-    first.unmount();
-
-    const laptop = makeDevice(server);
-    renderApp('/workouts', laptop);
-    await addWorkout(user, 'Receive from another device');
-    const receive = await dialog('Receive from another device');
-    await user.type(within(receive).getByLabelText('Code or link'), code.toLowerCase());
-    await user.click(within(receive).getByRole('button', { name: 'Receive' }));
-
-    expect(await screen.findByText(/Imported workout plan “Strength”/)).toBeInTheDocument();
-    await chooseFromMenu(user, 'Workout actions', 'Your workouts');
-    expect(await within(await dialog('Your workouts')).findByRole('link', { name: /Strength/ })).toBeInTheDocument();
-    expect(server.size).toBe(0);
-  }, 20_000);
-
-  it('explains a wrong or already used code', async () => {
-    const user = userEvent.setup();
-    renderApp('/workouts', makeDevice(new InMemoryTransferGateway()));
-    await addWorkout(user, 'Receive from another device');
-    const receive = await dialog('Receive from another device');
-    await user.type(within(receive).getByLabelText('Code or link'), 'K7QM2-X9RTA');
-    await user.click(within(receive).getByRole('button', { name: 'Receive' }));
-    expect(await within(receive).findByRole('alert')).toHaveTextContent(/No transfer found/);
-
-    await user.clear(within(receive).getByLabelText('Code or link'));
-    await user.type(within(receive).getByLabelText('Code or link'), 'nope');
-    await user.click(within(receive).getByRole('button', { name: 'Receive' }));
-    expect(await within(receive).findByRole('alert')).toHaveTextContent(/doesn't look like a code/);
-  }, 20_000);
-
-  it('turns sending off when the build has no Supabase', async () => {
-    const user = userEvent.setup();
-    renderApp('/workouts', makeDevice(null));
-    await chooseFromMenu(user, 'Workout actions', 'Create workout');
-    expect(screen.getByRole('button', { name: 'Receive from another device' })).toBeDisabled();
-    await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('link', { name: 'Diet' }));
   });
 });
 
@@ -1174,7 +1118,6 @@ describe('sharing a plan as a file', () => {
     await user.click(await screen.findByRole('button', { name: 'Share' }));
     const sheet = await dialog('Share “Strength”');
     expect(within(sheet).getByRole('button', { name: /Share as file/ })).toBeInTheDocument();
-    expect(within(sheet).queryByRole('button', { name: /Send with a code/ })).not.toBeInTheDocument(); // no server in this build
   });
 });
 

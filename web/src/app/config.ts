@@ -1,18 +1,18 @@
 /**
  * What the build was configured with. Without Supabase values the app is fully usable on the
- * device; only sending an item to another device is switched off.
+ * device; only accounts, Sync and sharing photos and exercises are switched off.
  */
 export interface AppConfig {
   readonly supabaseUrl: string;
   readonly supabaseKey: string;
-  readonly transferEnabled: boolean;
+  readonly supabaseEnabled: boolean;
   readonly usdaApiKey: string;
 }
 
 export const readConfig = (url: string, key: string, usdaApiKey = ''): AppConfig => ({
   supabaseUrl: url.replace(/\/+$/, ''),
   supabaseKey: key,
-  transferEnabled: url.startsWith('https://') && key.length > 0,
+  supabaseEnabled: url.startsWith('https://') && key.length > 0,
   usdaApiKey,
 });
 

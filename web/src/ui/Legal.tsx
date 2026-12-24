@@ -71,12 +71,6 @@ export const PrivacyPolicy = () => (
     </p>
 
     <h2>4. Information that leaves your device only when you act</h2>
-    <h3>Sending an item to another device</h3>
-    <p>
-      When you press “Send”, the item is encrypted in your browser with a key derived from a one-time code, and only
-      the encrypted data and a value derived from the code are uploaded. We cannot read it: the code is never sent to
-      us. It is deleted from our server as soon as it is received on the other device, and in any case within 24 hours.
-    </p>
     <h3>Sending a plan as a link</h3>
     <p>
       “Send a link” puts the whole plan, with its notes, inside the link itself. Nothing is uploaded to us, and opening
@@ -125,7 +119,7 @@ export const PrivacyPolicy = () => (
     <p>These services receive your IP address and what is needed for the request, as with any website:</p>
     <ul>
       <li><strong>Cloudflare</strong> hosts the app’s files. It processes technical request data such as IP address and browser type to deliver the site and protect it.</li>
-      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you send or receive an item, sign in, sync, or share a meal photo or an exercise.</li>
+      <li><strong>Supabase</strong> provides our database and sign-in. It is contacted when you sign in, sync, or share a meal photo or an exercise.</li>
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
@@ -150,7 +144,6 @@ export const PrivacyPolicy = () => (
 
     <h2>7. How long we keep it</h2>
     <ul>
-      <li>Items in transit: until received, and at most 24 hours.</li>
       <li>The encrypted copy for Sync: until you delete it or your account.</li>
       <li>Your account: until you delete it. Deletion is immediate and removes the account and the synced copy of your data. Copies in the provider’s own backups, if any, expire on their normal schedule.</li>
       <li>Shared meal photos: as long as they help train the recogniser, and at most three years. Because nothing links a photo to you, we cannot find yours to delete it later; turning sharing off stops new ones.</li>

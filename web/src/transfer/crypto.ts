@@ -1,9 +1,10 @@
 /**
- * End-to-end encryption for transfers. One slow derivation from the code yields 64 bytes:
+ * End-to-end encryption for Sync. One slow derivation from the code yields 64 bytes:
  * the first 32 become the server-side id, the last 32 the AES-GCM key. The server therefore
- * only ever holds an id that cannot be turned back into the code (50 bits x 200k PBKDF2
+ * only ever holds an id that cannot be turned back into the code (100 bits x 200k PBKDF2
  * rounds is out of reach) and ciphertext it cannot read.
  */
+// An old name, but changing it would lock everyone out of their synced data.
 const SALT = new TextEncoder().encode('tracker-transfer/v1');
 const ITERATIONS = 200_000;
 const ID_BYTES = 32;

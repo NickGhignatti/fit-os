@@ -9,7 +9,7 @@ import type { TrainingPlan } from './trainingPlan';
 import { SET_KINDS, type Workout } from './workout';
 
 /**
- * Validation for everything that comes from outside the app: a received transfer, a backup file.
+ * Validation for everything that comes from outside the app: a shared item, a backup file.
  * Each schema is checked against its domain type, so the two cannot drift apart. Strings and
  * lists are bounded so a hostile file cannot fill the device.
  */

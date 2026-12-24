@@ -21,7 +21,7 @@ const phone = async (server: InMemorySyncServer) => {
   const accounts = new FakeAccounts(server);
   accounts.nextUser = 'nick';
   await accounts.signInWithGoogle();
-  return makeDevice(null, accounts);
+  return makeDevice(accounts);
 };
 
 const openSync = async (user: ReturnType<typeof userEvent.setup>, device: ReturnType<typeof makeDevice>) => {

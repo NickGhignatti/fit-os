@@ -15,7 +15,7 @@ import { useToast } from './hooks';
 import { ConfirmDialog, Empty, Fab, Icons, Loading, MacroLine, Modal, PageHeader, Tiles, RoundActions, type FabAction } from './kit';
 import { DIET_TEXTS, PlanMenu, PlanRows } from './Plans';
 import { MealNames, areDistinct } from './Tracker';
-import { ShareButton, useImportFileAction, useReceiveAction } from './Transfer';
+import { ShareButton, useImportFileAction, useOpenLinkAction } from './Transfer';
 import { BodyStats, CompositionCard, METRICS, MetricCard, WeightDialog } from './Weight';
 
 const WEEK = daysOf('weekly');
@@ -314,7 +314,7 @@ export const Food = () => {
   const [open, setOpen] = useState<'list' | 'add' | 'new' | 'weight' | null>(null);
   const close = () => setOpen(null);
   const [importFile, importing] = useImportFileAction();
-  const [receive, receiving] = useReceiveAction();
+  const [openLink, openingLink] = useOpenLinkAction();
   const href = (p: DietPlan) => `/food/plan/${p.id}`;
 
   const weigh: FabAction = { label: 'Log weight', icon: Icons.weight, onSelect: () => setOpen('weight') };
@@ -334,7 +334,7 @@ export const Food = () => {
     void repos.dietPlans.save(packWeek(created)).then(() => navigate(href(created)));
   };
   const waysToAdd: FabAction[] = [
-    { label: 'New diet', icon: Icons.meal, onSelect: () => setOpen('new') }, importFile, receive,
+    { label: 'New diet', icon: Icons.meal, onSelect: () => setOpen('new') }, importFile, openLink,
   ];
   return (
     <>
@@ -374,7 +374,7 @@ export const Food = () => {
         </Modal>
       )}
       {importing}
-      {receiving}
+      {openingLink}
       {weighing}
     </>
   );

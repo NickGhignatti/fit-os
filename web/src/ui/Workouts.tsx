@@ -13,7 +13,7 @@ import { PlanRows, TRAINING_TEXTS } from './Plans';
 import { AddEntryDialog, ProgressTab } from './Progress';
 import { useCreateWithAiAction } from './AiPlan';
 import { SessionAction, SessionSheet } from './SessionSheet';
-import { useImportFileAction, useReceiveAction } from './Transfer';
+import { useImportFileAction, useOpenLinkAction } from './Transfer';
 
 export const trainingSummary = (plan: TrainingPlan): string => {
   const days = trainingDays(plan);
@@ -120,7 +120,7 @@ export const Workouts = () => {
   const [open, setOpen] = useState<'list' | 'add' | 'new' | 'record' | null>(null);
   const close = () => setOpen(null);
   const [importFile, importing] = useImportFileAction();
-  const [receive, receiving] = useReceiveAction();
+  const [openLink, openingLink] = useOpenLinkAction();
   const [withAi, writingWithAi] = useCreateWithAiAction();
   // Active ones first, then by name: the list is mostly for switching plans on and off.
   const sorted = [...(plans ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
@@ -130,7 +130,7 @@ export const Workouts = () => {
 
   const waysToAdd: FabAction[] = [
     { label: 'New workout', icon: Icons.workout, onSelect: () => setOpen('new') },
-    withAi, importFile, receive,
+    withAi, importFile, openLink,
   ];
   // The open card lives in the address, so the phone's Back button closes it.
   const openWeek = weeks?.find((w) => w.plan.id === params.get('plan'));
@@ -173,7 +173,7 @@ export const Workouts = () => {
         </Modal>
       )}
       {importing}
-      {receiving}
+      {openingLink}
       {writingWithAi}
     </>
   );
