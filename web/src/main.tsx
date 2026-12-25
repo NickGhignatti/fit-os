@@ -20,12 +20,16 @@ const container = createContainer(appConfig, store);
 
 // An installed app can stay open for days, and a new version found when it starts only shows on
 // the start after. So look for one at start, each time the app comes back, and every hour; a new
-// version found takes over and reloads the page at once (registerType 'autoUpdate').
+// version found waits for a moment that interrupts nothing (see keepUpToDate).
 registerSW({
   immediate: true,
   onRegisteredSW: (_url, registration) => {
     if (!registration) return;
-    keepUpToDate(() => void registration.update().catch(() => undefined), browserEnvironment());
+    keepUpToDate(
+      () => void registration.update().catch(() => undefined),
+      () => registration.waiting?.postMessage({ type: 'SKIP_WAITING' }),
+      browserEnvironment(),
+    );
   },
 });
 

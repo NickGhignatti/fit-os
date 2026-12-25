@@ -52,15 +52,14 @@ export default defineConfig(({ mode }) => {
       react(),
       planSpec(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         // src/main.tsx registers the service worker itself, to look for updates while the app is open.
         injectRegister: false,
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest,
         workbox: {
-          // A new version takes over open pages at once (the plugin only sets these when it registers
-          // the worker itself, and here src/main.tsx does).
-          skipWaiting: true,
+          // The first visit works offline without a reload. No skipWaiting: src/main.tsx says when a
+          // new version takes over.
           clientsClaim: true,
           // The exercise and food catalogues are large; cache them on first use, not at install.
           // The SQLite WebAssembly is needed offline, and is bigger than Workbox's 2 MiB default.
