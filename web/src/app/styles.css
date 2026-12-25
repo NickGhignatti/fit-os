@@ -228,6 +228,7 @@ h2 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
 .fab-space { height: 72px; }
 
 .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.report-details { margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .danger-text { color: var(--danger); }
 .link { appearance: none; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }

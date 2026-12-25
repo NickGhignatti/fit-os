@@ -122,6 +122,17 @@
   "kit": {
     "off": "{{label}}: off"
   },
+  "report": {
+    "title": "Report a problem",
+    "what": "What happened?",
+    "example": "What you were doing, and what you expected",
+    "details": "Sent along with it:",
+    "public": "Reports are public on GitHub, and need a GitHub account. You read everything there before sending. Without an account, copy the text and send it to whoever gave you the app.",
+    "copy": "Copy",
+    "copied": "Report copied",
+    "copyFailed": "Could not copy the report",
+    "open": "Open GitHub"
+  },
   "settings": {
     "title": "Settings",
     "language": "Language",

@@ -122,6 +122,17 @@
   "kit": {
     "off": "{{label}}: no"
   },
+  "report": {
+    "title": "Segnala un problema",
+    "what": "Cosa è successo?",
+    "example": "Cosa stavi facendo e cosa ti aspettavi",
+    "details": "Dettagli allegati:",
+    "public": "Le segnalazioni sono pubbliche su GitHub e serve un account GitHub. Lì rileggi tutto prima di inviare. Senza account, copia il testo e mandalo a chi ti ha dato l’app.",
+    "copy": "Copia",
+    "copied": "Segnalazione copiata",
+    "copyFailed": "Impossibile copiare la segnalazione",
+    "open": "Apri GitHub"
+  },
   "settings": {
     "title": "Impostazioni",
     "language": "Lingua",

@@ -7,12 +7,15 @@ import { PowerSyncDatabase } from '@powersync/web';
 import { registerSW } from 'virtual:pwa-register';
 import { createContainer } from './app/container';
 import { ContainerProvider } from './app/hooks';
+import { watchForProblems } from './app/problems';
 import { hideSplash } from './app/splash';
 import { browserEnvironment, keepUpToDate } from './app/updates';
 import { copyLegacyData } from './data/legacy';
 import { AppSchema } from './data/schema';
 import { Store } from './data/store';
 import './app/styles.css';
+
+watchForProblems();
 
 // SQLite in the browser, kept in IndexedDB by PowerSync's default storage, which every browser has.
 const store = new Store(new PowerSyncDatabase({ schema: AppSchema, database: { dbFilename: 'tracker.sqlite' } }));

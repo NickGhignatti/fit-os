@@ -12,12 +12,14 @@ import { PhotoFoods } from '../ui/PhotoFoods';
 import { ProfileScreen } from '../ui/ProfileScreen';
 import { SharedPlanScreen } from '../ui/SharedPlan';
 import { SettingsScreen } from '../ui/SettingsScreen';
+import { ReportProblem } from '../ui/ReportProblem';
 import { ProgressScreen } from '../ui/Progress';
 import { Today } from '../ui/Today';
 import { Tracker } from '../ui/Tracker';
 import { TrainingPlanScreen } from '../ui/TrainingPlanScreen';
 import { ImportShared } from '../ui/Transfer';
 import { Workouts } from '../ui/Workouts';
+import { noteProblem } from './problems';
 
 interface Tab {
   readonly path: string;
@@ -50,6 +52,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(error, info.componentStack);
+    noteProblem(error);
   }
 
   override render() {
@@ -58,6 +61,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
       <div className="empty" role="alert">
         <p>{t('app.failed')}</p>
         <button className="btn" onClick={() => window.location.assign('/')}>{t('app.backToToday')}</button>
+        <div style={{ marginTop: 12 }}><ReportProblem /></div>
       </div>
     );
   }

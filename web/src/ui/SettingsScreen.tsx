@@ -6,6 +6,7 @@ import { AccountSection } from './Account';
 import { today } from './format';
 import { Icons, PageHeader, Segmented, Tiles, type FabAction } from './kit';
 import { LegalLinks } from './Legal';
+import { ReportProblem } from './ReportProblem';
 import { readSharing, writeSharing, type Shared } from './sharing';
 import { useImportFileAction, useShareFile } from './Transfer';
 
@@ -86,6 +87,7 @@ export const SettingsScreen = () => (
     <LanguageSection />
     <DataSection />
     <SharingSection />
+    <div style={{ marginTop: 24 }}><ReportProblem /></div>
     <p className="small muted" style={{ marginTop: 24 }}><LegalLinks />.</p>
     <p className="small muted">
       {t('settings.sources')}

@@ -7,7 +7,7 @@ import { PageHeader } from './kit';
 /** Who runs the service, for the legal texts below. Change here, and every page follows. */
 export const OPERATOR = 'Nick Ghignatti';
 export const CONTACT_EMAIL = 'nick.ghignatti@gmail.com';
-export const LEGAL_UPDATED = '24 December 2026';
+export const LEGAL_UPDATED = '25 December 2026';
 export const MIN_AGE = 16;
 
 const Doc = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -126,7 +126,7 @@ export const PrivacyPolicy = () => (
       <li><strong>Google</strong> handles the sign-in screen when you choose to sign in, under its own privacy policy.</li>
       <li><strong>Open Food Facts</strong> is queried directly from your browser when you search packaged products or scan a barcode. It receives your search text or the barcode number and your IP address.</li>
       <li><strong>USDA FoodData Central</strong> is asked for a barcode Open Food Facts does not know. It receives the barcode number and your IP address.</li>
-      <li><strong>GitHub</strong> keeps the meal photos you choose to share, in a private repository only we can open, after a week on Supabase.</li>
+      <li><strong>GitHub</strong> keeps the meal photos you choose to share, in a private repository only we can open, after a week on Supabase. It also receives the problems you choose to report, which are public: “Report a problem” opens GitHub with your description, the app version, your browser type and the last error filled in, and nothing is posted until you do it there.</li>
       <li><strong>jsDelivr</strong> serves the exercise photos when you open an exercise.</li>
     </ul>
     <p>
