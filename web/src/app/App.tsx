@@ -8,12 +8,14 @@ import { ExerciseDetail, ExercisePicker } from '../ui/Exercises';
 import { FoodPicker } from '../ui/FoodPicker';
 import { ToastProvider } from '../ui/hooks';
 import { PrivacyPolicy, TermsOfService } from '../ui/Legal';
+import { MedalWatch, MedalsScreen } from '../ui/Medals';
 import { PhotoFoods } from '../ui/PhotoFoods';
 import { ProfileScreen } from '../ui/ProfileScreen';
 import { SharedPlanScreen } from '../ui/SharedPlan';
 import { SettingsScreen } from '../ui/SettingsScreen';
 import { ReportProblem } from '../ui/ReportProblem';
 import { ProgressScreen } from '../ui/Progress';
+import { RecapScreen } from '../ui/Recap';
 import { Today } from '../ui/Today';
 import { Tracker } from '../ui/Tracker';
 import { TrainingPlanScreen } from '../ui/TrainingPlanScreen';
@@ -94,12 +96,15 @@ export const App = () => {
               <Route path="/shared" element={<SharedPlanScreen />} />
               <Route path="/tracker" element={<Tracker />} />
               <Route path="/profile" element={<ProfileScreen />} />
+              <Route path="/medals" element={<MedalsScreen />} />
+              <Route path="/recap" element={<RecapScreen />} />
               <Route path="/settings" element={<SettingsScreen />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </ErrorBoundary>
+          <MedalWatch />
         </main>
         {showTabs && (
           <nav className="tabbar" aria-label={t('app.mainNavigation')} style={{ '--at': at } as CSSProperties}>

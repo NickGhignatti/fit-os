@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { workoutPath } from './Day';
 import { muscleLabel, dateTitle, describeEntry, formatVolume, relativeDay, shortDayName } from './format';
 import { Icons, ProgressRing } from './kit';
+import { ChallengeWidget } from './Medals';
 import { MuscleMap, levelsBySets, useMuscleLookup } from './MuscleMap';
 import { stepOf } from './TrainingOverview';
 import { MiniBars, NumberWidget, WidgetCard, type WidgetKind } from './Widgets';
@@ -210,6 +211,7 @@ export const trainingWidgets = (weeks: readonly TrainingWeek[], date: LocalDate)
     id: 'progress', group: 'Training', title: t('widgets.title.week'), description: t('widgets.about.week'), sizes: ['full', 'half'],
     render: (size) => (weeks.length > 0 ? <WeekWidget weeks={weeks} date={date} size={size} /> : null),
   },
+  { id: 'challenge', group: 'Training', title: t('game.challengeTitle'), description: t('widgets.about.challenge'), sizes: ['full', 'half'], render: () => <ChallengeWidget /> },
   { id: 'muscles', group: 'Training', title: t('widgets.title.muscles'), description: t('widgets.about.muscles'), sizes: ['half', 'full'], render: () => <MusclesWidget date={date} /> },
   { id: 'untrained', group: 'Training', title: t('widgets.title.untrained'), description: t('widgets.about.untrained'), sizes: ['half', 'full'], render: (size) => <UntrainedWidget date={date} size={size} /> },
   { id: 'streak', group: 'Training', title: t('widgets.title.streak'), description: t('widgets.about.streak'), sizes: ['half', 'full'], render: () => <StreakWidget date={date} /> },

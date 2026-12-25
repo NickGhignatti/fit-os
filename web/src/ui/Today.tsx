@@ -13,6 +13,7 @@ import { DEFAULT_MEALS, dateTitle, formatKcal, mealLabel, mealNamesOf, today } f
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NextMealWidget, foodWidgets } from './FoodWidgets';
+import { RecapCard } from './Recap';
 import { TargetsDialog } from './TargetsDialog';
 import { trainingWidgets } from './TrainingWidgets';
 import { WhatsNew } from './WhatsNew';
@@ -165,6 +166,7 @@ export const Today = () => {
   return (
     <div className="today">
       <PageHeader title={t('app.today')} subtitle={dateTitle(date)} actions={<WhatsNew />} />
+      <RecapCard />
 
       <WidgetBoard label={t('today.widgets')} kinds={[
         {

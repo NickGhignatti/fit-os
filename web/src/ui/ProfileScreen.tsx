@@ -3,6 +3,7 @@ import { useStream } from '../app/hooks';
 import { t } from '../i18n';
 import { useAuth } from './Account';
 import { Icons, Loading, PageHeader } from './kit';
+import { LevelCard } from './Medals';
 import { TrainingOverview } from './TrainingOverview';
 
 /** Who you are, when signed in, and your training so far. What is about the app is in Settings, behind the gear. */
@@ -24,6 +25,8 @@ export const ProfileScreen = () => {
           </span>
         </section>
       )}
+
+      <LevelCard />
 
       <h2>{t('profile.stats')}</h2>
       <TrainingOverview weights={weights} />

@@ -122,6 +122,105 @@
   "kit": {
     "off": "{{label}}: no"
   },
+  "medals": {
+    "title": "Medaglie",
+    "open": "Livello e medaglie",
+    "secret": "Come si ottengono è un segreto. Registra i tuoi allenamenti e scoprilo.",
+    "locked": "Da sbloccare",
+    "count": "{{earned}} medaglie su {{total}}",
+    "all": "Tutte le medaglie",
+    "great": "Grande!",
+    "earned_one": "Nuova medaglia!",
+    "earned_other": "{{count}} nuove medaglie!",
+    "weeks_one": "{{count}} settimana di fila",
+    "weeks_other": "{{count}} settimane di fila",
+    "workouts_one": "{{count}} allenamento",
+    "workouts_other": "{{count}} allenamenti",
+    "days_one": "{{count}} giorno",
+    "days_other": "{{count}} giorni",
+    "tier": {
+      "bronze": "Bronzo",
+      "silver": "Argento",
+      "gold": "Oro",
+      "platinum": "Platino",
+      "diamond": "Diamante"
+    },
+    "name": {
+      "gymBro": "GymBro",
+      "backbone": "Colonna Portante",
+      "crane": "Gru da Cantiere",
+      "raptor": "Il Rapace",
+      "zeroGravity": "Senza Gravità",
+      "monkey": "Scimmia",
+      "piston": "Pistone",
+      "statue": "Statua",
+      "metronome": "Metronomo",
+      "veteran": "Veterano",
+      "heavyweight": "Peso Massimo",
+      "logbook": "Diario di Bordo",
+      "myth": "Il Mito"
+    }
+  },
+  "game": {
+    "level": "Livello {{level}}",
+    "pointsOf": "{{points}} punti su {{next}}",
+    "toNext": "Punti al prossimo livello",
+    "challengeTitle": "Sfida della settimana",
+    "met": "Fatta: +100 punti",
+    "progress": "{{done}} su {{goal}}",
+    "title": {
+      "benchwarmer": "Panchinaro",
+      "rookie": "Matricola",
+      "starter": "Titolare",
+      "captain": "Capitano",
+      "champion": "Campione",
+      "legend": "Leggenda"
+    },
+    "challenge": {
+      "days_one": "Allenati {{count}} giorno",
+      "days_other": "Allenati {{count}} giorni",
+      "food_one": "Registra quello che mangi per {{count}} giorno",
+      "food_other": "Registra quello che mangi per {{count}} giorni",
+      "record": "Batti un tuo record",
+      "muscle_one": "{{muscle}}: {{count}} serie",
+      "muscle_other": "{{muscle}}: {{count}} serie"
+    }
+  },
+  "recap": {
+    "title": "La tua settimana",
+    "ready": "La tua settimana è pronta",
+    "last": "Rivedi la settimana scorsa",
+    "training": "Allenamento",
+    "lifted": "Sollevati",
+    "records": "Record",
+    "food": "Cibo",
+    "result": "Risultato",
+    "trainedDays_one": "{{count}} giorno di allenamento",
+    "trainedDays_other": "{{count}} giorni di allenamento",
+    "minutes_one": "{{count}} minuto di cronometro",
+    "minutes_other": "{{count}} minuti di cronometro",
+    "topMuscle": "Più allenato: {{muscle}}",
+    "recordsBroken_one": "{{count}} record battuto",
+    "recordsBroken_other": "{{count}} record battuti",
+    "foodDays_one": "{{count}} giorno registrato",
+    "foodDays_other": "{{count}} giorni registrati",
+    "averageDay": "In media {{kcal}} e {{protein}} g di proteine al giorno",
+    "points": "+{{points}} punti",
+    "levelUp": "Hai raggiunto un nuovo livello!",
+    "challengeMet": "Sfida completata: {{challenge}}",
+    "challengeMissed": "Sfida non riuscita, stavolta: {{challenge}}",
+    "freshStart": "Si riparte",
+    "freshStartAbout": "La settimana scorsa non hai registrato nulla, e non hai perso nulla: punti e medaglie restano tuoi.",
+    "like": {
+      "whale": "Più di una megattera.",
+      "bus": "Più di un autobus.",
+      "trex": "Più di un T. rex.",
+      "elephant": "Più di un elefante asiatico.",
+      "car": "Più di un’automobile.",
+      "piano": "Più di un pianoforte a coda.",
+      "panda": "Più di un panda gigante."
+    }
+  },
   "report": {
     "title": "Segnala un problema",
     "what": "Cosa è successo?",
@@ -684,6 +783,7 @@
       "bests": "Ultimi record"
     },
     "about": {
+      "challenge": "Qualcosa di nuovo ogni settimana, per punti extra",
       "energy": "Calorie e macro mangiati rispetto al tuo obiettivo",
       "training": "Le sessioni che restano da fare oggi, o una frase per il giorno di riposo",
       "meals": "I pasti di oggi della tua dieta, spuntati quando li registri; se è piccolo, solo il prossimo",

@@ -28,7 +28,7 @@ export interface ProgressEntry {
   readonly note: string;
 }
 
-const normalize = (name: string): string =>
+export const normalize = (name: string): string =>
   name.normalize('NFD').replace(/\p{Mn}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** The same exercise gets the same key whether it was picked from the catalogue or typed. */

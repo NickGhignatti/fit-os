@@ -122,6 +122,105 @@
   "kit": {
     "off": "{{label}}: off"
   },
+  "medals": {
+    "title": "Medals",
+    "open": "Level and medals",
+    "secret": "How to earn each one is a secret. Log your training and find out.",
+    "locked": "Locked",
+    "count": "{{earned}} of {{total}} medals",
+    "all": "All medals",
+    "great": "Great!",
+    "earned_one": "New medal!",
+    "earned_other": "{{count}} new medals!",
+    "weeks_one": "{{count}} week in a row",
+    "weeks_other": "{{count}} weeks in a row",
+    "workouts_one": "{{count}} workout",
+    "workouts_other": "{{count}} workouts",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "tier": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "diamond": "Diamond"
+    },
+    "name": {
+      "gymBro": "GymBro",
+      "backbone": "Backbone",
+      "crane": "Tower Crane",
+      "raptor": "The Raptor",
+      "zeroGravity": "Zero Gravity",
+      "monkey": "Monkey",
+      "piston": "Piston",
+      "statue": "Statue",
+      "metronome": "Metronome",
+      "veteran": "Veteran",
+      "heavyweight": "Heavyweight",
+      "logbook": "Logbook",
+      "myth": "The Myth"
+    }
+  },
+  "game": {
+    "level": "Level {{level}}",
+    "pointsOf": "{{points}} of {{next}} points",
+    "toNext": "Points to the next level",
+    "challengeTitle": "Challenge of the week",
+    "met": "Done: +100 points",
+    "progress": "{{done}} of {{goal}}",
+    "title": {
+      "benchwarmer": "Benchwarmer",
+      "rookie": "Rookie",
+      "starter": "Starter",
+      "captain": "Captain",
+      "champion": "Champion",
+      "legend": "Legend"
+    },
+    "challenge": {
+      "days_one": "Train on {{count}} day",
+      "days_other": "Train on {{count}} days",
+      "food_one": "Log what you eat on {{count}} day",
+      "food_other": "Log what you eat on {{count}} days",
+      "record": "Beat one of your personal bests",
+      "muscle_one": "{{muscle}}: {{count}} set",
+      "muscle_other": "{{muscle}}: {{count}} sets"
+    }
+  },
+  "recap": {
+    "title": "Your week",
+    "ready": "Your week is ready",
+    "last": "See last week",
+    "training": "Training",
+    "lifted": "Lifted",
+    "records": "Records",
+    "food": "Food",
+    "result": "Result",
+    "trainedDays_one": "{{count}} day of training",
+    "trainedDays_other": "{{count}} days of training",
+    "minutes_one": "{{count}} minute on the clock",
+    "minutes_other": "{{count}} minutes on the clock",
+    "topMuscle": "Most trained: {{muscle}}",
+    "recordsBroken_one": "{{count}} record broken",
+    "recordsBroken_other": "{{count}} records broken",
+    "foodDays_one": "{{count}} day logged",
+    "foodDays_other": "{{count}} days logged",
+    "averageDay": "On average {{kcal}} and {{protein}} g of protein a day",
+    "points": "+{{points}} points",
+    "levelUp": "You reached a new level!",
+    "challengeMet": "Challenge done: {{challenge}}",
+    "challengeMissed": "Challenge not done this time: {{challenge}}",
+    "freshStart": "A fresh start",
+    "freshStartAbout": "Nothing logged last week, and nothing lost: your points and medals are still yours.",
+    "like": {
+      "whale": "More than a humpback whale.",
+      "bus": "More than a city bus.",
+      "trex": "More than a T. rex.",
+      "elephant": "More than an Asian elephant.",
+      "car": "More than a car.",
+      "piano": "More than a grand piano.",
+      "panda": "More than a giant panda."
+    }
+  },
   "report": {
     "title": "Report a problem",
     "what": "What happened?",
@@ -684,6 +783,7 @@
       "bests": "Latest bests"
     },
     "about": {
+      "challenge": "Something new to try each week, for extra points",
       "energy": "Calories and macros eaten against your goal",
       "training": "The sessions left to do today, or a rest-day note",
       "meals": "Your diet’s meals for today, ticked off as you log them; just the next one when small",
