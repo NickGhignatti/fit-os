@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { Trans } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { copySession, deletePlannedExercise, replacePlannedExercise } from '../domain/edit';
-import { EVERY_DAY, daysOf, type PlanDay } from '../domain/plan';
+import { EVERY_DAY, daysOf, type PlanDay, type Weekday } from '../domain/plan';
 import { daysToSync, sessionOnDay, trainingDays, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
 import type { ExercisePlan } from '../domain/workout';
+import { t } from '../i18n';
 import { ExerciseSetupDialog } from './Exercises';
-import { dayName, describeProgression, setSummary } from './format';
+import { dayInText, dayName, describeProgression, setSummary } from './format';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Empty, Fab, Icons, Loading, Modal, PageHeader } from './kit';
 import { SessionMuscles } from './MuscleMap';
@@ -38,14 +40,14 @@ const DayBody = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
     <>
       {session.length === 0 && (
         <Empty>
-          {plan.recurrence === 'daily'
-            ? <>No exercises yet.<br />Tap + to build this workout.</>
-            : <>Rest day.<br />Tap + to train on {dayName(day)}.</>}
+          {day === 0
+            ? <Trans i18nKey="plan.emptyDaily" t={t} />
+            : <Trans i18nKey="plan.emptyDay" t={t} values={{ day: dayInText(day) }} />}
         </Empty>
       )}
 
       {session.length > 0 && (
-        <section className="card plan-exercises" aria-label="Exercises">
+        <section className="card plan-exercises" aria-label={t('plan.exercises')}>
           <ol className="sheet-list">
             {session.map((exercise, index) => {
               const next = exercise.supersetWithNext ? session[index + 1] : undefined;
@@ -56,12 +58,12 @@ const DayBody = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
                       <span className="title">{exercise.name}</span>{' '}
                       <span className="small muted">
                         {exercise.notes ? `${exercise.notes} · ` : ''}{setSummary(exercise.sets)}
-                        {restLine(exercise) ? ` · Rest ${restLine(exercise)}` : ''}
+                        {restLine(exercise) ? ` · ${t('training.rest', { rests: restLine(exercise) })}` : ''}
                       </span>
                       {(exercise.progression || next) && (
                         <span className="chips">
                           {exercise.progression && <span className="chip done">{describeProgression(exercise.progression)}</span>}
-                          {next && <span className="chip">Superset with {next.name}</span>}
+                          {next && <span className="chip">{t('training.supersetWith', { names: next.name })}</span>}
                         </span>
                       )}
                     </span>{' '}
@@ -74,14 +76,14 @@ const DayBody = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
         </section>
       )}
 
-      <Fab label="Add to this workout" actions={[{ label: 'Add exercise', icon: Icons.workout, onSelect: () => navigate(`/exercises/pick?plan=${plan.id}&day=${day}`) }]} />
+      <Fab label={t('plan.addTo')} actions={[{ label: t('training.addExercise'), icon: Icons.workout, onSelect: () => navigate(`/exercises/pick?plan=${plan.id}&day=${day}`) }]} />
 
       {dialog?.kind === 'edit' && (
         <EditExercise exercise={dialog.exercise} onClose={close} onDelete={() => setDialog({ ...dialog, kind: 'delete' })}
           onSubmit={(changed) => save(replacePlannedExercise(plan, dialog.exercise.id, changed))} />
       )}
       {dialog?.kind === 'delete' && (
-        <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={close}
+        <ConfirmDialog title={t('training.deleteExercise')} message={t('training.deleteExerciseAbout', { name: dialog.exercise.name })} onClose={close}
           onConfirm={() => save(deletePlannedExercise(plan, dialog.exercise.id))} />
       )}
     </>
@@ -89,20 +91,20 @@ const DayBody = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
 };
 
 /** Makes the other days with this same workout match [day] again; nothing when they already do. */
-const SyncDays = ({ plan, day }: { plan: TrainingPlan; day: PlanDay }) => {
+const SyncDays = ({ plan, day }: { plan: TrainingPlan; day: Weekday }) => {
   const { repos } = useContainer();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
-  const others = daysToSync(plan, day);
-  const names = others.map(dayName).join(' and ');
+  const others = daysToSync(plan, day).filter((d) => d !== 0);
+  const names = others.map(dayInText).join(` ${t('plan.and')} `);
   if (others.length === 0) return null;
   return (
     <>
-      <button className="icon-btn" aria-label={`Sync ${names}`} onClick={() => setAsking(true)}>{Icons.sync}</button>
+      <button className="icon-btn" aria-label={t('plan.syncDays', { days: names })} onClick={() => setAsking(true)}>{Icons.sync}</button>
       {asking && (
-        <ConfirmDialog title={`Sync ${names} too?`} confirmLabel="Sync" danger={false} onClose={() => setAsking(false)}
-          message={`Everything planned on ${names} will be replaced with ${dayName(day)}'s exercises, sets and rests.`}
-          onConfirm={() => void repos.trainingPlans.save(copySession(plan, day, others)).then(() => toast(`${names} now the same as ${dayName(day)}`))} />
+        <ConfirmDialog title={t('plan.syncTitle', { days: names })} confirmLabel={t('plan.sync')} danger={false} onClose={() => setAsking(false)}
+          message={t('plan.syncAbout', { days: names, day: dayInText(day) })}
+          onConfirm={() => void repos.trainingPlans.save(copySession(plan, day, others)).then(() => toast(t('plan.synced', { days: names, day: dayInText(day) })))} />
       )}
     </>
   );
@@ -116,7 +118,7 @@ const WeekBody = ({ plan }: { plan: TrainingPlan }) => {
   const restDays = daysOf(plan.recurrence).filter((d) => !days.includes(d));
   return (
     <>
-      {days.length === 0 && <Empty>No days yet.<br />Tap + to add the first one.</Empty>}
+      {days.length === 0 && <Empty><Trans i18nKey="plan.emptyWeek" t={t} /></Empty>}
       {days.map((d) => (
         <section key={d} className="card week-card" aria-label={dayName(d)}>
           <div className="row">
@@ -128,9 +130,9 @@ const WeekBody = ({ plan }: { plan: TrainingPlan }) => {
           </div>
         </section>
       ))}
-      {restDays.length > 0 && <Fab label="Add to this workout" actions={[{ label: 'Add a day', icon: Icons.calendar, onSelect: () => setAdding(true) }]} />}
+      {restDays.length > 0 && <Fab label={t('plan.addTo')} actions={[{ label: t('plan.addDay'), icon: Icons.calendar, onSelect: () => setAdding(true) }]} />}
       {adding && (
-        <Modal title="Add a day" onClose={() => setAdding(false)}>
+        <Modal title={t('plan.addDay')} onClose={() => setAdding(false)}>
           <div className="tiles">
             {restDays.map((d) => <button key={d} className="menu-item" onClick={() => navigate(`?day=${d}`)}>{dayName(d)}</button>)}
           </div>
@@ -150,7 +152,7 @@ export const TrainingPlanScreen = () => {
 
   if (plan === undefined) return <Loading />;
   if (plan === null) {
-    return <Empty>This workout no longer exists.<br /><button className="link" onClick={() => navigate('/workouts', { replace: true })}>Back to workouts</button></Empty>;
+    return <Empty>{t('plan.gone')}<br /><button className="link" onClick={() => navigate('/workouts', { replace: true })}>{t('training.backToWorkouts')}</button></Empty>;
   }
 
   const weekday = plan.recurrence === 'weekly' ? daysOf('weekly').find((d) => d === Number(params.get('day'))) : undefined;
@@ -165,7 +167,7 @@ export const TrainingPlanScreen = () => {
 
   return (
     <>
-      <PageHeader back title={plan.name} subtitle={`${plan.recurrence === 'daily' ? 'Daily' : 'Weekly'}${plan.isActive ? ' · Active' : ''}`}
+      <PageHeader back title={plan.name} subtitle={`${t(`plan.${plan.recurrence}`)}${plan.isActive ? ` · ${t('plan.active')}` : ''}`}
         actions={<>
           <ShareButton kind="training_plan" data={plan} title={plan.name} />
           <PlanMenu plan={plan} repo={repos.trainingPlans} texts={TRAINING_TEXTS} afterDelete={() => navigate('/workouts', { replace: true })} />

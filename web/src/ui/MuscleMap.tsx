@@ -2,8 +2,9 @@ import { useMemo, type CSSProperties } from 'react';
 import { useContainer } from '../app/hooks';
 import { noFilter, type ExerciseInfo, type Muscle } from '../domain/catalog';
 import type { MuscleLookup } from '../domain/trainingHistory';
+import { t } from '../i18n';
 import { BODY_BACK, BODY_FRONT, type BodyArea } from './bodyPaths';
-import { MUSCLE_LABEL } from './format';
+import { muscleLabel } from './format';
 import { useAsync } from './hooks';
 
 /** How strongly each muscle is coloured, from 0 to 1; muscles left out stay grey. */
@@ -35,7 +36,7 @@ const BodySide = ({ areas, viewBox, levels, onPick }: Coloring & { areas: readon
       <path key={muscle ?? 'body'} d={d} data-muscle={muscle ?? undefined} className={muscle ? 'muscle' : 'body'}
         style={{ '--level': `${Math.round((muscle ? levels.get(muscle) ?? 0 : 0) * 100)}%` } as CSSProperties}
         onClick={muscle && onPick ? () => onPick(muscle) : undefined}>
-        {muscle && onPick && <title>{MUSCLE_LABEL[muscle]}</title>}
+        {muscle && onPick && <title>{muscleLabel(muscle)}</title>}
       </path>
     ))}
   </svg>
@@ -73,6 +74,6 @@ export const SessionMuscles = ({ exercises }: { exercises: readonly { readonly c
   const library = useMuscleLookup();
   const levels = levelsOf(exercises.flatMap((e) => (e.catalogId === null ? [] : library?.get(e.catalogId) ?? [])));
   if (levels.size === 0) return null;
-  const main = [...levels].filter(([, level]) => level === 1).map(([m]) => MUSCLE_LABEL[m]);
-  return <div className="session-muscles"><MuscleMap levels={levels} label={`Trains ${main.join(', ')}`} /></div>;
+  const main = [...levels].filter(([, level]) => level === 1).map(([m]) => muscleLabel(m));
+  return <div className="session-muscles"><MuscleMap levels={levels} label={t('exercises.trains', { muscles: main.join(', ') })} /></div>;
 };

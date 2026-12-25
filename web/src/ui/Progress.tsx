@@ -9,9 +9,10 @@ import {
   METRICS, bestOf, exerciseKey, groupByExercise, newestFirst, oldestFirst, oneRepMax,
   type ExerciseProgress, type Metric, type ProgressEntry,
 } from '../domain/progress';
+import { t } from '../i18n';
 import { workoutPath } from './Day';
 import {
-  METRIC_LABEL, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, relativeDay, today,
+  metricLabel, describeEntry, formatDuration, formatKg, formatSeconds, impliedOneRepMax, parseDuration, parseNumber, relativeDay, today,
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Empty, Fab, Icons, LineChart, Loading, Modal, RoundActions, PageHeader, useDebounced, type FabAction } from './kit';
@@ -43,10 +44,10 @@ const ExerciseField = ({ name, onChange, onPick, locked }: {
   );
   return (
     <div className="stack">
-      <label className="stack"><span className="small muted">Exercise</span>
-        <input className="field" value={name} maxLength={120} readOnly={locked} onChange={(e) => onChange(e.target.value)} placeholder="e.g. Back squat, vertical jump, plank" /></label>
+      <label className="stack"><span className="small muted">{t('progress.exercise')}</span>
+        <input className="field" value={name} maxLength={120} readOnly={locked} onChange={(e) => onChange(e.target.value)} placeholder={t('progress.exercisePlaceholder')} /></label>
       {suggestions.state === 'ready' && suggestions.value.length > 0 && (
-        <div className="pills" aria-label="Suggestions">
+        <div className="pills" aria-label={t('progress.suggestions')}>
           {suggestions.value.slice(0, 5).map((e) => (
             <button key={e.id} type="button" className="pill" onClick={() => onPick(e.id, e.name)}>{e.name}</button>
           ))}
@@ -62,9 +63,9 @@ const METRIC_ICON: Record<Metric, ReactNode> = {
 
 /** The measurement to log, a box each: six choices do not fit one row on a phone, and a menu would hide them. */
 const MetricPicker = ({ value, onChange }: { value: Metric; onChange: (metric: Metric) => void }) => (
-  <div className="choices" role="radiogroup" aria-label="Measurement">
+  <div className="choices" role="radiogroup" aria-label={t('progress.measurement')}>
     {METRICS.map((m) => (
-      <button key={m} type="button" role="radio" aria-checked={m === value} className="choice" onClick={() => onChange(m)}>{METRIC_ICON[m]}{METRIC_LABEL[m]}</button>
+      <button key={m} type="button" role="radio" aria-checked={m === value} className="choice" onClick={() => onChange(m)}>{METRIC_ICON[m]}{metricLabel(m)}</button>
     ))}
   </div>
 );
@@ -146,7 +147,7 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
       note: note.trim(),
     };
     await repos.progress.save(entry);
-    toast(editing ? 'Entry updated' : 'Progress saved');
+    toast(t(editing ? 'progress.entryUpdated' : 'progress.saved'));
     onClose();
   };
 
@@ -156,31 +157,31 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
   );
 
   return (
-    <Modal title={editing ? 'Edit entry' : 'Log progress'} onClose={onClose}>
+    <Modal title={t(editing ? 'progress.editEntry' : 'progress.log')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <ExerciseField name={name} locked={locked} onChange={(v) => { setName(v); setCatalogId(null); }} onPick={(id, picked) => { setName(picked); setCatalogId(id); }} />
         {!editing && <MetricPicker value={metric} onChange={setMetric} />}
         {metric === 'weight' && (
           <div className="step-fields">
-            <Stepper label="Weight (kg)" value={weight} step={2.5} min={0.01} clearable placeholder="0" onChange={setWeight} />
-            <Stepper label="Reps" value={reps} clearable placeholder="1" onChange={setReps} />
+            <Stepper label={t('progress.weightKg')} value={weight} step={2.5} min={0.01} clearable placeholder="0" onChange={setWeight} />
+            <Stepper label={t('metric.reps')} value={reps} clearable placeholder="1" onChange={setReps} />
           </div>
         )}
-        {metric === 'reps' && <Stepper label="Reps in one go" value={reps} clearable placeholder="0" onChange={setReps} />}
-        {metric === 'length' && <Stepper label="Height or length (cm)" value={cm} min={0.01} clearable placeholder="0" onChange={setCm} />}
-        {metric === 'hold' && field('Time held', held, setHeld, 'seconds, or m:ss')}
-        {metric === 'time' && field('Time', time, setTime, 'mm:ss or h:mm:ss')}
-        {metric === 'distance' && <Stepper label="Distance (km)" value={km} step={0.5} min={0.01} clearable placeholder="0" onChange={setKm} />}
+        {metric === 'reps' && <Stepper label={t('progress.repsInOneGo')} value={reps} clearable placeholder="0" onChange={setReps} />}
+        {metric === 'length' && <Stepper label={t('progress.lengthCm')} value={cm} min={0.01} clearable placeholder="0" onChange={setCm} />}
+        {metric === 'hold' && field(t('progress.timeHeld'), held, setHeld, t('progress.timeHeldPlaceholder'))}
+        {metric === 'time' && field(t('metric.time'), time, setTime, t('progress.timePlaceholder'))}
+        {metric === 'distance' && <Stepper label={t('progress.distanceKm')} value={km} step={0.5} min={0.01} clearable placeholder="0" onChange={setKm} />}
         <div className="row">
-          <label className="stack grow"><span className="small muted">Date</span>
+          <label className="stack grow"><span className="small muted">{t('progress.date')}</span>
             <input type="date" className="field" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
-          {field('Note (optional)', note, setNote)}
+          {field(t('progress.noteOptional'), note, setNote)}
         </div>
         {metric === 'weight' && parsed && parsed.reps !== null && parsed.reps > 1 && (
-          <p className="small muted" role="status">Estimated one-rep max: {formatKg(oneRepMax(parsed.value, parsed.reps))}</p>
+          <p className="small muted" role="status">{t('progress.estimatedMax', { weight: formatKg(oneRepMax(parsed.value, parsed.reps)) })}</p>
         )}
-        {metric === 'hold' && parsed && <p className="small muted" role="status">{formatSeconds(parsed.value)} held</p>}
-        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
+        {metric === 'hold' && parsed && <p className="small muted" role="status">{t('progress.held', { time: formatSeconds(parsed.value) })}</p>}
+        <RoundActions label={t('common.save')} disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -188,22 +189,22 @@ export const AddEntryDialog = ({ draft = {}, onClose }: { draft?: EntryDraft; on
 
 /** Lifts are charted by the one-rep max they imply. */
 const TrendChart = ({ entries, metric }: { entries: readonly ProgressEntry[]; metric: Metric }) => (
-  <LineChart height={120} label={`${METRIC_LABEL[metric]} trend over ${entries.length} entries`}
+  <LineChart height={120} label={t('progress.trend', { metric: metricLabel(metric), n: entries.length })}
     points={oldestFirst(entries).map((e) => ({ id: e.id, date: e.date, title: e.date, value: metric === 'weight' ? oneRepMax(e.value, e.reps ?? 1) : e.value }))} />
 );
 
 const EntryRow = ({ entry, isBest, onEdit, onDelete }: { entry: TrackedEntry; isBest: boolean; onEdit: () => void; onDelete: () => void }) => (
   <div className="list-item" style={{ cursor: 'default' }}>
     <div className="grow">
-      <div className="title">{describeEntry(entry)} {isBest && <span className="badge">Best</span>}</div>
+      <div className="title">{describeEntry(entry)} {isBest && <span className="badge">{t('progress.best')}</span>}</div>
       <div className="small muted">
         {[entry.date, impliedOneRepMax(entry), entry.note].filter(Boolean).join(' · ')}
       </div>
     </div>
-    {entry.workoutId ? <Link className="small" to={workoutPath(entry.date, entry.workoutId)} aria-label={`Workout of ${entry.date}`}>Workout</Link> : (
-      <ActionMenu label={`Options for ${describeEntry(entry)} on ${entry.date}`} actions={[
-        { label: 'Edit', onSelect: onEdit },
-        { label: 'Delete', danger: true, onSelect: onDelete },
+    {entry.workoutId ? <Link className="small" to={workoutPath(entry.date, entry.workoutId)} aria-label={t('progress.workoutOf', { date: entry.date })}>{t('progress.workout')}</Link> : (
+      <ActionMenu label={t('progress.optionsFor', { entry: describeEntry(entry), date: entry.date })} actions={[
+        { label: t('common.edit'), onSelect: onEdit },
+        { label: t('common.delete'), danger: true, onSelect: onDelete },
       ]} />
     )}
   </div>
@@ -220,8 +221,8 @@ const MetricSections = ({ entries }: { entries: readonly TrackedEntry[] }) => {
         const ofMetric = [...entries.filter((e) => e.metric === metric)].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
         const best = bestOf(entries, metric)!;
         return (
-          <section key={metric} className="card" aria-label={METRIC_LABEL[metric]}>
-            <div className="small muted">{METRIC_LABEL[metric]} · best</div>
+          <section key={metric} className="card" aria-label={metricLabel(metric)}>
+            <div className="small muted">{t('progress.metricBest', { metric: metricLabel(metric) })}</div>
             <div className="big-number">{describeEntry(best)}</div>
             <div className="small muted">{[best.date, impliedOneRepMax(best)].filter(Boolean).join(' · ')}</div>
             <TrendChart entries={ofMetric} metric={metric} />
@@ -233,7 +234,7 @@ const MetricSections = ({ entries }: { entries: readonly TrackedEntry[] }) => {
       })}
       {editing && <AddEntryDialog draft={{ edit: editing }} onClose={() => setEditing(null)} />}
       {deleting && (
-        <ConfirmDialog title="Delete entry?" message={`${describeEntry(deleting)} on ${deleting.date} will be removed.`} onClose={() => setDeleting(null)}
+        <ConfirmDialog title={t('progress.deleteTitle')} message={t('progress.deleteMessage', { entry: describeEntry(deleting), date: deleting.date })} onClose={() => setDeleting(null)}
           onConfirm={() => void repos.progress.delete(deleting.id)} />
       )}
     </>
@@ -244,7 +245,7 @@ const MetricSections = ({ entries }: { entries: readonly TrackedEntry[] }) => {
 const useExportAction = (title: string, entries: readonly ProgressEntry[]): FabAction => {
   const share = useShareFile();
   return {
-    label: 'Export as CSV', short: 'Export', icon: Icons.download, disabled: entries.length === 0,
+    label: t('progress.exportCsv'), short: t('progress.export'), icon: Icons.download, disabled: entries.length === 0,
     onSelect: () => void share(title, progressCsv(entries), CSV_FILE),
   };
 };
@@ -253,15 +254,15 @@ const useExportAction = (title: string, entries: readonly ProgressEntry[]): FabA
 export const ProgressTab = () => {
   const entries = useStream((c) => observeProgress(c.repos, today()));
   const [adding, setAdding] = useState(false);
-  const exportAll = useExportAction(`Progress ${today()}`, entries ?? []);
+  const exportAll = useExportAction(t('progress.exportTitle', { date: today() }), entries ?? []);
   if (!entries) return <Loading />;
   const groups = groupByExercise(entries);
   return (
     <>
       {groups.length === 0 ? (
-        <Empty>Nothing tracked yet.<br />Your workouts show up here by themselves. You can also log lifts, jumps, holds and runs.</Empty>
+        <Empty>{t('progress.nothingTracked')}<br />{t('progress.nothingTrackedAbout')}</Empty>
       ) : (
-        <section className="exercise-cards" aria-label="Progress">
+        <section className="exercise-cards" aria-label={t('progress.title')}>
           {groups.map((g: ExerciseProgress) => (
             <Link key={g.exerciseKey} to={`/progress/${encodeURIComponent(g.exerciseKey)}`} className="exercise-card">
               <span className="grow">
@@ -273,7 +274,7 @@ export const ProgressTab = () => {
           ))}
         </section>
       )}
-      <Fab label="Progress actions" actions={[{ label: 'Log progress', icon: Icons.record, onSelect: () => setAdding(true) }, exportAll]} />
+      <Fab label={t('progress.actions')} actions={[{ label: t('progress.log'), icon: Icons.record, onSelect: () => setAdding(true) }, exportAll]} />
       {adding && <AddEntryDialog onClose={() => setAdding(false)} />}
     </>
   );
@@ -287,17 +288,17 @@ export const ProgressScreen = () => {
   const all = useStream((c) => observeProgress(c.repos, today()));
   const entries = all?.filter((e) => e.exerciseKey === key);
   const latest = entries && newestFirst(entries)[0];
-  const exportThis = useExportAction(`${latest?.exerciseName ?? 'Exercise'} progress ${today()}`, entries ?? []);
+  const exportThis = useExportAction(t('progress.exportTitleOf', { name: latest?.exerciseName ?? t('progress.exercise'), date: today() }), entries ?? []);
   if (!entries) return <Loading />;
   if (!latest) {
-    return <><PageHeader back title="Progress" /><Empty>Nothing logged for this exercise.<br /><button className="link" onClick={() => navigate('/workouts?tab=progress', { replace: true })}>Back to progress</button></Empty></>;
+    return <><PageHeader back title={t('progress.title')} /><Empty>{t('progress.nothingLogged')}<br /><button className="link" onClick={() => navigate('/workouts?tab=progress', { replace: true })}>{t('progress.back')}</button></Empty></>;
   }
   return (
     <>
-      <PageHeader back title={latest.exerciseName} subtitle="Progress" />
-      {latest.catalogId && <p><Link to={`/exercises/${encodeURIComponent(latest.catalogId)}`}>How to do this exercise</Link></p>}
+      <PageHeader back title={latest.exerciseName} subtitle={t('progress.title')} />
+      {latest.catalogId && <p><Link to={`/exercises/${encodeURIComponent(latest.catalogId)}`}>{t('progress.howTo')}</Link></p>}
       <MetricSections entries={entries} />
-      <Fab label="Progress actions" actions={[{ label: 'Log progress', icon: Icons.record, onSelect: () => setAdding(true) }, exportThis]} />
+      <Fab label={t('progress.actions')} actions={[{ label: t('progress.log'), icon: Icons.record, onSelect: () => setAdding(true) }, exportThis]} />
       {adding && <AddEntryDialog draft={{ name: latest.exerciseName, catalogId: latest.catalogId }} onClose={() => setAdding(false)} />}
     </>
   );
@@ -312,18 +313,18 @@ export const ExerciseProgressSection = ({ name, catalogId }: { name: string; cat
   const bests = METRICS.flatMap((m) => bestOf(entries, m) ?? []);
   return (
     <>
-      <h2>Progress</h2>
-      <section className="card" aria-label="Progress">
-        {bests.length === 0 && <p className="muted">Nothing logged yet for this exercise.</p>}
+      <h2>{t('progress.title')}</h2>
+      <section className="card" aria-label={t('progress.title')}>
+        {bests.length === 0 && <p className="muted">{t('progress.nothingLoggedYet')}</p>}
         {bests.map((b) => (
           <div key={b.id} className="row between" style={{ margin: '6px 0' }}>
-            <span className="muted">{METRIC_LABEL[b.metric]}</span>
+            <span className="muted">{metricLabel(b.metric)}</span>
             <span><span className="title">{describeEntry(b)}</span> <span className="small muted">{b.date}</span></span>
           </div>
         ))}
         <div className="row" style={{ marginTop: 8 }}>
-          <button className="btn secondary" onClick={() => setAdding(true)}>Log progress</button>
-          {entries.length > 0 && <Link to={`/progress/${encodeURIComponent(catalogId)}`}>History</Link>}
+          <button className="btn secondary" onClick={() => setAdding(true)}>{t('progress.log')}</button>
+          {entries.length > 0 && <Link to={`/progress/${encodeURIComponent(catalogId)}`}>{t('progress.history')}</Link>}
         </div>
       </section>
       {adding && <AddEntryDialog draft={{ name, catalogId }} onClose={() => setAdding(false)} />}
@@ -335,10 +336,10 @@ export const ExerciseProgressSection = ({ name, catalogId }: { name: string; cat
 export const NewBestPrompt = ({ entry, onClose }: { entry: ProgressEntry; onClose: () => void }) => (
   <div className="card new-best" role="status">
     <div className="grow">
-      <div className="title">New best!</div>
+      <div className="title">{t('progress.newBest')}</div>
       <div>{entry.exerciseName}: {describeEntry(entry)}{impliedOneRepMax(entry) ? ` (${impliedOneRepMax(entry)})` : ''}</div>
-      <Link className="small" to={`/progress/${encodeURIComponent(entry.exerciseKey)}`}>See your progress</Link>
+      <Link className="small" to={`/progress/${encodeURIComponent(entry.exerciseKey)}`}>{t('progress.seeProgress')}</Link>
     </div>
-    <button className="icon-btn small-icon" aria-label="Dismiss new best" onClick={onClose}>×</button>
+    <button className="icon-btn small-icon" aria-label={t('progress.dismissNewBest')} onClick={onClose}>×</button>
   </div>
 );

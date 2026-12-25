@@ -1,5 +1,7 @@
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { t } from '../i18n';
 import { Day } from '../ui/Day';
 import { DietPlanScreen, Food } from '../ui/Diet';
 import { ExerciseDetail, ExercisePicker } from '../ui/Exercises';
@@ -19,7 +21,7 @@ import { Workouts } from '../ui/Workouts';
 
 interface Tab {
   readonly path: string;
-  readonly label: string;
+  readonly label: 'app.today' | 'app.workouts' | 'app.diet' | 'app.tracker' | 'app.profile';
   readonly icon: ReactNode;
 }
 
@@ -31,11 +33,11 @@ const Icon = ({ d }: { d: string }) => (
 
 /** The bottom bar, left to right. */
 const TABS: readonly Tab[] = [
-  { path: '/', label: 'Today', icon: <Icon d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /> },
-  { path: '/workouts', label: 'Workouts', icon: <Icon d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /> },
-  { path: '/food', label: 'Diet', icon: <Icon d="M7 2v8a3 3 0 0 0 3 3v9M7 2v6M4 2v6a3 3 0 0 0 3 3M17 2c-2 2-3 5-3 8s1 4 3 4v8" /> },
-  { path: '/tracker', label: 'Tracker', icon: <Icon d="M4 20V10M10 20V4M16 20v-8M22 20H2" /> },
-  { path: '/profile', label: 'Profile', icon: <Icon d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" /> },
+  { path: '/', label: 'app.today', icon: <Icon d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /> },
+  { path: '/workouts', label: 'app.workouts', icon: <Icon d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /> },
+  { path: '/food', label: 'app.diet', icon: <Icon d="M7 2v8a3 3 0 0 0 3 3v9M7 2v6M4 2v6a3 3 0 0 0 3 3M17 2c-2 2-3 5-3 8s1 4 3 4v8" /> },
+  { path: '/tracker', label: 'app.tracker', icon: <Icon d="M4 20V10M10 20V4M16 20v-8M22 20H2" /> },
+  { path: '/profile', label: 'app.profile', icon: <Icon d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" /> },
 ];
 
 /** A bug in one screen should show a message and a way out, not a blank page. */
@@ -54,20 +56,21 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
     if (!this.state.failed) return this.props.children;
     return (
       <div className="empty" role="alert">
-        <p>Something went wrong on this screen.</p>
-        <button className="btn" onClick={() => window.location.assign('/')}>Back to Today</button>
+        <p>{t('app.failed')}</p>
+        <button className="btn" onClick={() => window.location.assign('/')}>{t('app.backToToday')}</button>
       </div>
     );
   }
 }
 
 export const App = () => {
+  const { i18n } = useTranslation();
   // The tab bar belongs to the top-level screens; detail screens have a back button instead.
   const { pathname } = useLocation();
   const at = TABS.findIndex((t) => t.path === pathname);
   const showTabs = at !== -1;
   return (
-    <ToastProvider>
+    <ToastProvider key={i18n.language /* a new language draws every screen again */}>
       <div className={`app ${showTabs ? '' : 'no-tabs'}`}>
         <main className="screen">
           <ErrorBoundary>
@@ -95,12 +98,12 @@ export const App = () => {
           </ErrorBoundary>
         </main>
         {showTabs && (
-          <nav className="tabbar" aria-label="Main" style={{ '--at': at } as CSSProperties}>
+          <nav className="tabbar" aria-label={t('app.mainNavigation')} style={{ '--at': at } as CSSProperties}>
             <span className="tab-hump" aria-hidden="true"><svg viewBox="0 0 76 24"><path d="M0 18C12 18 15 13 19 9C24 4 30 0 38 0C46 0 52 4 57 9C61 13 64 18 76 18V24H0Z" /></svg></span>
             {TABS.map((tab) => (
               <NavLink key={tab.path} to={tab.path} end={tab.path === '/'} className="tab">
                 {tab.icon}
-                <span>{tab.label}</span>
+                <span>{t(tab.label)}</span>
               </NavLink>
             ))}
           </nav>

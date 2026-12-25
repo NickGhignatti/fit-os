@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { t } from '../i18n';
 
 /** The height of a row, as in .wheel of styles.css. */
 const ROW_PX = 40;
@@ -54,9 +55,9 @@ export const TimeWheel = ({ label, value, step = 1, onChange }: { label: string;
   const [secondRows] = useState(() => upTo(60, step, seconds));
   return (
     <div className="time-wheel" role="group" aria-label={label}>
-      <WheelColumn label="Minutes" values={minuteRows} value={minutes} onChange={(m) => onChange(m * 60 + seconds)} />
+      <WheelColumn label={t('training.minutes')} values={minuteRows} value={minutes} onChange={(m) => onChange(m * 60 + seconds)} />
       <span className="wheel-colon" aria-hidden="true">:</span>
-      <WheelColumn label="Seconds" values={secondRows} value={seconds} onChange={(s) => onChange(minutes * 60 + s)} />
+      <WheelColumn label={t('training.seconds')} values={secondRows} value={seconds} onChange={(s) => onChange(minutes * 60 + s)} />
     </div>
   );
 };

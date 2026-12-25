@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useContainer } from '../app/hooks';
 import { setStopwatch } from '../domain/useCases';
 import { doneSetsOf, elapsedOn, stopwatchOf, totalSetsOf, type Workout } from '../domain/workout';
+import { t } from '../i18n';
 import { beep } from './alerts';
 import { clockTime, elapsedTime } from './format';
 import { Icons, PlayIcon } from './kit';
@@ -66,14 +67,14 @@ export const RestTimer = ({ rest, label, onChange }: { rest: Rest; label: string
   return (
     <div className={`rest-timer ${over ? 'over' : ''}`} role="timer" aria-label={label}>
       <div className="grow">
-        <div className="rest-label">{over ? 'Rest over' : label}</div>
-        <div className="rest-time">{over ? 'Go on' : clockTime(left)}</div>
+        <div className="rest-label">{over ? t('training.restOver') : label}</div>
+        <div className="rest-time">{over ? t('training.goOn') : clockTime(left)}</div>
       </div>
       {!over && <>
-        <button className="rest-btn" aria-label="15 seconds less" onClick={() => shift(-15)}>−15</button>
-        <button className="rest-btn" aria-label="15 seconds more" onClick={() => shift(15)}>+15</button>
+        <button className="rest-btn" aria-label={t('training.less15')} onClick={() => shift(-15)}>−15</button>
+        <button className="rest-btn" aria-label={t('training.more15')} onClick={() => shift(15)}>+15</button>
       </>}
-      <button className="rest-btn" aria-label={over ? 'Close timer' : 'Skip rest'} onClick={() => onChange(null)}>{over ? '✓' : 'Skip'}</button>
+      <button className="rest-btn" aria-label={t(over ? 'training.closeTimer' : 'training.skipRest')} onClick={() => onChange(null)}>{over ? '✓' : t('training.skip')}</button>
       <span className="rest-bar" style={{ width: `${Math.min(100, (left / (rest.total * 1000)) * 100)}%` }} />
     </div>
   );
@@ -100,13 +101,13 @@ export const SessionClock = ({ workout }: { workout: Workout }) => {
   const act = (action: 'start' | 'stop' | 'reset') => void setStopwatch(repos, workout.id, action);
   return (
     <div className={`stopwatch ${running ? 'running' : ''} ${finished ? 'finished' : ''}`}>
-      <div role="timer" aria-label="Workout time">
-        <div className="stopwatch-label">{finished ? 'Finished in' : !running && ms > 0 ? 'Stopped' : 'Workout time'}</div>
+      <div role="timer" aria-label={t('training.time')}>
+        <div className="stopwatch-label">{t(finished ? 'training.finishedIn' : !running && ms > 0 ? 'training.stopped' : 'training.time')}</div>
         <div className="stopwatch-time">{elapsedTime(ms)}</div>
       </div>
       <div className="stopwatch-controls">
-        <button className="stopwatch-btn" aria-label="Reset stopwatch" disabled={ms === 0} onClick={() => act('reset')}>{Icons.reset}</button>
-        <button className="stopwatch-btn main" aria-label={running ? 'Stop stopwatch' : ms > 0 ? 'Resume stopwatch' : 'Start stopwatch'}
+        <button className="stopwatch-btn" aria-label={t('training.resetStopwatch')} disabled={ms === 0} onClick={() => act('reset')}>{Icons.reset}</button>
+        <button className="stopwatch-btn main" aria-label={t(running ? 'training.stopStopwatch' : ms > 0 ? 'training.resumeStopwatch' : 'training.startStopwatch')}
           onClick={() => act(running ? 'stop' : 'start')}>{running ? Icons.pause : <PlayIcon />}</button>
       </div>
     </div>

@@ -6,8 +6,9 @@ import { addDays, mondayOnOrBefore, type LocalDate } from '../domain/plan';
 import { weightChange, type WeightEntry } from '../domain/profile';
 import { FIRST_DAY, setsPerMuscle, trainingStats } from '../domain/trainingHistory';
 import { doneSetsOf, type Workout } from '../domain/workout';
+import { language, t } from '../i18n';
 import { workoutPath } from './Day';
-import { MUSCLE_LABEL, dateTitle, formatKg, today } from './format';
+import { muscleLabel, dateTitle, formatKg, formatWeight, today } from './format';
 import { Icons, Segmented } from './kit';
 import { MuscleMap, levelsBySets, useMuscleLookup } from './MuscleMap';
 
@@ -30,15 +31,15 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
   const first = addDays(mondayOnOrBefore(date), -7 * (WEEKS - 1));
   const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(first, i)).filter((d) => d <= date);
   const trained = days.filter((d) => (sets.get(d) ?? 0) > 0).length;
-  const months = days.flatMap((d, i) => (i % 7 === 0 && d.slice(8) <= '07' ? [{ week: i / 7, name: new Date(`${d}T00:00:00Z`).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) }] : []));
-  const setsLabel = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
+  const months = days.flatMap((d, i) => (i % 7 === 0 && d.slice(8) <= '07' ? [{ week: i / 7, name: new Date(`${d}T00:00:00Z`).toLocaleString(language(), { month: 'short', timeZone: 'UTC' }) }] : []));
+  const setsLabel = (n: number) => t('progress.sets', { count: n });
   const logged = workouts.filter((w) => w.date === selected);
   return (
-    <section className="card" aria-label="Activity">
-      <div><span className="title">Activity</span> <span className="small muted">last 12 months · by sets done</span></div>
+    <section className="card" aria-label={t('progress.activity')}>
+      <div><span className="title">{t('progress.activity')}</span> <span className="small muted">{t('progress.activityAbout')}</span></div>
       <div className="activity-scroll" ref={scroller}>
         <svg className="activity" width={GRID_WIDTH} height={GRID_HEIGHT} viewBox={`-1.5 -16 ${GRID_WIDTH} ${GRID_HEIGHT}`} role="img"
-          aria-label={`Trained on ${trained} ${trained === 1 ? 'day' : 'days'} in the last 12 months`}>
+          aria-label={t('progress.trainedDays', { count: trained })}>
           {months.map((m) => <text key={m.week} x={m.week * PITCH} y={-5}>{m.name}</text>)}
           {days.map((d, i) => (
             <rect key={d} data-date={d} className={`step-${stepOf(sets.get(d) ?? 0)} ${d === selected ? 'selected' : ''}`} x={Math.floor(i / 7) * PITCH} y={(i % 7) * PITCH}
@@ -49,12 +50,12 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
         </svg>
       </div>
       <div className="activity-legend small muted" aria-hidden="true">
-        Fewer sets{[0, 1, 2, 3].map((s) => <svg key={s} className="activity" width="12" height="12"><rect className={`step-${s}`} width="12" height="12" rx="3" /></svg>)}More sets
+        {t('progress.fewerSets')}{[0, 1, 2, 3].map((s) => <svg key={s} className="activity" width="12" height="12"><rect className={`step-${s}`} width="12" height="12" rx="3" /></svg>)}{t('progress.moreSets')}
       </div>
       <div className="activity-day">
-        <input type="date" className="field" aria-label="Day" value={selected} max={date} onChange={(e) => e.target.value && setSelected(e.target.value)} />
+        <input type="date" className="field" aria-label={t('progress.day')} value={selected} max={date} onChange={(e) => e.target.value && setSelected(e.target.value)} />
         <span className="small muted grow">
-          {logged.length === 0 ? 'No workouts' : logged.map((w) => <Link key={w.id} to={workoutPath(w.date, w.id)}>{w.title} · {setsLabel(doneSetsOf(w))}</Link>)}
+          {logged.length === 0 ? t('progress.noWorkouts') : logged.map((w) => <Link key={w.id} to={workoutPath(w.date, w.id)}>{w.title} · {setsLabel(doneSetsOf(w))}</Link>)}
         </span>
       </div>
     </section>
@@ -62,7 +63,7 @@ const ActivityGrid = ({ workouts, date }: { workouts: readonly Workout[]; date: 
 };
 
 type Span = '7' | '30' | '90' | 'all';
-const SPANS: readonly { value: Span; label: string }[] = [{ value: '7', label: 'Week' }, { value: '30', label: '30d' }, { value: '90', label: '90d' }, { value: 'all', label: 'All' }];
+const SPANS = [{ value: '7', label: 'progress.span.week' }, { value: '30', label: 'progress.span.days30' }, { value: '90', label: 'progress.span.days90' }, { value: 'all', label: 'progress.span.all' }] as const;
 
 /** Which muscles got how many sets, on the body and as a list, and which got none. */
 const MuscleBalance = ({ workouts, date }: { workouts: readonly Workout[]; date: LocalDate }) => {
@@ -75,19 +76,19 @@ const MuscleBalance = ({ workouts, date }: { workouts: readonly Workout[]; date:
   const most = ranked[0]?.[1] ?? 1;
   const untrained = MUSCLES.filter((m) => !sets.has(m));
   return (
-    <section className="card" aria-label="Muscle balance">
-      <div style={{ marginBottom: 10 }}><span className="title">Muscle balance</span> <span className="small muted">by sets worked</span></div>
-      <Segmented<Span> label="Period" value={span} onChange={setSpan} options={SPANS} />
-      <MuscleMap label={span === 'all' ? 'Sets per muscle, all time' : `Sets per muscle, last ${span} days`} levels={levelsBySets(sets)} />
-      {ranked.length === 0 ? <p className="small muted">No sets of library exercises in this period.</p> : (
+    <section className="card" aria-label={t('progress.balance')}>
+      <div style={{ marginBottom: 10 }}><span className="title">{t('progress.balance')}</span> <span className="small muted">{t('progress.balanceAbout')}</span></div>
+      <Segmented<Span> label={t('progress.period')} value={span} onChange={setSpan} options={SPANS.map((s) => ({ value: s.value, label: t(s.label) }))} />
+      <MuscleMap label={span === 'all' ? t('progress.setsAllTime') : t('progress.setsLastDays', { days: span })} levels={levelsBySets(sets)} />
+      {ranked.length === 0 ? <p className="small muted">{t('progress.noSetsInPeriod')}</p> : (
         <>
           <ul className="muscle-sets">
             {ranked.map(([m, n]) => (
-              <li key={m}><span>{MUSCLE_LABEL[m]}</span><span className="progress" aria-hidden="true"><span style={{ width: `${(n / most) * 100}%` }} /></span><b>{n}</b></li>
+              <li key={m}><span>{muscleLabel(m)}</span><span className="progress" aria-hidden="true"><span style={{ width: `${(n / most) * 100}%` }} /></span><b>{formatWeight(n)}</b></li>
             ))}
           </ul>
-          {untrained.length > 0 && <p className="small muted">Not trained: {untrained.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>}
-          <p className="small muted">Sets done. A muscle that only helps counts half.</p>
+          {untrained.length > 0 && <p className="small muted">{t('progress.notTrained', { muscles: untrained.map((m) => muscleLabel(m)).join(', ') })}</p>}
+          <p className="small muted">{t('progress.halfCount')}</p>
         </>
       )}
     </section>
@@ -106,11 +107,11 @@ export const TrainingOverview = ({ weights }: { weights: readonly WeightEntry[] 
   );
   return (
     <>
-      <section className="stats" aria-label="Your training">
-        {tile(Icons.workout, 'Workouts', String(stats.sessions))}
-        {tile(Icons.calendar, 'This month', String(stats.thisMonth))}
-        {tile(Icons.flame, 'Week streak', String(stats.streak))}
-        {tile(Icons.weight, 'Weight 30d', change === null ? '–' : `${change > 0 ? '+' : ''}${formatKg(change)}`)}
+      <section className="stats" aria-label={t('progress.yourTraining')}>
+        {tile(Icons.workout, t('progress.workouts'), String(stats.sessions))}
+        {tile(Icons.calendar, t('progress.thisMonth'), String(stats.thisMonth))}
+        {tile(Icons.flame, t('progress.weekStreak'), String(stats.streak))}
+        {tile(Icons.weight, t('progress.weight30'), change === null ? '–' : `${change > 0 ? '+' : ''}${formatKg(change)}`)}
       </section>
       <ActivityGrid workouts={workouts} date={date} />
       {stats.sessions > 0 && <MuscleBalance workouts={workouts} date={date} />}

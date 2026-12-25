@@ -11,7 +11,8 @@ import {
 } from '../domain/photoFoods';
 import { addDays } from '../domain/plan';
 import { observeCalorieDay } from '../domain/useCases';
-import { DEFAULT_MEALS, formatKcal, formatMacros, mealNamesOf, parseNumber } from './format';
+import { t } from '../i18n';
+import { DEFAULT_MEALS, formatKcal, formatMacros, mealLabel, mealNamesOf, parseNumber } from './format';
 import { useAsync } from './hooks';
 import { Empty, EnergyCard, Icons, Modal, PageHeader, useDebounced } from './kit';
 import { readSharing, writeSharing } from './sharing';
@@ -49,18 +50,18 @@ const PhotoTiles = ({ again, onFile }: { again: boolean; onFile: (e: ChangeEvent
     <label className="photo-tile primary">
       <span className="photo-tile-icon">{Icons.camera}</span>
       <span className="grow">
-        <span className="photo-tile-title">{again ? 'Take another photo' : 'Take a photo'}</span>
-        <span className="photo-tile-hint">Point the camera at your plate</span>
+        <span className="photo-tile-title">{t(again ? 'photo.takeAnother' : 'photo.take')}</span>
+        <span className="photo-tile-hint">{t('photo.takeHint')}</span>
       </span>
-      <input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo" onChange={onFile} />
+      <input type="file" accept="image/*" capture="environment" hidden aria-label={t('photo.take')} onChange={onFile} />
     </label>
     <label className="photo-tile">
       <span className="photo-tile-icon">{Icons.gallery}</span>
       <span className="grow">
-        <span className="photo-tile-title">Choose a photo</span>
-        <span className="photo-tile-hint">One you already took, from your gallery</span>
+        <span className="photo-tile-title">{t('photo.choose')}</span>
+        <span className="photo-tile-hint">{t('photo.chooseHint')}</span>
       </span>
-      <input type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={onFile} />
+      <input type="file" accept="image/*" hidden aria-label={t('photo.choose')} onChange={onFile} />
     </label>
   </div>
 );
@@ -72,21 +73,21 @@ const AddFoodDialog = ({ onPick, onClose }: { onPick: (food: FoodItem) => void; 
   const debounced = useDebounced(query.trim());
   const found = useAsync(() => (debounced ? searchFoods(repos, debounced) : Promise.resolve([])), [debounced]);
   return (
-    <Modal title="Add a food" onClose={onClose}>
+    <Modal title={t('photo.addFood')} onClose={onClose}>
       <div className="stack">
-        <input className="field" type="search" autoFocus value={query} placeholder="Search, e.g. pane, mela" aria-label="Search foods"
+        <input className="field" type="search" autoFocus value={query} placeholder={t('photo.searchHint')} aria-label={t('food.searchFoods')}
           onChange={(e) => setQuery(e.target.value)} />
         {found.state === 'ready' && found.value.length > 0 && (
           <div className="card">
             {found.value.slice(0, 20).map((food) => (
               <button key={food.id} className="menu-item" onClick={() => { onPick(food); onClose(); }}>
                 <span className="title">{food.name}</span><br />
-                <span className="small muted">{formatKcal(food.per100g.kcal)} per 100 g</span>
+                <span className="small muted">{t('food.per100g', { kcal: formatKcal(food.per100g.kcal) })}</span>
               </button>
             ))}
           </div>
         )}
-        {found.state === 'ready' && debounced && found.value.length === 0 && <p className="muted">No foods match.</p>}
+        {found.state === 'ready' && debounced && found.value.length === 0 && <p className="muted">{t('food.noMatch')}</p>}
       </div>
     </Modal>
   );
@@ -103,28 +104,28 @@ const PlateRow = ({ item, model, onChange, onSwap, onRemove }: {
       <div className="row between">
         <div className="grow">
           <div className="title">{item.name}</div>
-          <div className="small muted">{single ? item.parts[0]!.food.name : `${item.parts.length} ingredients`}</div>
+          <div className="small muted">{single ? item.parts[0]!.food.name : t('photo.ingredientCount', { count: item.parts.length })}</div>
         </div>
-        <button className="icon-btn" aria-label={`Remove ${item.name}`} onClick={onRemove}>{Icons.close}</button>
+        <button className="icon-btn" aria-label={t('photo.remove', { food: item.name })} onClick={onRemove}>{Icons.close}</button>
       </div>
       <div className="row between plate-amount">
-        <GramsField label={`Grams of ${item.name}`} grams={itemGrams(item)} onChange={(g) => onChange(withTotalGrams(item, g))} />
+        <GramsField label={t('photo.gramsOf', { food: item.name })} grams={itemGrams(item)} onChange={(g) => onChange(withTotalGrams(item, g))} />
         <span className="small"><span className="title">{formatKcal(nutrients.kcal)}</span> <span className="muted">· {formatMacros(nutrients)}</span></span>
       </div>
       {!single && (
         <details className="plate-parts">
-          <summary className="small muted">Ingredients</summary>
+          <summary className="small muted">{t('photo.ingredients')}</summary>
           {item.parts.map((part, i) => (
             <div key={part.food.id} className="row between">
               <span className="small grow">{part.food.name}</span>
-              <GramsField label={`Grams of ${part.food.name}`} grams={part.grams} onChange={(g) => onChange(withPartGrams(item, i, g))} />
+              <GramsField label={t('photo.gramsOf', { food: part.food.name })} grams={part.grams} onChange={(g) => onChange(withPartGrams(item, i, g))} />
             </div>
           ))}
         </details>
       )}
       {item.alternatives.length > 0 && (
-        <div className="pills plate-alternatives" role="group" aria-label={`Not ${item.name}?`}>
-          <span className="small muted">Not right?</span>
+        <div className="pills plate-alternatives" role="group" aria-label={t('photo.notFood', { food: item.name })}>
+          <span className="small muted">{t('photo.notRight')}</span>
           {item.alternatives.map((c) => (
             <button key={c} className="pill" onClick={() => onSwap(c)}>{model.classes[c]!.name}</button>
           ))}
@@ -158,7 +159,7 @@ export const PhotoFoods = () => {
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  if (!date) return <Empty>Choose a day to log the meal on from the Tracker.</Empty>;
+  if (!date) return <Empty>{t('photo.chooseDay')}</Empty>;
 
   const itemOf = async (model: RecogniserModel, classIndex: number, scale: number, alternatives: readonly number[], key = newId()): Promise<PlateItem | null> => {
     const foodClass = model.classes[classIndex]!;
@@ -178,7 +179,7 @@ export const PhotoFoods = () => {
       setItems(found.filter((i): i is PlateItem => i !== null));
       setPhase({ kind: 'ready', model });
     } catch {
-      setPhase({ kind: 'failed', message: "Couldn't look at the photo. The first time needs a connection; then try again." });
+      setPhase({ kind: 'failed', message: t('photo.failed') });
     }
   };
 
@@ -218,68 +219,61 @@ export const PhotoFoods = () => {
 
   return (
     <>
-      <PageHeader back title={`Photo of ${meal || 'a meal'}`} />
+      <PageHeader back title={meal ? t('photo.titleMeal', { meal: mealLabel(meal) }) : t('photo.title')} />
       {meals.length > 1 && (
-        <div className="pills" role="radiogroup" aria-label="Meal">
+        <div className="pills" role="radiogroup" aria-label={t('food.meal')}>
           {meals.map((name) => (
             <button key={name} role="radio" aria-checked={name === meal} className={`pill ${name === meal ? 'on' : ''}`}
               onClick={() => setParams({ date, meal: name }, { replace: true })}>
-              {name}
+              {mealLabel(name)}
             </button>
           ))}
         </div>
       )}
 
-      {preview && <img className="photo-preview" src={preview} alt="Your meal" />}
+      {preview && <img className="photo-preview" src={preview} alt={t('photo.yourMeal')} />}
 
       {(phase.kind === 'pick' || phase.kind === 'failed') && <PhotoTiles again={phase.kind === 'failed'} onFile={onFile} />}
       {phase.kind === 'pick' && photoContributions && sharing === null && (
-        <section className="card stack" aria-label="Help improve recognition">
-          <div className="title">Help the app recognise more foods?</div>
-          <p className="small muted">
-            When you log a meal from a photo, a small copy of the photo and the foods you confirmed are sent to us, with no
-            name, account or location. We use them only to teach the food recogniser, and never publish them. You can stop
-            at any time in Settings.
-          </p>
+        <section className="card stack" aria-label={t('photo.helpImprove')}>
+          <div className="title">{t('photo.helpTitle')}</div>
+          <p className="small muted">{t('photo.helpAbout')}</p>
           <div className="actions">
-            <button className="btn secondary" onClick={() => { writeSharing('meal-photos', 'no'); setSharing('no'); }}>No thanks</button>
-            <button className="btn" onClick={() => { writeSharing('meal-photos', 'yes'); setSharing('yes'); }}>Yes, share</button>
+            <button className="btn secondary" onClick={() => { writeSharing('meal-photos', 'no'); setSharing('no'); }}>{t('photo.noThanks')}</button>
+            <button className="btn" onClick={() => { writeSharing('meal-photos', 'yes'); setSharing('yes'); }}>{t('photo.yesShare')}</button>
           </div>
         </section>
       )}
       {phase.kind === 'pick' && (
         <p className="small muted">
-          {photoContributions && sharing === 'yes'
-            ? 'The photo is looked at on this phone. When you log the meal, a small copy and the foods you confirmed are shared to improve recognition.'
-            : 'The photo is looked at on this phone and never sent anywhere.'}{' '}
-          You check every food and weight before anything is logged.
+          {t(photoContributions && sharing === 'yes' ? 'photo.aboutShared' : 'photo.aboutPrivate')}
         </p>
       )}
       {phase.kind === 'working' && (
         <p className="muted" role="status">
-          {phase.progress === null || phase.progress >= 1 ? 'Looking at your meal…' : `Getting the food recogniser ready, once only… ${Math.round(phase.progress * 100)}%`}
+          {phase.progress === null || phase.progress >= 1 ? t('photo.looking') : t('photo.gettingReady', { percent: Math.round(phase.progress * 100) })}
         </p>
       )}
       {phase.kind === 'failed' && <p className="muted" role="alert">{phase.message}</p>}
 
       {phase.kind === 'ready' && (
         <>
-          <EnergyCard label="This meal" eaten={plateNutrients(items)} goal={undefined}>
-            <span>The weights are a guess from the photo: check them below.</span>
+          <EnergyCard label={t('photo.thisMeal')} eaten={plateNutrients(items)} goal={undefined}>
+            <span>{t('photo.guess')}</span>
           </EnergyCard>
-          <h2>Found in the photo</h2>
-          {items.length === 0 && <p className="muted">No food recognised. Add what you ate by hand.</p>}
+          <h2>{t('photo.found')}</h2>
+          {items.length === 0 && <p className="muted">{t('photo.nothingFound')}</p>}
           {items.map((item) => (
             <PlateRow key={item.key} item={item} model={phase.model}
               onChange={(next) => setItems((list) => list.map((i) => (i.key === item.key ? next : i)))}
               onSwap={(c) => void swap(phase.model, item, c)}
               onRemove={() => setItems((list) => list.filter((i) => i.key !== item.key))} />
           ))}
-          <button className="btn secondary plate-add" onClick={() => setAdding(true)}>{Icons.plus} Add a food</button>
-          <p className="small muted">Nutrition: CREA tables.</p>
+          <button className="btn secondary plate-add" onClick={() => setAdding(true)}>{Icons.plus} {t('photo.addFood')}</button>
+          <p className="small muted">{t('photo.source')}</p>
           <div className="actions">
             <button className="btn" disabled={count === 0} onClick={() => void save(phase.model)}>
-              Log {count} {count === 1 ? 'food' : 'foods'}{meal ? ` to ${meal}` : ''}
+              {meal ? t('photo.logTo', { count, meal: mealLabel(meal) }) : t('photo.log', { count })}
             </button>
           </div>
           <PhotoTiles again onFile={onFile} />

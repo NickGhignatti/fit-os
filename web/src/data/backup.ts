@@ -44,10 +44,6 @@ const backupSchema = z.object({
 
 export type Backup = z.infer<typeof backupSchema>;
 
-/** What a backup holds, in words, for the user to recognise it. */
-export const backupSummary = ({ data: d }: Backup): string =>
-  `${d.trainingPlans.length} workout plans, ${d.dietPlans.length} diets, ${d.workouts.length} workouts, ${d.foodLogDays.length} food-log days and ${d.weights.length} weigh-ins`;
-
 export const exportBackup = async (store: Store, now: () => Date = () => new Date()): Promise<Backup> => {
   const docs = store.direct;
   return {

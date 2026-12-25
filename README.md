@@ -25,6 +25,13 @@ mise exec -- npm test
 mise exec -- npm run typecheck
 ```
 
+## Languages
+
+English and Italian, chosen in Settings. Every text people see is in both `web/src/i18n/en.json` and
+`web/src/i18n/it.json`, and is shown with `t('area.key')`. A test fails when one of them lacks a text.
+Stored data is not translated: the usual meals are saved as `Breakfast`, `Lunch`, `Snack` and `Dinner`,
+and only shown in the language in use.
+
 ## How it runs
 
 ```mermaid

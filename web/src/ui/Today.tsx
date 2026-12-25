@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trans } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { mealNutrients } from '../domain/diet';
@@ -6,8 +7,9 @@ import { clockNow, mealAt } from '../domain/mealTime';
 import type { WidgetSlot } from '../domain/profile';
 import { observeCalorieDay, observeDailyTargets, observeDayAgenda, observeTrainingWeeks, startPlannedSession } from '../domain/useCases';
 import { doneSetsOf, totalSetsOf } from '../domain/workout';
+import { t } from '../i18n';
 import { workoutPath } from './Day';
-import { DEFAULT_MEALS, dateTitle, formatKcal, mealNamesOf, today } from './format';
+import { DEFAULT_MEALS, dateTitle, formatKcal, mealLabel, mealNamesOf, today } from './format';
 import { Carousel, EnergyCard, Fab, Icons, Loading, PageHeader, PlayIcon } from './kit';
 import { SessionMuscles } from './MuscleMap';
 import { NextMealWidget, foodWidgets } from './FoodWidgets';
@@ -69,30 +71,30 @@ export const Today = () => {
     ...unfinished.map((w) => ({ title: w.title, card: (
       <div key={w.id} className="session">
         <div className="grow">
-          <div className="eyebrow">In progress</div>
+          <div className="eyebrow">{t('today.inProgress')}</div>
           <div className="session-title">{w.title}</div>
-          <div className="session-meta">{doneSetsOf(w)} of {totalSetsOf(w)} sets done</div>
+          <div className="session-meta">{t('today.setsDone', { done: doneSetsOf(w), total: totalSetsOf(w) })}</div>
           <div className="session-bar"><span style={{ width: `${percentOf({ done: doneSetsOf(w), total: totalSetsOf(w) })}%` }} /></div>
         </div>
         <div className="session-side">
           <SessionMuscles exercises={w.exercises} />
-          <Link className="play" aria-label={`Continue ${w.title}`} to={workoutPath(date, w.id)}><PlayIcon /></Link>
+          <Link className="play" aria-label={t('today.continue', { title: w.title })} to={workoutPath(date, w.id)}><PlayIcon /></Link>
         </div>
       </div>
     ) })),
     ...agenda.pendingSessions.map((session) => ({ title: session.title, card: (
       <div key={session.planId} className="session">
         <div className="grow">
-          <div className="eyebrow">Up next</div>
+          <div className="eyebrow">{t('today.upNext')}</div>
           <div className="session-title">{session.title}</div>
           <div className="session-meta">
-            {session.exercises.length} {session.exercises.length === 1 ? 'exercise' : 'exercises'} · {session.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
+            {t('today.sessionMeta', { count: session.exercises.length, sets: session.exercises.reduce((n, e) => n + e.sets.length, 0) })}
           </div>
           <div className="session-names">{session.exercises.map((e) => e.name).join(' · ')}</div>
         </div>
         <div className="session-side">
           <SessionMuscles exercises={session.exercises} />
-          <button className="play" aria-label={`Start ${session.title}`}
+          <button className="play" aria-label={t('today.start', { title: session.title })}
             onClick={() => void startPlannedSession(repos, date, session.planId).then((id) => id && navigate(workoutPath(date, id)))}>
             <PlayIcon />
           </button>
@@ -103,16 +105,16 @@ export const Today = () => {
 
   const training = (
     <>
-      <h2>Training</h2>
+      <h2>{t('today.training')}</h2>
       {nothingToDo ? (
         <div className="card today-done">
           <span className="done-mark"><CheckIcon /></span>
-          <span>Training done for today.</span>
+          <span>{t('today.trainingDone')}</span>
         </div>
       ) : (
-        <section className="today-todo" aria-label="Training to do">
+        <section className="today-todo" aria-label={t('today.trainingToDo')}>
           {sessions.length === 1 ? sessions[0]!.card : (
-            <Carousel label="Sessions to do" titles={sessions.map((s) => s.title)} index={Math.min(slide, sessions.length - 1)} onIndex={setSlide}>
+            <Carousel label={t('today.sessionsToDo')} titles={sessions.map((s) => s.title)} index={Math.min(slide, sessions.length - 1)} onIndex={setSlide}>
               {sessions.map((s) => s.card)}
             </Carousel>
           )}
@@ -123,9 +125,9 @@ export const Today = () => {
 
   const restDay = (
     <>
-      <h2>Training</h2>
-      <section className="card rest-day" aria-label="Rest day">
-        <div className="eyebrow">Rest day</div>
+      <h2>{t('today.training')}</h2>
+      <section className="card rest-day" aria-label={t('today.restDay')}>
+        <div className="eyebrow">{t('today.restDay')}</div>
         <p className="rest-quote">{restQuoteFor(date)}</p>
       </section>
     </>
@@ -134,10 +136,10 @@ export const Today = () => {
   const meals = (
     <>
       <div className="section-head">
-        <h2>Meals</h2>
-        <span className="small muted">{loggedMeals} of {calories.meals.length} logged</span>
+        <h2>{t('today.meals')}</h2>
+        <span className="small muted">{t('today.mealsLogged', { done: loggedMeals, total: calories.meals.length })}</span>
       </div>
-      <section className="card" aria-label="Nutrition checklist">
+      <section className="card" aria-label={t('today.checklist')}>
         <ol className="timeline">
           {calories.meals.map((meal) => {
             const logged = meal.entries.length > 0;
@@ -146,9 +148,9 @@ export const Today = () => {
               <li key={meal.name} className={logged ? 'logged' : meal === nextMeal ? 'next' : ''}>
                 <span className="dot">{logged && <CheckIcon />}</span>
                 <div className="grow">
-                  <div className="title">{meal.name}</div>
+                  <div className="title">{mealLabel(meal.name)}</div>
                   <div className="small muted">
-                    {logged ? 'Logged' : planned ? `${formatKcal(planned.kcal)} planned` : 'Pending'}
+                    {logged ? t('today.logged') : planned ? t('today.planned', { kcal: formatKcal(planned.kcal) }) : t('today.pending')}
                   </div>
                 </div>
                 <span className="meal-side">{logged ? formatKcal(meal.eaten.kcal) : meal.planned?.time ?? ''}</span>
@@ -162,37 +164,37 @@ export const Today = () => {
 
   return (
     <div className="today">
-      <PageHeader title="Today" subtitle={dateTitle(date)} actions={<WhatsNew />} />
+      <PageHeader title={t('app.today')} subtitle={dateTitle(date)} actions={<WhatsNew />} />
 
-      <WidgetBoard label="Widgets" kinds={[
+      <WidgetBoard label={t('today.widgets')} kinds={[
         {
-          id: 'energy', group: 'Food', title: 'Energy', description: 'Calories and macros eaten against your goal', sizes: ['full', 'half'],
+          id: 'energy', group: 'Food', title: t('widgets.title.energy'), description: t('widgets.about.energy'), sizes: ['full', 'half'],
           render: () => (
-            <EnergyCard label="Energy consumed" eaten={calories.eaten} goal={targets?.kcal} macroGoals={targets ?? undefined}>
-              <span><button className="link" onClick={() => setTargeting(true)}>Set your daily targets</button> to see what is left.</span>
+            <EnergyCard label={t('energy.consumed')} eaten={calories.eaten} goal={targets?.kcal} macroGoals={targets ?? undefined}>
+              <span><Trans i18nKey="today.setTargets" t={t} components={{ open: <button className="link" onClick={() => setTargeting(true)} /> }} /></span>
             </EnergyCard>
           ),
         },
-        { id: 'training', group: 'Training', title: 'Training', description: 'The sessions left to do today, or a rest-day note', sizes: ['full', 'half'], render: () => (trainsToday ? training : restDay) },
+        { id: 'training', group: 'Training', title: t('widgets.title.training'), description: t('widgets.about.training'), sizes: ['full', 'half'], render: () => (trainsToday ? training : restDay) },
         {
-          id: 'meals', group: 'Food', title: 'Meals', description: 'Your diet’s meals for today, ticked off as you log them; just the next one when small', sizes: ['full', 'half'],
+          id: 'meals', group: 'Food', title: t('widgets.title.meals'), description: t('widgets.about.meals'), sizes: ['full', 'half'],
           render: (size) => (!eatsByPlan ? null : size === 'full' ? meals : <NextMealWidget meal={mealsLeft[0]} />),
         },
         ...trainingWidgets(weeks, date),
         ...foodWidgets({ date, day: calories, goals: targets ?? undefined, link: foodLink }),
         {
-          id: 'composition', group: 'Body', title: 'Body composition', description: 'Lean mass, muscle, water and fat on the figure', sizes: ['full'],
+          id: 'composition', group: 'Body', title: t('widgets.title.composition'), description: t('widgets.about.composition'), sizes: ['full'],
           render: () => <CompositionCard entries={weights} onLog={() => setWeighing(true)} />,
         },
         ...metricWidgets(weights),
       ]} slots={profile?.layout?.today ?? DEFAULT_TODAY}
         onChange={(today) => { if (profile) void repos.profile.saveProfile({ ...profile, layout: { ...profile.layout, today } }); }} />
 
-      <Fab label="Log food or weight" actions={[
-        { label: 'Search food', icon: Icons.search, onSelect: () => navigate(foodLink()) },
-        { label: 'Scan barcode', icon: Icons.scan, onSelect: () => navigate(foodLink('&scan=1')) },
-        { label: 'Photo of meal', icon: Icons.camera, onSelect: () => navigate(foodLink().replace('/food/pick', '/food/photo')) },
-        { label: 'Log weight', icon: Icons.weight, onSelect: () => setWeighing(true) },
+      <Fab label={t('today.log')} actions={[
+        { label: t('today.searchFood'), icon: Icons.search, onSelect: () => navigate(foodLink()) },
+        { label: t('today.scanBarcode'), icon: Icons.scan, onSelect: () => navigate(foodLink('&scan=1')) },
+        { label: t('today.photoOfMeal'), icon: Icons.camera, onSelect: () => navigate(foodLink().replace('/food/pick', '/food/photo')) },
+        { label: t('today.logWeight'), icon: Icons.weight, onSelect: () => setWeighing(true) },
       ]} />
       {targeting && <TargetsDialog onClose={() => setTargeting(false)} />}
       {weighing && <WeightDialog date={date} onClose={() => setWeighing(false)} />}

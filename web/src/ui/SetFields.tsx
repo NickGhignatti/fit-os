@@ -1,5 +1,6 @@
 import { kindOf, secondsOf, type Progression, type SetKind, type SetPlan } from '../domain/workout';
-import { KIND_LABEL, parseNumber } from './format';
+import { t } from '../i18n';
+import { kindLabel, parseNumber } from './format';
 import { Segmented } from './kit';
 
 /** A number to raise and lower with two big buttons, or to type. Below [min] it empties when [clearable]. */
@@ -15,10 +16,10 @@ export const Stepper = ({ label, name = label, value, step = 1, min = 1, clearab
     <div className="step-field">
       <span className="small muted" aria-hidden="true">{label}</span>
       <div className="step-row">
-        <button type="button" className="step-btn" aria-label={`Less: ${name}`} disabled={n === null || (!clearable && n <= min)} onClick={() => move(-step)}>−</button>
+        <button type="button" className="step-btn" aria-label={t('training.less', { name })} disabled={n === null || (!clearable && n <= min)} onClick={() => move(-step)}>−</button>
         <input className="step-value" inputMode="decimal" aria-label={name} value={value} placeholder={placeholder}
           onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value)} />
-        <button type="button" className="step-btn" aria-label={`More: ${name}`} onClick={() => move(step)}>+</button>
+        <button type="button" className="step-btn" aria-label={t('training.more', { name })} onClick={() => move(step)}>+</button>
       </div>
     </div>
   );
@@ -58,23 +59,23 @@ export const DEFAULT_HOLD = 30;
 export const RepsAndLoad = ({ value, onChange, of = '' }: { value: AmountText; onChange: (value: AmountText) => void; of?: string }) => (
   <div className="step-fields">
     {value.seconds === null
-      ? <Stepper label="Reps" name={`Reps${of}`} value={value.reps} onChange={(reps) => onChange({ ...value, reps })} />
-      : <Stepper label="Seconds" name={`Seconds${of}`} value={value.seconds === 0 ? '' : String(value.seconds)} step={5} onChange={(s) => onChange({ ...value, seconds: parseNumber(s) ?? 0 })} />}
-    <Stepper label="kg" name={`kg${of}`} value={value.weight} step={2.5} min={0.01} clearable placeholder="body" onChange={(weight) => onChange({ ...value, weight })} />
+      ? <Stepper label={t('metric.reps')} name={t('metric.reps') + of} value={value.reps} onChange={(reps) => onChange({ ...value, reps })} />
+      : <Stepper label={t('training.seconds')} name={t('training.seconds') + of} value={value.seconds === 0 ? '' : String(value.seconds)} step={5} onChange={(s) => onChange({ ...value, seconds: parseNumber(s) ?? 0 })} />}
+    <Stepper label="kg" name={`kg${of}`} value={value.weight} step={2.5} min={0.01} clearable placeholder={t('training.body')} onChange={(weight) => onChange({ ...value, weight })} />
   </div>
 );
 
 export const SetKindPicker = ({ value, onChange }: { value: SetKind | null; onChange: (kind: SetKind | null) => void }) => (
-  <Segmented<SetKind | 'working'> label="Kind of set" value={value ?? 'working'} onChange={(k) => onChange(k === 'working' ? null : k)}
-    options={[{ value: 'warmup', label: KIND_LABEL.warmup }, { value: 'working', label: 'Working' }, { value: 'drop', label: KIND_LABEL.drop }]} />
+  <Segmented<SetKind | 'working'> label={t('training.kindOfSet')} value={value ?? 'working'} onChange={(k) => onChange(k === 'working' ? null : k)}
+    options={[{ value: 'warmup', label: kindLabel('warmup') }, { value: 'working', label: t('training.working') }, { value: 'drop', label: kindLabel('drop') }]} />
 );
 
 const RIR_CHOICES = [0, 1, 2, 3, 4, 5];
 
 /** How many more reps were possible (reps in reserve); tapping the chosen one clears it. */
 export const RirPicker = ({ value, onChange }: { value: number | null; onChange: (rir: number | null) => void }) => (
-  <div className="rir" role="group" aria-label="Reps left in you">
-    <span className="small muted">Reps left in you</span>
+  <div className="rir" role="group" aria-label={t('training.rir')}>
+    <span className="small muted">{t('training.rir')}</span>
     {RIR_CHOICES.map((n) => (
       <button key={n} type="button" className={`rir-btn ${value === n ? 'on' : ''}`} aria-pressed={value === n} onClick={() => onChange(value === n ? null : n)}>{n}</button>
     ))}
@@ -103,19 +104,18 @@ export const parseProgression = (t: ProgressionText): Progression | null | undef
 
 export const ProgressionFields = ({ value, onChange }: { value: ProgressionText; onChange: (text: ProgressionText) => void }) => (
   <div className="stack">
-    <label className="row"><span className="grow">Raise the weight by itself</span>
+    <label className="row"><span className="grow">{t('training.progression')}</span>
       <input type="checkbox" className="switch" checked={value.on} onChange={(e) => onChange({ ...value, on: e.target.checked })} /></label>
     {value.on && (
       <>
         <div className="row">
-          <label className="stack grow"><span className="small muted">Add kg</span>
+          <label className="stack grow"><span className="small muted">{t('training.addKg')}</span>
             <input className="field" inputMode="decimal" value={value.step} onChange={(e) => onChange({ ...value, step: e.target.value })} /></label>
-          <label className="stack grow"><span className="small muted">Top reps (optional)</span>
-            <input className="field" inputMode="numeric" value={value.top} placeholder="e.g. 12" onChange={(e) => onChange({ ...value, top: e.target.value })} /></label>
+          <label className="stack grow"><span className="small muted">{t('training.topReps')}</span>
+            <input className="field" inputMode="numeric" value={value.top} placeholder={t('training.topRepsExample')} onChange={(e) => onChange({ ...value, top: e.target.value })} /></label>
         </div>
         <p className="small muted">
-          When you finish every working set, the next session adds this weight. With top reps, you first go up one rep at a time to
-          that number. If you miss reps, the weight stays. The plan's weight is only where you start. Timed sets don't change.
+          {t('training.progressionAbout')}
         </p>
       </>
     )}

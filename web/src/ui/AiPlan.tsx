@@ -6,6 +6,7 @@ import { prepareTrainingPlan, storeTrainingPlan, type PlanPreparation } from '..
 import { fixPrompt } from '../data/importProblems';
 import { SPEC_PATHS } from '../data/planSpecPaths';
 import { catalogLinker } from '../domain/catalog';
+import { t } from '../i18n';
 import { useAsync, useToast } from './hooks';
 import { Icons, Modal, type FabAction } from './kit';
 import { PlanReview } from './PlanReview';
@@ -56,7 +57,7 @@ const AiPlanDialog = ({ onClose }: { onClose: () => void }) => {
   const canShare = typeof navigator.share === 'function';
 
   const copy = (text: string, done: string) =>
-    void copyText(text).then((ok) => toast(ok ? done : "Couldn't copy. Select the text and copy it by hand."));
+    void copyText(text).then((ok) => toast(ok ? done : t('ai.copyFailed')));
 
   const openPlan = (id: string) => {
     onClose();
@@ -80,60 +81,60 @@ const AiPlanDialog = ({ onClose }: { onClose: () => void }) => {
     return (
       <PlanReview initial={review.plan} ignored={review.ignored} onClose={() => setReview(null)}
         onConfirm={(plan) => void storeTrainingPlan(store, plan).then(() => {
-          toast(`Imported workout plan “${plan.name}”`);
+          toast(t('transfer.imported.training_plan', { title: plan.name }));
           openPlan(plan.id);
         })} />
     );
   }
 
   return (
-    <Modal title="Create with AI" onClose={onClose}>
+    <Modal title={t('ai.create')} onClose={onClose}>
       <div className="stack">
-        <section className="stack" aria-label="1. Ask the AI">
-          <div className="title">1. Ask the AI</div>
-          <label className="stack"><span className="small muted">What plan do you want?</span>
+        <section className="stack" aria-label={t('ai.ask')}>
+          <div className="title">{t('ai.ask')}</div>
+          <label className="stack"><span className="small muted">{t('ai.goal')}</span>
             <textarea className="field" rows={3} value={goal} onChange={(e) => setGoal(e.target.value)}
-              placeholder="e.g. 3 days a week, no weights, jump higher for volleyball" /></label>
+              placeholder={t('ai.goalExample')} /></label>
           <div className="actions" style={{ justifyContent: 'flex-start' }}>
             <button type="button" className="btn" disabled={spec.state !== 'ready'}
-              onClick={() => copy(prompt(), 'Prompt copied. Paste it into your AI chat.')}>Copy prompt</button>
+              onClick={() => copy(prompt(), t('ai.promptCopied'))}>{t('ai.copyPrompt')}</button>
             {canShare && (
               <button type="button" className="btn secondary" disabled={spec.state !== 'ready'}
-                onClick={() => void navigator.share({ text: prompt() }).catch(() => undefined)}>Share to an AI app</button>
+                onClick={() => void navigator.share({ text: prompt() }).catch(() => undefined)}>{t('ai.sharePrompt')}</button>
             )}
           </div>
           <p className="small muted">
-            The prompt tells the AI the exact format the app imports. Any chat works: ChatGPT, Claude, Gemini.
-            {' '}<a href={`/${SPEC_PATHS.guide}`} target="_blank" rel="noreferrer">Format reference</a>
+            {t('ai.promptAbout')}
+            {' '}<a href={`/${SPEC_PATHS.guide}`} target="_blank" rel="noreferrer">{t('ai.formatReference')}</a>
           </p>
         </section>
 
-        <section className="stack" aria-label="2. Paste its answer">
-          <div className="title">2. Paste its answer</div>
-          <label className="stack"><span className="small muted">The AI's answer</span>
+        <section className="stack" aria-label={t('ai.paste')}>
+          <div className="title">{t('ai.paste')}</div>
+          <label className="stack"><span className="small muted">{t('ai.answer')}</span>
             <textarea className="field" rows={5} value={answer} spellCheck={false}
               onChange={(e) => { setAnswer(e.target.value); setOutcome(null); }}
-              placeholder="Paste the whole reply: the JSON is found even with text around it." /></label>
+              placeholder={t('ai.answerHint')} /></label>
 
           {outcome?.kind === 'not_a_plan' && (
-            <p className="danger-text" role="alert">That doesn't look like a workout plan. Paste the AI's whole answer, with its JSON.</p>
+            <p className="danger-text" role="alert">{t('ai.notAPlan')}</p>
           )}
           {outcome?.kind === 'problems' && (
             <div role="alert" className="stack">
-              <p className="danger-text" style={{ margin: 0 }}>The plan can't be imported yet:</p>
+              <p className="danger-text" style={{ margin: 0 }}>{t('ai.problems')}</p>
               <ProblemList lines={outcome.lines} />
-              <p className="small muted" style={{ margin: 0 }}>Send these back to the AI: it will fix them.</p>
+              <p className="small muted" style={{ margin: 0 }}>{t('ai.problemsAbout')}</p>
             </div>
           )}
 
           <div className="actions">
             {outcome?.kind === 'problems' && (
-              <button type="button" className="btn secondary" onClick={() => copy(fixPrompt(outcome.lines), 'Copied. Paste it into the same AI chat.')}>
-                Copy for the AI
+              <button type="button" className="btn secondary" onClick={() => copy(fixPrompt(outcome.lines), t('ai.problemsCopied'))}>
+                {t('ai.copyForAi')}
               </button>
             )}
             <button type="button" className="btn" disabled={answer.trim() === '' || importing} onClick={() => void importAnswer()}>
-              {importing ? 'Reading…' : 'Review plan'}
+              {importing ? t('ai.reading') : t('ai.review')}
             </button>
           </div>
         </section>
@@ -146,7 +147,7 @@ const AiPlanDialog = ({ onClose }: { onClose: () => void }) => {
 export const useCreateWithAiAction = (): [FabAction, ReactNode] => {
   const [open, setOpen] = useState(false);
   return [
-    { label: 'Create with AI', short: 'With AI', icon: Icons.ai, onSelect: () => setOpen(true) },
+    { label: t('ai.create'), short: t('ai.createShort'), icon: Icons.ai, onSelect: () => setOpen(true) },
     open && <AiPlanDialog onClose={() => setOpen(false)} />,
   ];
 };

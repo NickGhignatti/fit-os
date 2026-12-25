@@ -3,6 +3,7 @@ import { deletePlannedExercise, renamePlan, setPlannedLoad, setPlannedRests, upd
 import { daysOf } from '../domain/plan';
 import { sessionOnDay, type PlannedExercise, type TrainingPlan } from '../domain/trainingPlan';
 import { isWorkingSet, restAfterOf, restOf } from '../domain/workout';
+import { t } from '../i18n';
 import { dayName, describeProgression, formatRest, parseNumber, setSummary } from './format';
 import { Modal, RestPicker, restChoices } from './kit';
 
@@ -26,9 +27,9 @@ const LoadField = ({ exercise, onChange }: { exercise: PlannedExercise; onChange
   const accepted = (w: number | null): w is number => w !== null && w >= 0 && w <= 1000;
   const invalid = text.trim() !== '' && !accepted(parseNumber(text));
   return (
-    <label className="stack grow"><span className="small muted">kg, every set</span>
-      <input className="field" inputMode="decimal" value={text} placeholder={initial === null ? 'mixed' : 'bodyweight'} aria-invalid={invalid}
-        aria-label={`${exercise.name} load in kg`}
+    <label className="stack grow"><span className="small muted">{t('plan.loadEverySet')}</span>
+      <input className="field" inputMode="decimal" value={text} placeholder={t(initial === null ? 'plan.mixed' : 'training.bodyweight')} aria-invalid={invalid}
+        aria-label={t('plan.loadOf', { name: exercise.name })}
         onChange={(e) => {
           setText(e.target.value);
           const w = parseNumber(e.target.value);
@@ -53,15 +54,15 @@ const ExerciseReview = ({ exercise, onChange }: { exercise: PlannedExercise; onC
       <div className="row between">
         <div className="grow">
           <div className="title">{exercise.name}</div>
-          <div className="small muted">{setSummary(exercise.sets)}{exercise.progression ? ` · ${describeProgression(exercise.progression)}` : ''}{exercise.supersetWithNext ? ' · superset with the next' : ''}</div>
+          <div className="small muted">{setSummary(exercise.sets)}{exercise.progression ? ` · ${describeProgression(exercise.progression)}` : ''}{exercise.supersetWithNext ? ` · ${t('plan.supersetWithNext')}` : ''}</div>
         </div>
-        <button type="button" className="link danger-text" aria-label={`Remove ${exercise.name}`}
-          onClick={() => onChange((plan) => deletePlannedExercise(plan, exercise.id))}>Remove</button>
+        <button type="button" className="link danger-text" aria-label={t('plan.removeNamed', { name: exercise.name })}
+          onClick={() => onChange((plan) => deletePlannedExercise(plan, exercise.id))}>{t('plan.remove')}</button>
       </div>
       <div className="row">
         <LoadField exercise={exercise} onChange={(w) => onChange((plan) => setPlannedLoad(plan, exercise.id, w))} />
-        <RestSelect label="Rest between sets" value={restOf(exercise)} onChange={(s) => details({ restSeconds: s })} />
-        <RestSelect label="Rest after" value={restAfterOf(exercise)} onChange={(s) => details({ restAfterSeconds: s })} />
+        <RestSelect label={t('training.restBetweenSets')} value={restOf(exercise)} onChange={(s) => details({ restSeconds: s })} />
+        <RestSelect label={t('plan.restAfter')} value={restAfterOf(exercise)} onChange={(s) => details({ restAfterSeconds: s })} />
       </div>
     </section>
   );
@@ -80,26 +81,26 @@ export const PlanReview = ({ initial, ignored = [], onConfirm, onClose }: {
   const all = days.flatMap((d) => sessionOnDay(plan, d));
 
   return (
-    <Modal title="Review the plan" onClose={onClose}>
+    <Modal title={t('plan.review')} onClose={onClose}>
       <div className="stack">
-        <label className="stack"><span className="small muted">Name</span>
+        <label className="stack"><span className="small muted">{t('plan.name')}</span>
           <input className="field" value={plan.name} maxLength={80} onChange={(e) => setPlan(renamePlan(plan, e.target.value))} /></label>
         <p className="small muted" style={{ margin: 0 }}>
-          {days.length} {days.length === 1 ? 'day' : 'days'}, {all.length} exercises. Change loads and rests here, then import.
+          {t('plan.reviewSummary', { count: days.length, exercises: all.length })}
         </p>
         {ignored.length > 0 && (
           <div role="status" className="stack small">
-            <span>These fields were not understood, so they were left out:</span>
+            <span>{t('plan.ignored')}</span>
             <ul style={{ margin: 0, paddingLeft: 18 }}>{ignored.map((line, i) => <li key={i}>{line}</li>)}</ul>
           </div>
         )}
 
         {all.length > 0 && (
-          <section className="stack" aria-label="All exercises">
-            <div className="title">All exercises</div>
-            <RestPicker label="Rest between sets, everywhere" value={common(all, restOf)}
+          <section className="stack" aria-label={t('plan.allExercises')}>
+            <div className="title">{t('plan.allExercises')}</div>
+            <RestPicker label={t('plan.restBetweenEverywhere')} value={common(all, restOf)}
               onChange={(s) => setPlan(setPlannedRests(plan, { restSeconds: s }))} />
-            <RestPicker label="Rest after each exercise, everywhere" value={common(all, restAfterOf)}
+            <RestPicker label={t('plan.restAfterEverywhere')} value={common(all, restAfterOf)}
               onChange={(s) => setPlan(setPlannedRests(plan, { restAfterSeconds: s }))} />
           </section>
         )}
@@ -114,10 +115,10 @@ export const PlanReview = ({ initial, ignored = [], onConfirm, onClose }: {
         ))}
 
         <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className="btn" disabled={!plan.name.trim() || all.length === 0}
             onClick={() => onConfirm({ ...plan, name: plan.name.trim() })}>
-            Import plan
+            {t('plan.import')}
           </button>
         </div>
       </div>

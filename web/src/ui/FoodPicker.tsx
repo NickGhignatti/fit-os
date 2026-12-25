@@ -9,14 +9,18 @@ import { newId } from '../domain/id';
 import { isPackagedProduct, portionNutrients, portionOf, type FoodItem, type Portion } from '../domain/nutrition';
 import { nutrientsSchema } from '../domain/schemas';
 import { observeCalorieDay } from '../domain/useCases';
-import { DEFAULT_MEALS, formatGrams, formatKcal, mealNamesOf, parseNumber } from './format';
+import { t } from '../i18n';
+import { DEFAULT_MEALS, formatGrams, formatKcal, formatWeight, mealLabel, mealNamesOf, parseNumber } from './format';
 import { useAsync } from './hooks';
 import { Empty, Loading, MacroLine, Modal, PageHeader, RoundActions, useDebounced } from './kit';
 import { ScannerDialog } from './Scanner';
 import { Stepper } from './SetFields';
 
-const SOURCE_LABEL = { crea: 'CREA', off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
-const sourceOf = (food: FoodItem) => SOURCE_LABEL[food.id.split(':')[0] as keyof typeof SOURCE_LABEL];
+const SOURCE_LABEL = { crea: 'CREA', off: 'Open Food Facts', usda: 'USDA' } as const;
+const sourceOf = (food: FoodItem) => {
+  const source = food.id.split(':')[0];
+  return source === 'custom' ? t('food.yourFood') : SOURCE_LABEL[source as keyof typeof SOURCE_LABEL];
+};
 
 const FoodRow = ({ food, favorite, onPick, onToggleFavorite }: {
   food: FoodItem; favorite: boolean; onPick: () => void; onToggleFavorite: () => void;
@@ -24,9 +28,9 @@ const FoodRow = ({ food, favorite, onPick, onToggleFavorite }: {
   <div className="list-item" style={{ cursor: 'default' }}>
     <button className="grow" style={{ appearance: 'none', border: 0, background: 'none', textAlign: 'left', padding: 0, cursor: 'pointer', color: 'inherit' }} onClick={onPick}>
       <div className="title">{food.name}{food.brand ? <span className="muted"> · {food.brand}</span> : null}</div>
-      <div className="small muted">{formatKcal(food.per100g.kcal)} per 100 g · {sourceOf(food)}</div>
+      <div className="small muted">{t('food.per100g', { kcal: formatKcal(food.per100g.kcal) })} · {sourceOf(food)}</div>
     </button>
-    <button className="icon-btn" aria-label={`${favorite ? 'Remove from favourites' : 'Add to favourites'}: ${food.name}`}
+    <button className="icon-btn" aria-label={t(favorite ? 'food.removeFavourite' : 'food.addFavourite', { food: food.name })}
       aria-pressed={favorite} onClick={onToggleFavorite}>{favorite ? '★' : '☆'}</button>
   </div>
 );
@@ -35,24 +39,24 @@ const FoodRow = ({ food, favorite, onPick, onToggleFavorite }: {
 export const AmountDialog = ({ food, grams: current, onSubmit, onDelete, onClose }: {
   food: FoodItem; grams?: number; onSubmit: (portion: Portion) => void; onDelete?: () => void; onClose: () => void;
 }) => {
-  const [text, setText] = useState(String(current ?? food.servingGrams ?? 100));
+  const [text, setText] = useState(formatWeight(current ?? food.servingGrams ?? 100));
   const grams = parseNumber(text);
   const valid = grams !== null && grams > 0 && grams <= 100_000;
   const nutrients = valid ? portionNutrients(portionOf(food, grams)) : null;
   return (
     <Modal title={food.name} onClose={onClose}>
       <form className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); if (valid) { onSubmit(portionOf(food, grams)); onClose(); } }}>
-        <Stepper label="Grams" step={10} value={text} onChange={setText} />
+        <Stepper label={t('food.grams')} step={10} value={text} onChange={setText} />
         <div className="pills centered">
           <button type="button" className="pill" onClick={() => setText('100')}>100 g</button>
-          {food.servingGrams && <button type="button" className="pill" onClick={() => setText(String(food.servingGrams))}>1 serving ({formatGrams(food.servingGrams)})</button>}
+          {food.servingGrams && <button type="button" className="pill" onClick={() => setText(formatWeight(food.servingGrams!))}>{t('food.serving', { grams: formatGrams(food.servingGrams) })}</button>}
         </div>
         <div className="amount-total" aria-live="polite">
           <div><b>{nutrients ? Math.round(nutrients.kcal) : '–'}</b> <span className="muted">kcal</span></div>
           {nutrients && <MacroLine n={nutrients} />}
-          <div className="small muted">{formatKcal(food.per100g.kcal)} per 100 g</div>
+          <div className="small muted">{t('food.per100g', { kcal: formatKcal(food.per100g.kcal) })}</div>
         </div>
-        <RoundActions label={current === undefined ? 'Add' : 'Save'} disabled={!valid} onDelete={onDelete} onClose={onClose} />
+        <RoundActions label={t(current === undefined ? 'food.add' : 'common.save')} disabled={!valid} onDelete={onDelete} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -73,19 +77,19 @@ const CustomFoodDialog = ({ initialName, onCreate, onClose }: {
       <input className="field" inputMode={mode} maxLength={200} value={v[key]} onChange={set(key)} /></label>
   );
   return (
-    <Modal title="New food" onClose={onClose}>
+    <Modal title={t('food.newFood')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
         onCreate({ name: v.name.trim(), ...nutrients, serving });
         onClose();
       }}>
-        <p className="small muted">Copy the values per 100 g from the label.</p>
-        {field('Name', 'name', 'text')}
-        <div className="row">{field('kcal', 'kcal')}{field('Protein g', 'protein')}</div>
-        <div className="row">{field('Carbs g', 'carbs')}{field('Fat g', 'fat')}</div>
-        {field('Serving in g (optional)', 'serving')}
-        <RoundActions label="Create" disabled={!valid} onClose={onClose} />
+        <p className="small muted">{t('food.copyPer100g')}</p>
+        {field(t('food.name'), 'name', 'text')}
+        <div className="row">{field('kcal', 'kcal')}{field(t('food.proteinGrams'), 'protein')}</div>
+        <div className="row">{field(t('food.carbsGrams'), 'carbs')}{field(t('food.fatGrams'), 'fat')}</div>
+        {field(t('food.servingGrams'), 'serving')}
+        <RoundActions label={t('food.create')} disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -98,13 +102,13 @@ export const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
   const [name, setName] = useState(food?.name ?? '');
   const [quantity, setQuantity] = useState(food?.quantity ?? '');
   return (
-    <Modal title={food ? 'Edit food' : 'Add without nutrition data'} onClose={onClose}>
+    <Modal title={t(food ? 'food.editFood' : 'food.withoutNutrition')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onSubmit(name.trim(), quantity.trim()); onClose(); } }}>
-        <label className="stack"><span className="small muted">Food</span>
+        <label className="stack"><span className="small muted">{t('food.food')}</span>
           <input className="field" value={name} maxLength={200} autoFocus={!food} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Quantity (optional)</span>
+        <label className="stack"><span className="small muted">{t('food.quantity')}</span>
           <input className="field" placeholder="80 g" maxLength={200} value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
-        <RoundActions label={food ? 'Save' : 'Add'} disabled={!name.trim()} onDelete={onDelete} deleteLabel="Delete food" onClose={onClose} />
+        <RoundActions label={t(food ? 'common.save' : 'food.add')} disabled={!name.trim()} onDelete={onDelete} deleteLabel={t('food.deleteFood')} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -160,15 +164,15 @@ export const FoodPicker = () => {
       }
       const known = r.status === 'not_found' ? r.known : undefined;
       setMissing({ barcode, name: known?.name ?? '', brand: known?.brand ?? null });
-      setNotFound(known ? `${known.name} has no nutrition values yet.`
-        : r.status === 'not_found' ? `No product with barcode ${barcode}.` : "Can't reach the product databases. Check your connection.");
+      setNotFound(known ? t('food.noValuesYet', { food: known.name })
+        : r.status === 'not_found' ? t('food.noBarcode', { barcode }) : t('food.productsUnreachable'));
     });
     return () => {
       current = false;
     };
   }, [barcode, repos]);
 
-  if (!date && !forPlan) return <Empty>Choose where to add food from the Tracker or a diet.</Empty>;
+  if (!date && !forPlan) return <Empty>{t('food.chooseWhere')}</Empty>;
 
   const pick = async (portion: Portion) => {
     if (isPackagedProduct(portion.food)) await repos.savedProducts.save(portion.food);
@@ -195,56 +199,57 @@ export const FoodPicker = () => {
       onToggleFavorite={() => void repos.favorites.setFavorite(food, !favoriteIds.has(food.id))} />
   );
 
+  const target = forPlan ? plannedMeal : meal;
   return (
     <>
-      <PageHeader back title={`Add to ${(forPlan ? plannedMeal : meal) || 'meal'}`} />
+      <PageHeader back title={target ? t('food.addTo', { meal: mealLabel(target) }) : t('food.addToMeal')} />
       {date && !forPlan && meals.length > 1 && (
-        <div className="pills" role="radiogroup" aria-label="Meal">
+        <div className="pills" role="radiogroup" aria-label={t('food.meal')}>
           {meals.map((name) => (
             <button key={name} role="radio" aria-checked={name === meal} className={`pill ${name === meal ? 'on' : ''}`}
               onClick={() => setParams({ date, meal: name }, { replace: true })}>
-              {name}
+              {mealLabel(name)}
             </button>
           ))}
         </div>
       )}
       <div className="row">
-        <input className="field grow" type="search" value={query} placeholder="Search, e.g. pasta, mela, or type a barcode"
-          aria-label="Search foods" onChange={(e) => { setQuery(e.target.value); setNotFound(null); setMissing(null); }} />
-        <button className="btn secondary" onClick={() => setDialog({ kind: 'scan' })}>Scan</button>
+        <input className="field grow" type="search" value={query} placeholder={t('food.searchHint')}
+          aria-label={t('food.searchFoods')} onChange={(e) => { setQuery(e.target.value); setNotFound(null); setMissing(null); }} />
+        <button className="btn secondary" onClick={() => setDialog({ kind: 'scan' })}>{t('food.scan')}</button>
         {date && !forPlan && (
-          <button className="btn secondary" onClick={() => navigate(`/food/photo?date=${date}&meal=${encodeURIComponent(meal)}`, { replace: true })}>Photo</button>
+          <button className="btn secondary" onClick={() => navigate(`/food/photo?date=${date}&meal=${encodeURIComponent(meal)}`, { replace: true })}>{t('food.photo')}</button>
         )}
       </div>
       {notFound && <p className="muted" role="alert">{notFound}</p>}
       {missing && (
         <div className="stack">
-          <p className="small muted">Copy the values from the label once, and scanning this barcode will find it next time.</p>
-          <button className="btn" onClick={() => setDialog({ kind: 'custom' })}>Add it from the label…</button>
+          <p className="small muted">{t('food.copyOnce')}</p>
+          <button className="btn" onClick={() => setDialog({ kind: 'custom' })}>{t('food.addFromLabel')}</button>
         </div>
       )}
 
       {debounced === '' ? (
         <>
-          {favorites && favorites.length > 0 && (<><h2>Favourites</h2><section className="card">{favorites.map(row)}</section></>)}
-          {recent && recent.length > 0 && (<><h2>Recent</h2><section className="card">{recent.map(row)}</section></>)}
+          {favorites && favorites.length > 0 && (<><h2>{t('food.favourites')}</h2><section className="card">{favorites.map(row)}</section></>)}
+          {recent && recent.length > 0 && (<><h2>{t('food.recent')}</h2><section className="card">{recent.map(row)}</section></>)}
           {favorites?.length === 0 && recent?.length === 0 && (
-            <Empty>Type a food's name, scan a barcode, or type the barcode's digits.</Empty>
+            <Empty>{t('food.startHint')}</Empty>
           )}
         </>
       ) : (
         <>
-          <h2>Foods</h2>
+          <h2>{t('food.foods')}</h2>
           {offline.state === 'loading' && <Loading />}
-          {offline.state === 'failed' && <Empty>Could not load the food tables. Check your connection and reload.</Empty>}
-          {offline.state === 'ready' && offline.value.length === 0 && <p className="muted">No foods match.</p>}
+          {offline.state === 'failed' && <Empty>{t('food.tablesFailed')}</Empty>}
+          {offline.state === 'ready' && offline.value.length === 0 && <p className="muted">{t('food.noMatch')}</p>}
           {offline.state === 'ready' && offline.value.length > 0 && <section className="card">{offline.value.slice(0, 50).map(row)}</section>}
 
-          <h2>Packaged products</h2>
-          {debounced.length < 3 && <p className="muted small">Type at least 3 letters to search packaged products.</p>}
+          <h2>{t('food.packaged')}</h2>
+          {debounced.length < 3 && <p className="muted small">{t('food.typeMore')}</p>}
           {online.state === 'loading' && debounced.length >= 3 && <Loading />}
-          {online.state === 'ready' && online.value?.status === 'unavailable' && <p className="muted">Can't reach the product databases. Check your connection.</p>}
-          {online.state === 'ready' && online.value?.status === 'results' && online.value.products.length === 0 && <p className="muted">No packaged products found.</p>}
+          {online.state === 'ready' && online.value?.status === 'unavailable' && <p className="muted">{t('food.productsUnreachable')}</p>}
+          {online.state === 'ready' && online.value?.status === 'results' && online.value.products.length === 0 && <p className="muted">{t('food.noPackaged')}</p>}
           {online.state === 'ready' && online.value?.status === 'results' && online.value.products.length > 0 && (
             <section className="card">{online.value.products.map(row)}</section>
           )}
@@ -252,10 +257,10 @@ export const FoodPicker = () => {
       )}
 
       <div className="stack" style={{ marginTop: 16 }}>
-        <button className="btn secondary" onClick={() => setDialog({ kind: 'custom' })}>Create a food…</button>
-        {forPlan && <button className="btn secondary" onClick={() => setDialog({ kind: 'text' })}>Add without nutrition data…</button>}
+        <button className="btn secondary" onClick={() => setDialog({ kind: 'custom' })}>{t('food.createFood')}</button>
+        {forPlan && <button className="btn secondary" onClick={() => setDialog({ kind: 'text' })}>{t('food.withoutNutritionMore')}</button>}
       </div>
-      <p className="small muted">Basic foods: CREA, Tabelle di composizione degli alimenti. Packaged products: Open Food Facts (ODbL), and USDA FoodData Central for barcodes it does not know.</p>
+      <p className="small muted">{t('food.sources')}</p>
 
       {dialog?.kind === 'amount' && <AmountDialog food={dialog.food} onClose={() => setDialog(null)} onSubmit={(p) => void pick(p)} />}
       {dialog?.kind === 'text' && <TextFoodDialog onClose={() => setDialog(null)} onSubmit={(n, q) => void addText(n, q)} />}
@@ -265,7 +270,7 @@ export const FoodPicker = () => {
             .then((food) => setDialog({ kind: 'amount', food }))} />
       )}
       {dialog?.kind === 'scan' && (
-        <ScannerDialog title="Scan barcode" onClose={() => setDialog(null)} onResult={(code) => {
+        <ScannerDialog title={t('food.scanBarcode')} onClose={() => setDialog(null)} onResult={(code) => {
           setDialog(null);
           setQuery(code);
         }} />

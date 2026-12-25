@@ -158,7 +158,7 @@ describe('the order of the settings page', () => {
   it('puts the account on top, then your data', async () => {
     renderApp('/settings', makeDevice(new FakeAccounts()));
     await screen.findByRole('region', { name: 'Account' });
-    expect(sections()).toEqual(['Account', 'Your data']);
+    expect(sections()).toEqual(['Account', 'Language', 'Your data']);
     // the legal links close the page, after the data section
     const links = screen.getAllByRole('link', { name: 'Privacy Policy' });
     expect(links.at(-1)!.compareDocumentPosition(screen.getByRole('heading', { name: 'Your data' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();

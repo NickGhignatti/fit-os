@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { Trans } from 'react-i18next';
 import { useContainer, useStream } from '../app/hooks';
-import { newSyncCode, type SyncPhase, type SyncState } from '../sync/sync';
+import { t } from '../i18n';
+import { newSyncCode, type SyncState } from '../sync/sync';
 import { formatCode } from '../transfer/code';
 import { useToast } from './hooks';
 import { ConfirmDialog, Icons, Modal, Tiles } from './kit';
@@ -15,28 +17,17 @@ export const useSync = (): SyncState | undefined =>
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-const PHASES: Record<SyncPhase, string> = {
-  syncing: 'Syncing…',
-  done: 'Up to date.',
-  offline: 'Could not reach the server. It will try again by itself; your changes are safe on this device.',
-  full: 'There is no more room for your data on the server, so new changes stay on this device only.',
-  signedOut: 'Paused: sign in with the account you turned Sync on with.',
-  wrongCode: 'Sync was started again on another device, with a new recovery code. Turn it off here, then on again with that code.',
-  stopped: 'The synced copy was deleted from another device. Turn Sync off here, or off and on to start again.',
-  outdated: 'Another device has a newer version of the app. Close and reopen the app to update it.',
-};
-
 /** One line for the Sync box in Settings. */
 export const syncLine = (state: SyncState | undefined): string => {
-  if (state?.status !== 'on') return 'Same data on all your devices';
-  if (state.phase === 'done' || state.phase === 'syncing') return state.at ? `On, last synced at ${time(state.at)}` : 'On';
-  return 'Needs a look';
+  if (state?.status !== 'on') return t('sync.lineOff');
+  if (state.phase === 'done' || state.phase === 'syncing') return state.at ? t('sync.lineOnSince', { time: time(state.at) }) : t('sync.lineOn');
+  return t('sync.lineProblem');
 };
 
 const Code = ({ code }: { code: string }) => (
   <>
     <QrImage text={code} />
-    <div className="code" aria-label="Recovery code">{formatCode(code)}</div>
+    <div className="code" aria-label={t('sync.recoveryCode')}>{formatCode(code)}</div>
   </>
 );
 
@@ -57,7 +48,7 @@ const TurnOn = ({ onClose }: { onClose: () => void }) => {
     try {
       await block();
     } catch {
-      setProblem('Could not reach the server. Check your connection and try again.');
+      setProblem(t('sync.unreachable'));
     } finally {
       setBusy(false);
     }
@@ -65,8 +56,8 @@ const TurnOn = ({ onClose }: { onClose: () => void }) => {
   const begin = () => attempt(async () => setStep((await sync.hasData()) ? { at: 'enterCode' } : { at: 'newCode', code: newSyncCode() }));
   const turnOn = (code: string) => attempt(async () => {
     const result = await sync.turnOn(code);
-    if (result === 'invalidCode') setProblem("That doesn't look like a recovery code. It has 20 letters and digits.");
-    if (result === 'wrongCode') setProblem('That is not the code of this data. Look for it on a device where Sync is on.');
+    if (result === 'invalidCode') setProblem(t('sync.invalidCode'));
+    if (result === 'wrongCode') setProblem(t('sync.wrongCode'));
   });
   const startOver = () => attempt(async () => {
     await sync.erase();
@@ -74,64 +65,60 @@ const TurnOn = ({ onClose }: { onClose: () => void }) => {
   });
 
   if (step.at === 'scan') {
-    return <ScannerDialog title="Scan the recovery code" onClose={() => setStep({ at: 'enterCode' })} onResult={(scanned) => {
+    return <ScannerDialog title={t('sync.scanTitle')} onClose={() => setStep({ at: 'enterCode' })} onResult={(scanned) => {
       setText(scanned);
       setStep({ at: 'enterCode' });
       void turnOn(scanned);
     }} />;
   }
   if (step.at === 'startOver') {
-    return <ConfirmDialog title="Start over?" confirmLabel="Delete and start over" onClose={() => setStep({ at: 'enterCode' })} onConfirm={() => void startOver()}
-      message="This deletes the synced copy on the server and makes a new code. What is on this device stays. Data that is only on a device you no longer have cannot be recovered." />;
+    return <ConfirmDialog title={t('sync.startOverTitle')} confirmLabel={t('sync.startOverConfirm')} onClose={() => setStep({ at: 'enterCode' })} onConfirm={() => void startOver()}
+      message={t('sync.startOverMessage')} />;
   }
   return (
-    <Modal title="Sync" onClose={onClose}>
+    <Modal title={t('sync.title')} onClose={onClose}>
       <div className="stack">
         {step.at === 'intro' && (
           <>
             <p className="muted">
-              Keeps workouts, food, weight and plans the same on all your devices. Everything is encrypted on this device first:
-              we store it, but cannot read it.
+              {t('sync.intro')}
             </p>
             <p className="small muted">
-              Your weight and food can say something about your health. By turning Sync on you agree that we keep this encrypted
-              copy. You can delete it here at any time.
+              {t('sync.consent')}
             </p>
           </>
         )}
         {step.at === 'newCode' && (
           <>
-            <p className="muted">This is your recovery code. You need it to turn Sync on on another device.</p>
+            <p className="muted">{t('sync.newCode')}</p>
             <Code code={step.code} />
             <p>
-              <strong>Write it down or save a picture of it.</strong> If you lose the code and all your devices, nobody can recover the
-              data, not even us.
+              <Trans i18nKey="sync.saveCode" t={t} components={{ strong: <strong /> }} />
             </p>
             <label className="row">
               <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-              <span className="small">I saved my recovery code</span>
+              <span className="small">{t('sync.codeSaved')}</span>
             </label>
           </>
         )}
         {step.at === 'enterCode' && (
           <form id="sync-code" className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); void turnOn(text); }}>
             <p className="muted">
-              Your account already has synced data. On a device where Sync is on, open Sync → <strong>Recovery code</strong>, then scan
-              it or type it here. What is on this device is kept and joined with it.
+              <Trans i18nKey="sync.enterCode" t={t} components={{ strong: <strong /> }} />
             </p>
             <input className="field" value={text} maxLength={40} placeholder="K7QM2-X9RTA-…" autoCapitalize="characters" autoComplete="off"
-              aria-label="Recovery code" onChange={(e) => setText(e.target.value)} />
-            <button type="button" className="link small" onClick={() => setStep({ at: 'startOver' })}>I lost the code</button>
+              aria-label={t('sync.recoveryCode')} onChange={(e) => setText(e.target.value)} />
+            <button type="button" className="link small" onClick={() => setStep({ at: 'startOver' })}>{t('sync.lostCode')}</button>
           </form>
         )}
         {problem && <p className="danger-text" role="alert">{problem}</p>}
         <div className="actions">
           {step.at === 'enterCode'
-            ? <button className="btn secondary" onClick={() => setStep({ at: 'scan' })}>Scan QR</button>
-            : <button className="btn secondary" onClick={onClose}>Cancel</button>}
-          {step.at === 'intro' && <button className="btn" disabled={busy} onClick={() => void begin()}>Turn on Sync</button>}
-          {step.at === 'newCode' && <button className="btn" disabled={busy || !saved} onClick={() => void turnOn(step.code)}>Start syncing</button>}
-          {step.at === 'enterCode' && <button type="submit" form="sync-code" className="btn" disabled={busy || text.trim() === ''}>Continue</button>}
+            ? <button className="btn secondary" onClick={() => setStep({ at: 'scan' })}>{t('sync.scanQr')}</button>
+            : <button className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>}
+          {step.at === 'intro' && <button className="btn" disabled={busy} onClick={() => void begin()}>{t('sync.turnOn')}</button>}
+          {step.at === 'newCode' && <button className="btn" disabled={busy || !saved} onClick={() => void turnOn(step.code)}>{t('sync.start')}</button>}
+          {step.at === 'enterCode' && <button type="submit" form="sync-code" className="btn" disabled={busy || text.trim() === ''}>{t('sync.continue')}</button>}
         </div>
       </div>
     </Modal>
@@ -146,27 +133,27 @@ const SyncOn = ({ state, onClose }: { state: SyncState & { status: 'on' }; onClo
   const [erasing, setErasing] = useState(false);
 
   if (erasing) {
-    return <ConfirmDialog title="Delete the synced copy?" confirmLabel="Delete copy" onClose={() => setErasing(false)}
-      message="This deletes it from the server and stops Sync on all your devices. Each device keeps the data it has."
-      onConfirm={() => void sync.erase().then(() => toast('Synced copy deleted'), () => toast('Could not delete it. Check your connection and try again.'))} />;
+    return <ConfirmDialog title={t('sync.eraseTitle')} confirmLabel={t('sync.eraseConfirm')} onClose={() => setErasing(false)}
+      message={t('sync.eraseMessage')}
+      onConfirm={() => void sync.erase().then(() => toast(t('sync.erased')), () => toast(t('sync.eraseFailed')))} />;
   }
   return (
-    <Modal title="Sync" onClose={onClose}>
+    <Modal title={t('sync.title')} onClose={onClose}>
       <div className="stack">
-        <p role="status">{PHASES[state.phase]}{state.at && <span className="muted"> Last synced at {time(state.at)}.</span>}</p>
+        <p role="status">{t(`sync.phase.${state.phase}`)}{state.at && <span className="muted"> {t('sync.lastSynced', { time: time(state.at) })}</span>}</p>
         {showCode && (
           <>
             <Code code={state.code} />
-            <p className="small muted">On the other device, sign in with the same account, open Sync and scan this. Keep it private and somewhere safe.</p>
+            <p className="small muted">{t('sync.showCodeAbout')}</p>
           </>
         )}
         <Tiles actions={[
-          { label: 'Sync now', icon: Icons.sync, disabled: state.phase === 'syncing', onSelect: () => void sync.syncNow() },
-          { label: showCode ? 'Hide code' : 'Recovery code', line: 'To add another device', icon: Icons.device, onSelect: () => setShowCode(!showCode) },
-          { label: 'Turn off here', line: 'This device keeps its data', icon: Icons.pause, onSelect: () => void sync.turnOff() },
-          { label: 'Delete synced copy', line: 'From the server, for all devices', icon: Icons.trash, onSelect: () => setErasing(true) },
+          { label: t('sync.syncNow'), icon: Icons.sync, disabled: state.phase === 'syncing', onSelect: () => void sync.syncNow() },
+          { label: showCode ? t('sync.hideCode') : t('sync.recoveryCode'), line: t('sync.recoveryCodeAbout'), icon: Icons.device, onSelect: () => setShowCode(!showCode) },
+          { label: t('sync.turnOff'), line: t('sync.turnOffAbout'), icon: Icons.pause, onSelect: () => void sync.turnOff() },
+          { label: t('sync.erase'), line: t('sync.eraseAbout'), icon: Icons.trash, onSelect: () => setErasing(true) },
         ]} />
-        <div className="actions"><button className="btn" onClick={onClose}>Close</button></div>
+        <div className="actions"><button className="btn" onClick={onClose}>{t('common.close')}</button></div>
       </div>
     </Modal>
   );

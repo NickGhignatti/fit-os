@@ -21,7 +21,7 @@ describe('the order of the profile page', () => {
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-    expect(sections()).toEqual(['Your data']);
+    expect(sections()).toEqual(['Language', 'Your data']);
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
 

@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
-import { backupSummary, restoreBackup, type Backup } from '../data/backup';
+import { restoreBackup, type Backup } from '../data/backup';
 import { readFileContents } from '../data/importFile';
 import { importEnvelope, prepareTrainingPlan, storeTrainingPlan, type PlanPreparation } from '../data/importItem';
 import { fixPrompt } from '../data/importProblems';
@@ -11,15 +11,12 @@ import { planLink, type PlanKind } from '../transfer/planLink';
 import { envelopeFile, type TransferKind } from '../transfer/transfer';
 import type { DietPlan } from '../domain/diet';
 import type { TrainingPlan } from '../domain/trainingPlan';
+import { t } from '../i18n';
 import { useToast } from './hooks';
 import { PlanReview } from './PlanReview';
 import { ConfirmDialog, Empty, Icons, Modal, Tiles, PageHeader, type FabAction } from './kit';
 
-const KIND_LABEL: Record<TransferKind, string> = {
-  training_plan: 'workout plan', diet_plan: 'diet', workout: 'workout', food_log_day: 'food log',
-};
-
-export const QrImage = ({ text, alt = 'QR code of the code below' }: { text: string; alt?: string }) => {
+export const QrImage = ({ text, alt = t('transfer.qrAlt') }: { text: string; alt?: string }) => {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let current = true;
@@ -43,13 +40,13 @@ const OpenLinkDialog = ({ onClose }: { onClose: () => void }) => {
     else setWrong(true);
   };
   return (
-    <Modal title="Open a link" onClose={onClose}>
+    <Modal title={t('transfer.openLink')} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted">Paste a link to a workout or a diet. You see the plan first, then choose whether to copy it.</p>
-        <input className="field" value={text} autoCapitalize="none" autoComplete="off" aria-label="Link" onChange={(e) => setText(e.target.value)} />
-        {wrong && <p className="danger-text" role="alert">That is not a link to a plan. Copy the whole message and paste it here.</p>}
+        <p className="muted">{t('transfer.openLinkAbout')}</p>
+        <input className="field" value={text} autoCapitalize="none" autoComplete="off" aria-label={t('transfer.link')} onChange={(e) => setText(e.target.value)} />
+        {wrong && <p className="danger-text" role="alert">{t('transfer.wrongLink')}</p>}
         <div className="actions">
-          <button type="submit" className="btn" disabled={text.trim() === ''}>Open</button>
+          <button type="submit" className="btn" disabled={text.trim() === ''}>{t('transfer.open')}</button>
         </div>
       </form>
     </Modal>
@@ -60,7 +57,7 @@ const OpenLinkDialog = ({ onClose }: { onClose: () => void }) => {
 export const useOpenLinkAction = (): [FabAction, ReactNode] => {
   const [open, setOpen] = useState(false);
   return [
-    { label: 'Open a link', icon: Icons.receive, onSelect: () => setOpen(true) },
+    { label: t('transfer.openLink'), icon: Icons.receive, onSelect: () => setOpen(true) },
     open && <OpenLinkDialog onClose={() => setOpen(false)} />,
   ];
 };
@@ -120,7 +117,7 @@ export const shareFile = async (title: string, text: string, format: FileFormat 
 export const useShareFile = () => {
   const toast = useToast();
   return (title: string, text: string, format: FileFormat = FITOS_FILE) => shareFile(title, text, format).then((outcome) => {
-    if (outcome === 'downloaded') toast(`Saved to Downloads as ${fileName(title, format)}`);
+    if (outcome === 'downloaded') toast(t('transfer.savedToDownloads', { file: fileName(title, format) }));
   });
 };
 
@@ -135,13 +132,13 @@ const useShareLink = () => {
   const toast = useToast();
   return async (kind: PlanKind, plan: TrainingPlan | DietPlan) => {
     const url = await planLink(window.location.origin, kind, plan).catch(() => null); // an old browser cannot compress
-    if (!url) return toast('This plan is too big for a link. Use “Share as file” instead.');
+    if (!url) return toast(t('transfer.tooBigForLink'));
     try {
       if (navigator.share) return await navigator.share({ title: plan.name, url });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return; // the sheet was closed
     }
-    await navigator.clipboard.writeText(url).then(() => toast('Link copied. Paste it in a chat.'), () => toast('Could not copy the link. Use “Share as file” instead.'));
+    await navigator.clipboard.writeText(url).then(() => toast(t('transfer.linkCopied')), () => toast(t('transfer.linkCopyFailed')));
   };
 };
 
@@ -151,10 +148,10 @@ export const ShareSheet = ({ kind, data, title, onClose }: Shared & { onClose: (
   const shareLink = useShareLink();
   const planKind = kind === 'training_plan' ? 'training' : kind === 'diet_plan' ? 'diet' : null;
   return (
-    <Modal title={`Share “${title}”`} onClose={onClose}>
+    <Modal title={t('transfer.shareTitle', { title })} onClose={onClose}>
       <Tiles actions={[
-        ...(planKind ? [{ label: 'Send a link', line: 'Opens the plan, ready to copy', icon: Icons.share, onSelect: () => { onClose(); void shareLink(planKind, data as TrainingPlan | DietPlan); } }] : []),
-        { label: 'Share as file', line: 'A file any Tracker can import', icon: Icons.file, onSelect: () => { onClose(); void share(title, envelopeFile(kind, data)); } },
+        ...(planKind ? [{ label: t('transfer.sendLink'), line: t('transfer.sendLinkAbout'), icon: Icons.share, onSelect: () => { onClose(); void shareLink(planKind, data as TrainingPlan | DietPlan); } }] : []),
+        { label: t('transfer.shareFile'), line: t('transfer.shareFileAbout'), icon: Icons.file, onSelect: () => { onClose(); void share(title, envelopeFile(kind, data)); } },
       ]} />
     </Modal>
   );
@@ -165,7 +162,7 @@ export const ShareButton = (shared: Shared) => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="icon-btn" aria-label="Share" onClick={() => setOpen(true)}>{Icons.share}</button>
+      <button className="icon-btn" aria-label={t('transfer.share')} onClick={() => setOpen(true)}>{Icons.share}</button>
       {open && <ShareSheet {...shared} onClose={() => setOpen(false)} />}
     </>
   );
@@ -191,7 +188,7 @@ export const useFileImport = (onDone: (screen: string | null) => void = () => {}
     const contents = readFileContents(text);
     if (contents.kind === 'backup') return setBackup(contents.backup);
     if (contents.kind === 'unknown') {
-      toast("That file can't be imported.");
+      toast(t('transfer.unknownFile'));
       return onDone(null);
     }
     if (contents.envelope.kind === 'training_plan') {
@@ -200,35 +197,38 @@ export const useFileImport = (onDone: (screen: string | null) => void = () => {}
     }
     const imported = await importEnvelope(store, contents.envelope, { linkExercise: catalogLinker(repos.exercises) });
     if (imported.status === 'invalid') return setProblems(imported.problems);
-    const ignored = imported.ignored.length === 0 ? '' : ` (${imported.ignored.length} unknown ${imported.ignored.length === 1 ? 'field' : 'fields'} left out)`;
-    toast(`Imported ${KIND_LABEL[imported.kind]} “${imported.title}”${ignored}`);
+    const ignored = imported.ignored.length === 0 ? '' : ` ${t('transfer.ignoredFields', { count: imported.ignored.length })}`;
+    toast(t(`transfer.imported.${imported.kind}`, { title: imported.title }) + ignored);
     onDone(SCREEN_OF[imported.kind]);
   };
   const dialog = (
     <>
       {backup && (
-        <ConfirmDialog title="Import this backup?" confirmLabel="Import" danger={false}
-          message={`It contains ${backupSummary(backup)}. Items with the same id are replaced; everything else on this device is kept.`}
+        <ConfirmDialog title={t('transfer.backupTitle')} confirmLabel={t('transfer.import')} danger={false}
+          message={t('transfer.backupMessage', {
+            trainingPlans: backup.data.trainingPlans.length, dietPlans: backup.data.dietPlans.length, workouts: backup.data.workouts.length,
+            foodLogDays: backup.data.foodLogDays.length, weights: backup.data.weights.length,
+          })}
           onClose={() => { setBackup(null); onDone(null); }}
-          onConfirm={() => void restoreBackup(store, backup).then(() => { toast('Backup imported'); onDone(SCREEN_OF.backup); })} />
+          onConfirm={() => void restoreBackup(store, backup).then(() => { toast(t('transfer.backupImported')); onDone(SCREEN_OF.backup); })} />
       )}
       {review && (
         <PlanReview initial={review.plan} ignored={review.ignored} onClose={() => { setReview(null); onDone(null); }}
           onConfirm={(plan) => void storeTrainingPlan(store, plan).then(() => {
-            toast(`Imported ${KIND_LABEL.training_plan} “${plan.name}”`);
+            toast(t('transfer.imported.training_plan', { title: plan.name }));
             setReview(null);
             onDone(SCREEN_OF.training_plan);
           })} />
       )}
       {problems && (
-        <Modal title="Can't import this file" onClose={() => { setProblems(null); onDone(null); }}>
-          <p className="muted">Nothing was imported. What needs fixing:</p>
+        <Modal title={t('transfer.invalidTitle')} onClose={() => { setProblems(null); onDone(null); }}>
+          <p className="muted">{t('transfer.invalidAbout')}</p>
           <ul className="small" role="alert" style={{ paddingLeft: 18 }}>{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
           <div className="actions">
-            <button className="btn secondary" onClick={() => void navigator.clipboard?.writeText(fixPrompt(problems)).then(() => toast('Copied, worded for the AI that wrote it'), () => undefined)}>
-              Copy for the AI
+            <button className="btn secondary" onClick={() => void navigator.clipboard?.writeText(fixPrompt(problems)).then(() => toast(t('transfer.copiedForAi')), () => undefined)}>
+              {t('ai.copyForAi')}
             </button>
-            <button className="btn" onClick={() => { setProblems(null); onDone(null); }}>Close</button>
+            <button className="btn" onClick={() => { setProblems(null); onDone(null); }}>{t('common.close')}</button>
           </div>
         </Modal>
       )}
@@ -247,9 +247,9 @@ export const useImportFileAction = (): [FabAction, ReactNode] => {
     if (input.current) input.current.value = '';
   };
   return [
-    { label: 'Import a file', short: 'Import', icon: Icons.file, onSelect: () => input.current?.click() },
+    { label: t('transfer.importFile'), short: t('transfer.import'), icon: Icons.file, onSelect: () => input.current?.click() },
     <>
-      <input ref={input} type="file" accept=".txt,.json,text/plain,application/json" hidden aria-label="File to import" onChange={(e) => void onFile(e.target.files?.[0])} />
+      <input ref={input} type="file" accept=".txt,.json,text/plain,application/json" hidden aria-label={t('transfer.fileToImport')} onChange={(e) => void onFile(e.target.files?.[0])} />
       {dialog}
     </>,
   ];
@@ -277,8 +277,8 @@ export const ImportShared = () => {
   }, []);
   return (
     <>
-      <PageHeader title="Import" />
-      {state === 'empty' ? <Empty>No file to import. Share a Tracker file to the app, or use Import a file.</Empty> : <p className="muted" role="status">Importing…</p>}
+      <PageHeader title={t('transfer.import')} />
+      {state === 'empty' ? <Empty>{t('transfer.noFile')}</Empty> : <p className="muted" role="status">{t('transfer.importing')}</p>}
       {dialog}
     </>
   );

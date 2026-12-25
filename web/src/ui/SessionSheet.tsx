@@ -4,6 +4,7 @@ import { useContainer } from '../app/hooks';
 import { planDayOn } from '../domain/plan';
 import { sessionOn, type PlannedExercise } from '../domain/trainingPlan';
 import { startPlannedSession, type TrainingWeek, type TrainingWeekDay } from '../domain/useCases';
+import { t } from '../i18n';
 import { workoutPath } from './Day';
 import { dateTitle, setSummary, setsAndWork } from './format';
 import { Icons, Modal, PlayIcon } from './kit';
@@ -21,11 +22,11 @@ export const SessionAction = ({ week, day, replace = false }: { week: TrainingWe
   const { repos } = useContainer();
   const navigate = useNavigate();
   const { plan } = week;
-  if (day.isCompleted) return <span className="done-mark" role="img" aria-label="Done">{Icons.check}</span>;
+  if (day.isCompleted) return <span className="done-mark" role="img" aria-label={t('common.done')}>{Icons.check}</span>;
   if (!day.isToday) return null;
-  if (day.workoutId) return <Link className="play" aria-label={`Continue ${plan.name}`} to={workoutPath(day.date, day.workoutId)} replace={replace}><PlayIcon /></Link>;
+  if (day.workoutId) return <Link className="play" aria-label={t('training.continue', { name: plan.name })} to={workoutPath(day.date, day.workoutId)} replace={replace}><PlayIcon /></Link>;
   return (
-    <button className="play" aria-label={`Start today's session of ${plan.name}`}
+    <button className="play" aria-label={t('training.startToday', { name: plan.name })}
       onClick={() => void startPlannedSession(repos, day.date, plan.id).then((id) => id && navigate(workoutPath(day.date, id), { replace }))}>
       <PlayIcon />
     </button>
@@ -44,16 +45,16 @@ export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: 
   const sets = exercises.reduce((n, e) => n + e.sets.length, 0);
   return (
     <Modal title={plan.name} onClose={onClose}>
-      <button className="icon-btn round sheet-close" aria-label="Close" onClick={onClose}>{Icons.close}</button>
+      <button className="icon-btn round sheet-close" aria-label={t('common.close')} onClick={onClose}>{Icons.close}</button>
       <div className="session-sheet">
         <div className="sheet-scroll">
           <div className="sheet-top">
             <SessionMuscles exercises={chosen?.catalogId ? [chosen] : exercises} />
             <div className="grow">
               <div className="title">{dateTitle(day.date)}</div>
-              <div className="small muted">{exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {sets} {sets === 1 ? 'set' : 'sets'}</div>
+              <div className="small muted">{t('training.exercises', { count: exercises.length })} · {t('training.sets', { count: sets })}</div>
             </div>
-            <Link className="icon-btn round" aria-label={`Edit ${plan.name}`} to={`/workouts/plan/${plan.id}?day=${planDayOn(plan.recurrence, day.date)}`}>{Icons.pencil}</Link>
+            <Link className="icon-btn round" aria-label={t('training.editNamed', { name: plan.name })} to={`/workouts/plan/${plan.id}?day=${planDayOn(plan.recurrence, day.date)}`}>{Icons.pencil}</Link>
           </div>
           <ol className="sheet-list">
             {exercises.map((e, i) => {
@@ -66,10 +67,10 @@ export const SessionSheet = ({ week, day, onClose }: { week: TrainingWeek; day: 
                   </button>
                   {open && (
                     <div className="sheet-detail">
-                      <p>{e.notes || <span className="muted">No notes.</span>}</p>
-                      <p className="small muted">{setSummary(e.sets)}{restLine(e) ? ` · Rest ${restLine(e)}` : ''}</p>
-                      {e.supersetWithNext && exercises[i + 1] && <p className="small muted">Superset with {exercises[i + 1]!.name}</p>}
-                      {e.catalogId && <Link className="small" to={`/exercises/${encodeURIComponent(e.catalogId)}`}>How to do it</Link>}
+                      <p>{e.notes || <span className="muted">{t('training.noNotes')}</span>}</p>
+                      <p className="small muted">{setSummary(e.sets)}{restLine(e) ? ` · ${t('training.rest', { rests: restLine(e) })}` : ''}</p>
+                      {e.supersetWithNext && exercises[i + 1] && <p className="small muted">{t('training.supersetWith', { names: exercises[i + 1]!.name })}</p>}
+                      {e.catalogId && <Link className="small" to={`/exercises/${encodeURIComponent(e.catalogId)}`}>{t('training.howTo')}</Link>}
                     </div>
                   )}
                 </li>

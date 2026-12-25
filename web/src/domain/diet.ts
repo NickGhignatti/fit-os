@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { inClockOrder } from './mealTime';
 import { EVERY_DAY, daysOf, planDayOn, type LocalDate, type PlanDay, type Recurrence } from './plan';
 import { portionNutrients, sum, type Nutrients, type Portion } from './nutrition';
@@ -53,8 +54,8 @@ export const nutrientsOnDay = (plan: DietPlan, day: PlanDay): Nutrients | null =
 export const mealTitle = (meal: Meal): string => {
   // Food tables name things from general to precise ("Chicken, breast, raw"): the first part is enough here.
   const names = [...new Set(meal.foods.map((f) => f.name.split(/[,(]/)[0]!.trim() || f.name))];
-  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
+  const shown = names.length > 3 ? [...names.slice(0, 2), t('dietPlan.titleMore', { count: names.length - 2 })] : names;
+  return shown.length < 2 ? shown.join('') : t('dietPlan.titleList', { first: shown.slice(0, -1).join(', '), last: shown.at(-1) });
 };
 
 const contentOf = (meal: Meal): string =>

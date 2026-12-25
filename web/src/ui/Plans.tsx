@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Recurrence } from '../domain/plan';
 import type { PlanRepository } from '../domain/repositories';
+import { t } from '../i18n';
 import { Icons, ActionMenu, ConfirmDialog, PromptDialog } from './kit';
 
 export interface PlanLike {
@@ -12,12 +13,12 @@ export interface PlanLike {
 }
 
 interface DeleteText {
-  readonly deleteMessage: string;
+  readonly deleteMessage: 'plan.deleteTraining' | 'plan.deleteDiet';
 }
 
-export const TRAINING_TEXTS: DeleteText = { deleteMessage: 'Its exercises will be removed. Workouts you already logged from it are kept.' };
+export const TRAINING_TEXTS: DeleteText = { deleteMessage: 'plan.deleteTraining' };
 
-export const DIET_TEXTS: DeleteText = { deleteMessage: 'Its meals and foods will be removed.' };
+export const DIET_TEXTS: DeleteText = { deleteMessage: 'plan.deleteDiet' };
 
 /** The ⋮ menu of a plan: rename, make active, delete. */
 export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, afterDelete }: {
@@ -27,16 +28,16 @@ export const PlanMenu = <P extends PlanLike>({ plan, repo, texts, afterDelete }:
   return (
     <>
       <ActionMenu actions={[
-        { label: 'Rename', onSelect: () => setDialog('rename') },
-        { label: plan.isActive ? 'Deactivate' : 'Set as active', onSelect: () => void repo.setPlanActive(plan.id, !plan.isActive) },
-        { label: 'Delete', danger: true, onSelect: () => setDialog('delete') },
+        { label: t('plan.rename'), onSelect: () => setDialog('rename') },
+        { label: t(plan.isActive ? 'plan.deactivate' : 'plan.activate'), onSelect: () => void repo.setPlanActive(plan.id, !plan.isActive) },
+        { label: t('common.delete'), danger: true, onSelect: () => setDialog('delete') },
       ]} />
       {dialog === 'rename' && (
-        <PromptDialog title="Rename" label="Name" initial={plan.name} onClose={() => setDialog(null)}
+        <PromptDialog title={t('plan.rename')} label={t('plan.name')} initial={plan.name} onClose={() => setDialog(null)}
           onSubmit={(name) => void repo.save({ ...plan, name })} />
       )}
       {dialog === 'delete' && (
-        <ConfirmDialog title={`Delete “${plan.name}”?`} message={texts.deleteMessage} onClose={() => setDialog(null)}
+        <ConfirmDialog title={t('plan.deleteTitle', { name: plan.name })} message={t(texts.deleteMessage)} onClose={() => setDialog(null)}
           onConfirm={() => void repo.delete(plan.id).then(afterDelete)} />
       )}
     </>
@@ -57,13 +58,13 @@ export const PlanRows = <P extends PlanLike>({ plans, repo, texts, summary, href
               <span className="title">{plan.name}</span><br />
               <span className="small muted">{summary(plan)}</span>
             </Link>
-            <button className="icon-btn small-icon" aria-label={`Delete ${plan.name}`} onClick={() => setDeleting(plan)}>{Icons.trash}</button>
-            <input type="checkbox" className="switch" aria-label={`${plan.name} active`} checked={plan.isActive} onChange={(e) => void repo.setPlanActive(plan.id, e.target.checked)} />
+            <button className="icon-btn small-icon" aria-label={t('plan.deleteNamed', { name: plan.name })} onClick={() => setDeleting(plan)}>{Icons.trash}</button>
+            <input type="checkbox" className="switch" aria-label={t('plan.activeNamed', { name: plan.name })} checked={plan.isActive} onChange={(e) => void repo.setPlanActive(plan.id, e.target.checked)} />
           </div>
         ))}
       </div>
       {deleting && (
-        <ConfirmDialog title={`Delete “${deleting.name}”?`} message={texts.deleteMessage} onClose={() => setDeleting(null)}
+        <ConfirmDialog title={t('plan.deleteTitle', { name: deleting.name })} message={t(texts.deleteMessage)} onClose={() => setDeleting(null)}
           onConfirm={() => void repo.delete(deleting.id)} />
       )}
     </>

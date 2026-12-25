@@ -8,7 +8,7 @@ const USUAL: Readonly<Record<string, ClockMinutes>> = {
   lunch: 13 * 60, pranzo: 13 * 60,
   snack: 16 * 60 + 30, 'afternoon snack': 16 * 60 + 30, merenda: 16 * 60 + 30,
   dinner: 20 * 60, cena: 20 * 60,
-  'evening snack': 22 * 60,
+  'evening snack': 22 * 60, 'spuntino serale': 22 * 60,
 };
 
 /** "08:00" or "8.30" as minutes after midnight; null for anything else. */

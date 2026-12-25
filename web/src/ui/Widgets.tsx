@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { WidgetSize, WidgetSlot } from '../domain/profile';
+import { t } from '../i18n';
 import { Icons, Modal } from './kit';
 
 export const WIDGET_GROUPS = ['Training', 'Food', 'Body'] as const;
@@ -140,8 +141,8 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
     <section ref={board} className={`board ${editing ? 'editing' : ''}`} aria-label={label}>
       {editing && (
         <div className="board-bar">
-          <span className="grow small muted">Drag to move, resize, add or remove</span>
-          <button className="btn small" onClick={() => setEditing(false)}>Done</button>
+          <span className="grow small muted">{t('widgets.hint')}</span>
+          <button className="btn small" onClick={() => setEditing(false)}>{t('common.done')}</button>
         </div>
       )}
       <div className="board-grid" onPointerDown={down} onPointerMove={move} onPointerUp={cancel} onPointerCancel={cancel} onPointerLeave={cancel}
@@ -155,18 +156,18 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
           return (
             <div key={slot.id} data-widget={slot.id} className={`widget ${slot.size} ${slot.id === dragging ? 'dragging' : ''}`} style={{ '--i': i } as CSSProperties}>
               <div className="widget-body" aria-hidden={editing || undefined}>
-                {content ?? <div className="card widget-empty"><div className="title">{kind.title}</div><div className="small muted">Nothing to show today</div></div>}
+                {content ?? <div className="card widget-empty"><div className="title">{kind.title}</div><div className="small muted">{t('widgets.nothingToday')}</div></div>}
               </div>
               {editing && (
                 <>
-                  <button className="widget-remove" aria-label={`Remove ${kind.title}`} onClick={() => change(shown.filter((s) => s.id !== slot.id))}>
+                  <button className="widget-remove" aria-label={t('widgets.remove', { widget: kind.title })} onClick={() => change(shown.filter((s) => s.id !== slot.id))}>
                     <span aria-hidden="true">−</span>
                   </button>
-                  <button className="widget-move" aria-label={`Move ${kind.title}`} onPointerDown={() => setDragging(slot.id)} onKeyDown={(e) => moveByKey(e, slot.id, i)}>
+                  <button className="widget-move" aria-label={t('widgets.move', { widget: kind.title })} onPointerDown={() => setDragging(slot.id)} onKeyDown={(e) => moveByKey(e, slot.id, i)}>
                     {Icons.move}
                   </button>
                   {other && (
-                    <button className="widget-size" aria-label={`Make ${kind.title} ${other === 'full' ? 'wide' : 'small'}`} onClick={() => resize(slot, other)}>
+                    <button className="widget-size" aria-label={t(other === 'full' ? 'widgets.makeWide' : 'widgets.makeSmall', { widget: kind.title })} onClick={() => resize(slot, other)}>
                       {other === 'full' ? Icons.expand : Icons.shrink}
                     </button>
                   )}
@@ -177,19 +178,19 @@ export const WidgetBoard = ({ label, kinds, slots, onChange }: {
         })}
         {editing && (
           <button className="widget-add" disabled={missing.length === 0} onClick={() => setAdding(true)}>
-            {Icons.plus}{missing.length === 0 ? 'Every widget is on' : 'Add widget'}
+            {Icons.plus}{t(missing.length === 0 ? 'widgets.allOn' : 'widgets.add')}
           </button>
         )}
       </div>
-      {!editing && <button className="board-edit" onClick={() => setEditing(true)}>Edit widgets</button>}
+      {!editing && <button className="board-edit" onClick={() => setEditing(true)}>{t('widgets.edit')}</button>}
       {adding && (
-        <Modal title="Add a widget" onClose={() => setAdding(false)}>
+        <Modal title={t('widgets.addTitle')} onClose={() => setAdding(false)}>
           <div className="stack">
             {WIDGET_GROUPS.map((group) => [group, missing.filter((k) => k.group === group)] as const).filter(([, list]) => list.length > 0).map(([group, list]) => (
-              <section key={group} className="stack" aria-label={group}>
-                <h3 className="eyebrow widget-group">{group}</h3>
+              <section key={group} className="stack" aria-label={t(`widgets.group.${group}`)}>
+                <h3 className="eyebrow widget-group">{t(`widgets.group.${group}`)}</h3>
                 {list.map((k) => (
-                  <button key={k.id} className="menu-item" aria-label={`Add ${k.title}`}
+                  <button key={k.id} className="menu-item" aria-label={t('widgets.addOne', { widget: k.title })}
                     onClick={() => { change([...shown, { id: k.id, size: k.sizes[0]! }]); setAdding(false); }}>
                     <span className="title">{k.title}</span><br /><span className="small muted">{k.description}</span>
                   </button>

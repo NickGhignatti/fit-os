@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { Trans } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useContainer, useStream } from '../app/hooks';
 import { eaten, emptyDay, withGrams, withoutEntry, type FoodLogDay, type FoodLogEntry } from '../domain/foodLog';
@@ -8,29 +9,33 @@ import { addDays, mondayOnOrBefore, weekdayOf, type LocalDate } from '../domain/
 import { MAX_MEALS } from '../domain/profile';
 import { mapStream } from '../domain/stream';
 import { calorieDay, observeDailyTargets, type MealLog } from '../domain/useCases';
+import { t } from '../i18n';
 import { AmountDialog } from './FoodPicker';
-import { DEFAULT_MEALS, dateTitle, formatGrams, formatKcal, mealNamesOf, relativeDay, shortDayName, today } from './format';
+import { DEFAULT_MEALS, dateTitle, formatGrams, formatKcal, mealFromLabel, mealLabel, mealNamesOf, relativeDay, shortDayName, today } from './format';
 import { EnergyCard, Fab, Icons, Loading, MacroLine, Modal, RoundActions, PageHeader } from './kit';
 import { TargetsDialog } from './TargetsDialog';
 import { ShareSheet } from './Transfer';
 
-const SUGGESTED: Record<number, readonly string[]> = {
-  1: ['Meal'],
-  2: ['Lunch', 'Dinner'],
-  3: ['Breakfast', 'Lunch', 'Dinner'],
-  4: DEFAULT_MEALS,
-  5: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner'],
-  6: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner', 'Evening snack'],
+const suggested = (n: number): readonly string[] => {
+  const [breakfast, lunch, snack, dinner] = [t('meal.breakfast'), t('meal.lunch'), t('meal.snack'), t('meal.dinner')];
+  const five = [breakfast, t('tracker.morningSnack'), lunch, t('tracker.afternoonSnack'), dinner];
+  switch (n) {
+    case 1: return [t('tracker.meal')];
+    case 2: return [lunch, dinner];
+    case 3: return [breakfast, lunch, dinner];
+    case 4: return [breakfast, lunch, snack, dinner];
+    case 5: return five;
+    default: return [...five, t('tracker.eveningSnack'), ...Array.from({ length: n - 6 }, (_, i) => t('tracker.mealNumber', { number: i + 7 }))];
+  }
 };
-const suggested = (n: number): readonly string[] => SUGGESTED[n] ?? [...SUGGESTED[6]!, ...Array.from({ length: n - 6 }, (_, i) => `Meal ${i + 7}`)];
 
-/** Whether every meal has a name of its own. */
+/** Whether every meal has a name of its own, as people read it. */
 export const areDistinct = (names: readonly string[]): boolean =>
-  names.every((name) => name.trim()) && new Set(names.map((name) => name.trim().toLowerCase())).size === names.length;
+  names.every((name) => name.trim()) && new Set(names.map((name) => mealLabel(name.trim()).toLowerCase())).size === names.length;
 
 /**
  * How many meals a day, and their names. Untouched suggestions follow the count; once a name is
- * edited, changing the count only adds or drops meals at the end.
+ * edited, changing the count only adds or drops meals at the end. [names] are the ones people read.
  */
 export const MealNames = ({ names, onChange }: { names: readonly string[]; onChange: (names: readonly string[]) => void }) => {
   const resize = (n: number) => {
@@ -39,16 +44,16 @@ export const MealNames = ({ names, onChange }: { names: readonly string[]; onCha
   };
   return (
     <>
-      <div className="stepper" role="group" aria-label="Number of meals">
-        <button type="button" className="icon-btn round" aria-label="One meal fewer" disabled={names.length <= 1} onClick={() => resize(names.length - 1)}>−</button>
+      <div className="stepper" role="group" aria-label={t('tracker.numberOfMeals')}>
+        <button type="button" className="icon-btn round" aria-label={t('tracker.mealFewer')} disabled={names.length <= 1} onClick={() => resize(names.length - 1)}>−</button>
         <span className="stepper-value" aria-live="polite">{names.length}</span>
-        <button type="button" className="icon-btn round" aria-label="One more meal" disabled={names.length >= MAX_MEALS} onClick={() => resize(names.length + 1)}>+</button>
+        <button type="button" className="icon-btn round" aria-label={t('tracker.mealMore')} disabled={names.length >= MAX_MEALS} onClick={() => resize(names.length + 1)}>+</button>
       </div>
       {names.map((name, i) => (
-        <input key={i} className="field" aria-label={`Meal ${i + 1}`} value={name} maxLength={40}
+        <input key={i} className="field" aria-label={t('tracker.mealNumber', { number: i + 1 })} value={name} maxLength={40}
           onChange={(e) => onChange(names.map((n, j) => (j === i ? e.target.value : n)))} />
       ))}
-      {!areDistinct(names) && <p className="small danger-text">Give every meal its own name.</p>}
+      {!areDistinct(names) && <p className="small danger-text">{t('tracker.ownNames')}</p>}
     </>
   );
 };
@@ -56,14 +61,15 @@ export const MealNames = ({ names, onChange }: { names: readonly string[]; onCha
 const MealsDialog = ({ names, planSetsMeals, onSave, onClose }: {
   names: readonly string[]; planSetsMeals: boolean; onSave: (names: readonly string[]) => void; onClose: () => void;
 }) => {
-  const [list, setList] = useState<readonly string[]>(names);
+  const [list, setList] = useState<readonly string[]>(() => names.map(mealLabel));
   const valid = areDistinct(list);
+  const stored = (label: string) => names.find((name) => mealLabel(name) === label) ?? mealFromLabel(label);
   return (
-    <Modal title="Meals per day" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(list.map((name) => name.trim())); onClose(); } }}>
+    <Modal title={t('tracker.mealsPerDay')} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (valid) { onSave(list.map((name) => stored(name.trim()))); onClose(); } }}>
         <MealNames names={list} onChange={setList} />
-        {planSetsMeals && <p className="small muted">Your active diet sets the meals today. These are used on days it plans none.</p>}
-        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
+        {planSetsMeals && <p className="small muted">{t('tracker.dietSetsMeals')}</p>}
+        <RoundActions label={t('common.save')} disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -78,8 +84,8 @@ export const WeekCalories = ({ week, days, date, goal, onPick }: {
   const step = [250, 500, 1000, 2000].find((s) => top / s <= 4) ?? 5000;
   const lines = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
   return (
-    <section className="card" aria-label="Calories this week">
-      <div className="row between"><span className="title">Week</span>{goal !== undefined && <span className="small muted goal-key">goal {formatKcal(goal)}</span>}</div>
+    <section className="card" aria-label={t('tracker.caloriesThisWeek')}>
+      <div className="row between"><span className="title">{t('tracker.week')}</span>{goal !== undefined && <span className="small muted goal-key">{t('tracker.goal', { kcal: formatKcal(goal) })}</span>}</div>
       <div className="week-chart">
         <div className="week-grid" aria-hidden="true">{lines.map((kcal) => <span key={kcal} style={{ bottom: `${(kcal / top) * 100}%` }}><i>{kcal}</i></span>)}</div>
         <ul className={`week-bars tall ${goal !== undefined ? 'with-goal' : ''}`} style={{ '--goal': `${((goal ?? 0) / top) * 100}%` } as CSSProperties}>
@@ -100,11 +106,11 @@ export const WeekCalories = ({ week, days, date, goal, onPick }: {
 
 /** What was eaten, meal by meal, with the calories and macros of each food; tapping one changes it. */
 const EatenLog = ({ meals, onEdit }: { meals: readonly MealLog[]; onEdit: (entry: FoodLogEntry) => void }) => (
-  <section className="eaten-log" aria-label="Eaten">
-    {meals.length === 0 && <p className="muted">Nothing logged yet. Tick off a meal on Diet, or add a food with the round button.</p>}
+  <section className="eaten-log" aria-label={t('tracker.eaten')}>
+    {meals.length === 0 && <p className="muted">{t('tracker.nothingLogged')}</p>}
     {meals.map((m) => (
-      <section key={m.name} className="log-meal" aria-label={m.name}>
-        <div className="log-head"><h3>{m.name}</h3><span>{formatKcal(m.eaten.kcal)}</span></div>
+      <section key={m.name} className="log-meal" aria-label={mealLabel(m.name)}>
+        <div className="log-head"><h3>{mealLabel(m.name)}</h3><span>{formatKcal(m.eaten.kcal)}</span></div>
         {m.entries.map((entry) => {
           const n = portionNutrients(entry.portion);
           return (
@@ -147,37 +153,37 @@ export const Tracker = () => {
 
   return (
     <>
-      <PageHeader title="Tracker" subtitle={relativeDay(date, now)} actions={
+      <PageHeader title={t('app.tracker')} subtitle={relativeDay(date, now)} actions={
         <>
-          <button className="icon-btn" aria-label="Previous day" onClick={() => go(addDays(date, -1))}>‹</button>
-          <button className="icon-btn" aria-label="Next day" onClick={() => go(addDays(date, 1))}>›</button>
+          <button className="icon-btn" aria-label={t('tracker.previousDay')} onClick={() => go(addDays(date, -1))}>‹</button>
+          <button className="icon-btn" aria-label={t('tracker.nextDay')} onClick={() => go(addDays(date, 1))}>›</button>
         </>
       } />
 
-      <EnergyCard label="Daily energy balance" eaten={day.eaten} goal={goal} goalLabel={targets ? 'goal' : 'planned'} macroGoals={targets ?? undefined}
-        action={<button className="icon-btn" aria-label="Edit daily targets" onClick={() => setOpen('targets')}>{Icons.pencil}</button>}>
-        <span><button className="link" onClick={() => setOpen('targets')}>Set your daily targets</button>, or plan your diet with foods from the database.</span>
+      <EnergyCard label={t('tracker.energyBalance')} eaten={day.eaten} goal={goal} goalLabel={t(targets ? 'energy.goal' : 'tracker.planned')} macroGoals={targets ?? undefined}
+        action={<button className="icon-btn" aria-label={t('tracker.editTargets')} onClick={() => setOpen('targets')}>{Icons.pencil}</button>}>
+        <span><Trans i18nKey="tracker.setTargets" t={t} components={{ open: <button className="link" onClick={() => setOpen('targets')} /> }} /></span>
       </EnergyCard>
       <WeekCalories week={Array.from({ length: 7 }, (_, i) => addDays(monday, i))} days={days} date={date} goal={goal} onPick={go} />
 
-      <h2>Eaten</h2>
+      <h2>{t('tracker.eaten')}</h2>
       <EatenLog meals={day.meals.filter((m) => m.entries.length > 0)} onEdit={setEditing} />
 
-      <Fab label="Log food" actions={[
+      <Fab label={t('tracker.logFood')} actions={[
         ...(meal ? [
-          { label: `Search food for ${meal.name}`, short: 'Search food', icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
-          { label: `Scan barcode for ${meal.name}`, short: 'Scan barcode', icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },
-          { label: `Photo of ${meal.name}`, short: 'Photo of meal', icon: Icons.camera, onSelect: () => navigate(pickLink(meal.name).replace('/food/pick', '/food/photo')) },
+          { label: t('tracker.searchFor', { meal: mealLabel(meal.name) }), short: t('tracker.search'), icon: Icons.search, onSelect: () => navigate(pickLink(meal.name)) },
+          { label: t('tracker.scanFor', { meal: mealLabel(meal.name) }), short: t('tracker.scan'), icon: Icons.scan, onSelect: () => navigate(pickLink(meal.name, '&scan=1')) },
+          { label: t('tracker.photoOf', { meal: mealLabel(meal.name) }), short: t('tracker.photo'), icon: Icons.camera, onSelect: () => navigate(pickLink(meal.name).replace('/food/pick', '/food/photo')) },
         ] : []),
-        { label: 'Meals per day', icon: Icons.meal, onSelect: () => setOpen('meals') },
-        { label: 'Share food log', icon: Icons.share, disabled: logDay.entries.length === 0, onSelect: () => setOpen('share') },
+        { label: t('tracker.mealsPerDay'), icon: Icons.meal, onSelect: () => setOpen('meals') },
+        { label: t('tracker.share'), icon: Icons.share, disabled: logDay.entries.length === 0, onSelect: () => setOpen('share') },
       ]} />
       {open === 'meals' && (
         <MealsDialog names={mealNamesOf(profile)} planSetsMeals={day.meals.some((m) => m.planned)} onClose={close}
           onSave={(list) => void repos.profile.saveProfile({ ...profile, mealNames: list.join('\n') === DEFAULT_MEALS.join('\n') ? null : list })} />
       )}
       {open === 'targets' && <TargetsDialog onClose={close} />}
-      {open === 'share' && <ShareSheet kind="food_log_day" data={logDay} title={`Food log ${date}`} onClose={close} />}
+      {open === 'share' && <ShareSheet kind="food_log_day" data={logDay} title={t('tracker.shareTitle', { date })} onClose={close} />}
       {editing && (
         <AmountDialog food={editing.portion.food} grams={editing.portion.grams} onClose={() => setEditing(null)}
           onSubmit={({ grams }) => void repos.foodLog.saveDay(withGrams(logDay, editing.id, grams))}

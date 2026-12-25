@@ -14,6 +14,7 @@ import {
   actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, exerciseToPlan, isExerciseDone, isWorkingSet, kindOf, markedDone, plannedSecondsOf,
   restAfterOf, restOf, stopwatchOf, totalSetsOf, type Exercise, type ExerciseSet, type Workout,
 } from '../domain/workout';
+import { t } from '../i18n';
 import { useScreenOn, useSound } from './alerts';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
@@ -29,9 +30,9 @@ export const DateDialog = ({ title, initial, confirmLabel, onSubmit, onClose }: 
   const [date, setDate] = useState(initial);
   return (
     <Modal title={title} onClose={onClose}>
-      <input type="date" className="field" value={date} aria-label="Date" onChange={(e) => setDate(e.target.value)} />
+      <input type="date" className="field" value={date} aria-label={t('training.date')} onChange={(e) => setDate(e.target.value)} />
       <div className="actions">
-        <button className="btn secondary" onClick={onClose}>Cancel</button>
+        <button className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn" disabled={!date} onClick={() => { onSubmit(date); onClose(); }}>{confirmLabel}</button>
       </div>
     </Modal>
@@ -75,20 +76,20 @@ const SetDialog = ({ number, set, onSave, onDelete, onClose }: {
       <input className="field" inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} /></label>
   );
   return (
-    <Modal title={`Set ${number}`} onClose={onClose}>
+    <Modal title={t('training.setNumber', { number })} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <SetKindPicker value={kind} onChange={setKind} />
-        <p className="small muted">Planned</p>
-        <div className="row">{field('Reps', plannedReps, setPlannedReps)}{field('Seconds', plannedSeconds, setPlannedSeconds)}{field('kg', plannedWeight, setPlannedWeight)}</div>
-        <p className="small muted">Actually done</p>
-        <div className="row">{field('Reps', actualReps, setActualReps)}{field('Seconds', actualSeconds, setActualSeconds)}{field('kg', actualWeight, setActualWeight)}</div>
+        <p className="small muted">{t('training.planned')}</p>
+        <div className="row">{field(t('metric.reps'), plannedReps, setPlannedReps)}{field(t('training.seconds'), plannedSeconds, setPlannedSeconds)}{field('kg', plannedWeight, setPlannedWeight)}</div>
+        <p className="small muted">{t('training.actuallyDone')}</p>
+        <div className="row">{field(t('metric.reps'), actualReps, setActualReps)}{field(t('training.seconds'), actualSeconds, setActualSeconds)}{field('kg', actualWeight, setActualWeight)}</div>
         <RirPicker value={rir} onChange={setRir} />
-        <p className="small muted">Seconds are for timed sets: a 45 s hold is 1 rep of 45 seconds. Leave them empty otherwise.</p>
-        <label className="stack"><span className="small muted">Note</span>
-          <textarea className="field" rows={2} maxLength={500} value={note} placeholder="How did it go? Grip, tempo, a niggle…"
+        <p className="small muted">{t('training.secondsAbout')}</p>
+        <label className="stack"><span className="small muted">{t('training.note')}</span>
+          <textarea className="field" rows={2} maxLength={500} value={note} placeholder={t('training.noteExample')}
             onChange={(e) => setNote(e.target.value)} /></label>
-        <label className="row"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> Completed</label>
-        <RoundActions label="Save" disabled={!valid} onDelete={() => { onDelete(); onClose(); }} deleteLabel="Delete set" onClose={onClose} />
+        <label className="row"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> {t('training.completed')}</label>
+        <RoundActions label={t('common.save')} disabled={!valid} onDelete={() => { onDelete(); onClose(); }} deleteLabel={t('training.deleteSet')} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -104,21 +105,21 @@ const ExerciseDialog = ({ exercise, onSave, onClose }: {
   const [rest, setRest] = useState(restOf(exercise));
   const [restAfter, setRestAfter] = useState(restAfterOf(exercise));
   return (
-    <Modal title="Edit exercise" onClose={onClose}>
+    <Modal title={t('training.editExercise')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return;
         onSave({ name: name.trim(), notes: notes.trim(), restSeconds: rest, restAfterSeconds: restAfter, supersetWithNext: superset });
         onClose();
       }}>
-        <label className="stack"><span className="small muted">Exercise</span>
+        <label className="stack"><span className="small muted">{t('training.exercise')}</span>
           <input className="field" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="stack"><span className="small muted">Notes (optional)</span>
+        <label className="stack"><span className="small muted">{t('training.notes')}</span>
           <input className="field" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} /></label>
-        <RestPicker label="Rest between sets" value={rest} onChange={setRest} />
-        <RestPicker label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
-        <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> Superset with the next exercise</label>
-        <RoundActions label="Save" disabled={!name.trim()} onClose={onClose} />
+        <RestPicker label={t('training.restBetweenSets')} value={rest} onChange={setRest} />
+        <RestPicker label={t('training.restAfterExercise')} value={restAfter} onChange={setRestAfter} />
+        <label className="row"><input type="checkbox" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /> {t('training.supersetWithNext')}</label>
+        <RoundActions label={t('common.save')} disabled={!name.trim()} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -126,7 +127,7 @@ const ExerciseDialog = ({ exercise, onSave, onClose }: {
 
 /** "1m 30s between sets · 2m after", leaving out the rests that are off. */
 export const restLine = (e: { readonly restSeconds?: number | null; readonly restAfterSeconds?: number | null }): string =>
-  [restOf(e) > 0 ? `${formatRest(restOf(e))} between sets` : '', restAfterOf(e) > 0 ? `${formatRest(restAfterOf(e))} after` : '']
+  [restOf(e) > 0 ? t('training.betweenSets', { rest: formatRest(restOf(e)) }) : '', restAfterOf(e) > 0 ? t('training.after', { rest: formatRest(restAfterOf(e)) }) : '']
     .filter(Boolean).join(' · ');
 
 /**
@@ -137,23 +138,25 @@ export const restLine = (e: { readonly restSeconds?: number | null; readonly res
 const SetRow = ({ set, number, onToggle, onEdit }: { set: ExerciseSet; number: number; onToggle: () => void; onEdit: () => void }) => (
   <div className={`set-row ${set.done ? 'done' : ''}`}>
     <button className="set-main" onClick={onEdit}>
-      <span className="set-label">{kindOf(set) === 'warmup' ? 'Warm up' : kindOf(set) === 'drop' ? 'Drop' : `Set ${number}`}</span>{' '}
+      <span className="set-label">{kindOf(set) === 'warmup' ? t('training.warmUp') : kindOf(set) === 'drop' ? t('training.drop') : t('training.setNumber', { number })}</span>{' '}
       <span className="set-vals">
         <span className="set-val">
-          {plannedSecondsOf(set) === null ? <><b>{set.plannedReps}</b> reps</> : <b>{setWork({ reps: set.plannedReps, seconds: plannedSecondsOf(set) })}</b>}
+          {plannedSecondsOf(set) === null ? <><b>{set.plannedReps}</b> {t('training.repsUnit')}</> : <b>{setWork({ reps: set.plannedReps, seconds: plannedSecondsOf(set) })}</b>}
         </span>{' '}
-        <span className="set-val">{set.plannedWeight === null ? 'bodyweight' : <><b>{formatWeight(set.plannedWeight)}</b> kg</>}</span>
+        <span className="set-val">{set.plannedWeight === null ? t('training.bodyweight') : <><b>{formatWeight(set.plannedWeight)}</b> kg</>}</span>
         {deviatesFromPlan(set) && (
           <span className="chip carbs">
-            Did {setWork({ reps: set.actualReps ?? set.plannedReps, seconds: actualSecondsOf(set) ?? plannedSecondsOf(set) })}
-            {set.actualWeight !== null ? ` × ${formatKg(set.actualWeight)}` : ''}
+            {t('training.did', {
+              work: setWork({ reps: set.actualReps ?? set.plannedReps, seconds: actualSecondsOf(set) ?? plannedSecondsOf(set) })
+                + (set.actualWeight !== null ? ` × ${formatKg(set.actualWeight)}` : ''),
+            })}
           </span>
         )}
-        {set.done && set.rir != null && <span className="chip">{set.rir} left</span>}
+        {set.done && set.rir != null && <span className="chip">{t('training.rirLeft', { rir: set.rir })}</span>}
       </span>{' '}
-      <span className={`set-note ${set.note ? '' : 'blank'}`}>{set.note || 'Add a note'}</span>
+      <span className={`set-note ${set.note ? '' : 'blank'}`}>{set.note || t('training.addNote')}</span>
     </button>
-    <button className="sr-only" aria-label={`Set ${number} ${set.done ? 'done' : 'not done'}`} aria-pressed={set.done} onClick={onToggle} />
+    <button className="sr-only" aria-label={t(set.done ? 'training.setDone' : 'training.setNotDone', { number })} aria-pressed={set.done} onClick={onToggle} />
   </div>
 );
 
@@ -163,7 +166,7 @@ const stepUp = (exercise: Exercise, last: LastTime): string => {
   if (!now || !before || plannedSecondsOf(now) !== before.seconds) return '';
   const kg = (now.plannedWeight ?? 0) - (before.weight ?? 0);
   const reps = now.plannedReps - before.reps;
-  return kg > 0 ? `+${formatKg(kg)}` : kg === 0 && reps > 0 ? `+${reps} ${reps === 1 ? 'rep' : 'reps'}` : '';
+  return kg > 0 ? `+${formatKg(kg)}` : kg === 0 && reps > 0 ? `+${t('format.reps', { count: reps })}` : '';
 };
 
 /** What to do next: the exercise after the one just finished, with its rest, or with 0 seconds the other half of a superset. */
@@ -246,7 +249,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
   );
   /** A set to swipe: away to tick it off, or, once done, back to undo it. */
   const swipeable = (exercise: Exercise, set: ExerciseSet, index: number) => (
-    <SwipeToComplete key={set.id} label={`Set ${index + 1} of ${exercise.name}`} under={set.done ? 'Undo' : 'Done'}
+    <SwipeToComplete key={set.id} label={t('training.setOf', { number: index + 1, name: exercise.name })} undo={set.done}
       onComplete={() => void toggle(exercise, set)}>
       {setRow(exercise, set, index)}
     </SwipeToComplete>
@@ -265,10 +268,10 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
       <>
         {done > 0 && (
           <button className="done-sets-toggle" aria-expanded={showing} onClick={() => toggleShownDone(exercise.id)}>
-            {Icons.check}{done} {done === 1 ? 'set' : 'sets'} done · {showing ? 'hide' : 'show'}
+            {Icons.check}{t(showing ? 'training.hideDone' : 'training.showDone', { count: done })}
           </button>
         )}
-        {rest && rested && <RestTimer key={rest.at} rest={rest} label="Rest" onChange={setRest} />}
+        {rest && rested && <RestTimer key={rest.at} rest={rest} label={t('training.resting')} onChange={setRest} />}
         {rested && isWorkingSet(rested) && <RirPicker value={rested.rir ?? null} onChange={(rir) => void logSet(repos, workout.id, { ...rested, rir })} />}
         {exercise.sets.map((set, index) => (set.done && !showing ? null : swipeable(exercise, set, index)))}
       </>
@@ -279,31 +282,31 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
     <section className="card workout" aria-label={workout.title}>
       <div className="row between">
         <div className="grow">
-          <div className="small muted">{doneSetsOf(workout)}/{totalSetsOf(workout)} sets done{volume > 0 && <span> · {formatVolume(volume)} lifted</span>}</div>
+          <div className="small muted">{t('training.setsDone', { done: doneSetsOf(workout), total: totalSetsOf(workout) })}{volume > 0 && <span> · {t('training.lifted', { volume: formatVolume(volume) })}</span>}</div>
         </div>        <ShareButton kind="workout" data={workout} title={workout.title} />
         <ActionMenu actions={[
-          { label: 'Rename', onSelect: () => setDialog({ kind: 'rename' }) },
-          { label: 'Save as daily workout', onSelect: () => setDialog({ kind: 'saveAsPlan' }) },
-          { label: 'Copy to another day', onSelect: () => setDialog({ kind: 'copy' }) },
-          { label: 'Delete', danger: true, onSelect: () => setDialog({ kind: 'delete' }) },
+          { label: t('training.rename'), onSelect: () => setDialog({ kind: 'rename' }) },
+          { label: t('training.saveAsPlan'), onSelect: () => setDialog({ kind: 'saveAsPlan' }) },
+          { label: t('training.copy'), onSelect: () => setDialog({ kind: 'copy' }) },
+          { label: t('common.delete'), danger: true, onSelect: () => setDialog({ kind: 'delete' }) },
         ]} />
       </div>
-      <ProgressBar value={doneSetsOf(workout)} max={totalSetsOf(workout)} label={`${workout.title} progress`} />
+      <ProgressBar value={doneSetsOf(workout)} max={totalSetsOf(workout)} label={t('training.progressOf', { name: workout.title })} />
 
       <div className="timer-zone">
         <SessionClock workout={workout} />
         {rest?.at === BETWEEN_EXERCISES ? (
-          <RestTimer key={rest.at} rest={rest} label="Rest before the next exercise" onChange={setRest} />
+          <RestTimer key={rest.at} rest={rest} label={t('training.restBeforeNext')} onChange={setRest} />
         ) : offer && (
           <div className="rest-offer" role="status">
             <div className="grow">
-              <div className="rest-label">{offer.seconds > 0 ? `${offer.done} done` : 'Superset, no rest'}</div>
-              <div className="rest-next">Next: {offer.next}</div>
+              <div className="rest-label">{offer.seconds > 0 ? t('training.exerciseDone', { name: offer.done }) : t('training.supersetNoRest')}</div>
+              <div className="rest-next">{t('training.next', { name: offer.next })}</div>
             </div>
             {offer.seconds > 0 && <button className="btn small" onClick={() => { setRest(restFor(BETWEEN_EXERCISES, offer.seconds)); setOffer(null); }}>
-              Rest {formatRest(offer.seconds)}
+              {t('training.startRest', { time: formatRest(offer.seconds) })}
             </button>}
-            <button className="icon-btn small-icon" aria-label={offer.seconds > 0 ? 'No rest' : 'Close'} onClick={() => setOffer(null)}>×</button>
+            <button className="icon-btn small-icon" aria-label={t(offer.seconds > 0 ? 'training.noRest' : 'common.close')} onClick={() => setOffer(null)}>×</button>
           </div>
         )}
       </div>
@@ -312,7 +315,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
         <button className="done-card" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'completed' })}>
           <span className="set-check on" aria-hidden="true"><span className="set-box">{Icons.check}</span></span>
           <span className="grow">
-            <span className="title">Completed exercises</span>
+            <span className="title">{t('training.completedExercises')}</span>
             <span className="small muted">{done.map((e) => e.name).join(' · ')}</span>
           </span>
           <span className="done-count">{done.length}/{workout.exercises.length}</span>
@@ -320,7 +323,7 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
         </button>
       )}
 
-      {left.length === 0 && workout.exercises.length > 0 && <p className="all-done">Every exercise is done. Well trained.</p>}
+      {left.length === 0 && workout.exercises.length > 0 && <p className="all-done">{t('training.allDone')}</p>}
       {left.map((exercise) => {
         const lastTime = lastTimeOf(past, exercise, workout.date);
         const superset = supersetOf(workout.exercises, workout.exercises.indexOf(exercise));
@@ -328,64 +331,64 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
         <div key={exercise.id} className={`exercise-block ${superset.length > 1 ? 'superset' : ''}`} role="group" aria-label={exercise.name}>
           <div className="row between">
             <div className="grow">
-              {superset.length > 1 && <div className="eyebrow">Superset with {superset.filter((e) => e.id !== exercise.id).map((e) => e.name).join(', ')}</div>}
+              {superset.length > 1 && <div className="eyebrow">{t('training.supersetWith', { names: superset.filter((e) => e.id !== exercise.id).map((e) => e.name).join(', ') })}</div>}
               {exercise.catalogId
                 ? <Link className="title" to={`/exercises/${encodeURIComponent(exercise.catalogId)}`}>{exercise.name}</Link>
                 : <span className="title">{exercise.name}</span>}
               <div className="small muted">
-                {doneSets(exercise)}/{exercise.sets.length} sets · {setSummary(exerciseToPlan(exercise).sets)}
+                {t('training.setsOf', { done: doneSets(exercise), total: exercise.sets.length })} · {setSummary(exerciseToPlan(exercise).sets)}
               </div>
-              {restLine(exercise) && <div className="exercise-rest">Rest {restLine(exercise)}</div>}
+              {restLine(exercise) && <div className="exercise-rest">{t('training.rest', { rests: restLine(exercise) })}</div>}
               {lastTime && <div className="last-time">{Icons.record}<span>{relativeDay(lastTime.date)}: {setSummary(lastTime.sets)}</span>{stepUp(exercise, lastTime) && <span className="badge">{stepUp(exercise, lastTime)}</span>}</div>}
               {exercise.notes && <div className="exercise-notes">{exercise.notes}</div>}
             </div>
-            <ActionMenu label={`${exercise.name} options`} actions={[
-              { label: 'Add set', onSelect: () => void addSetLikeLast(repos, workout.id, exercise.id) },
-              { label: 'Edit', onSelect: () => setDialog({ kind: 'editExercise', exercise }) },
-              { label: 'Delete', danger: true, onSelect: () => setDialog({ kind: 'deleteExercise', exercise }) },
+            <ActionMenu label={t('training.optionsOf', { name: exercise.name })} actions={[
+              { label: t('training.addSet'), onSelect: () => void addSetLikeLast(repos, workout.id, exercise.id) },
+              { label: t('common.edit'), onSelect: () => setDialog({ kind: 'editExercise', exercise }) },
+              { label: t('common.delete'), danger: true, onSelect: () => setDialog({ kind: 'deleteExercise', exercise }) },
             ]} />
           </div>
-          {exercise.sets.length === 0 && <p className="small muted">No sets. Use ⋮ › Add set.</p>}
+          {exercise.sets.length === 0 && <p className="small muted">{t('training.noSets')}</p>}
           {openSets(exercise)}
         </div>
         );
       })}
-      {left.length > 0 && <p className="swipe-hint">Swipe a set sideways when it's done.</p>}
+      {left.length > 0 && <p className="swipe-hint">{t('training.swipeHint')}</p>}
 
       {newBest && <NewBestPrompt entry={newBest} onClose={() => setNewBest(null)} />}
 
       {dialog?.kind === 'completed' && (
-        <Modal title="Completed exercises" onClose={close}>
-          {done.length === 0 ? <p className="muted">None left here: they're all back in the list.</p> : done.map((exercise) => (
+        <Modal title={t('training.completedExercises')} onClose={close}>
+          {done.length === 0 ? <p className="muted">{t('training.noneCompleted')}</p> : done.map((exercise) => (
             <section key={exercise.id} className="completed-exercise" aria-label={exercise.name}>
               <div className="title">{exercise.name}</div>
               <div className="small muted">{setSummary(exerciseToPlan(exercise).sets)}</div>
               {setRows(exercise)}
             </section>
           ))}
-          <p className="small muted">Untick a set to put its exercise back in the list.</p>
+          <p className="small muted">{t('training.untickHint')}</p>
         </Modal>
       )}
       {dialog?.kind === 'rename' && (
-        <PromptDialog title="Rename workout" label="Name" initial={workout.title} onClose={close} onSubmit={(t) => save(renameWorkout(workout, t))} />
+        <PromptDialog title={t('training.renameWorkout')} label={t('plan.name')} initial={workout.title} onClose={close} onSubmit={(title) => save(renameWorkout(workout, title))} />
       )}
       {dialog?.kind === 'delete' && (
-        <ConfirmDialog title="Delete workout?" message={`“${workout.title}” and everything logged in it will be removed.`} onClose={close}
+        <ConfirmDialog title={t('training.deleteWorkout')} message={t('training.deleteWorkoutAbout', { name: workout.title })} onClose={close}
           onConfirm={() => void repos.workouts.delete(workout.id)} />
       )}
       {dialog?.kind === 'saveAsPlan' && (
-        <PromptDialog title="Save as daily workout" label="Name" initial={workout.title} confirmLabel="Save" onClose={close}
-          onSubmit={(name) => void saveWorkoutAsPlan(repos, workout.id, name).then(() => toast(`Saved as workout “${name}” in Workouts`))} />
+        <PromptDialog title={t('training.saveAsPlan')} label={t('plan.name')} initial={workout.title} confirmLabel={t('common.save')} onClose={close}
+          onSubmit={(name) => void saveWorkoutAsPlan(repos, workout.id, name).then(() => toast(t('training.savedAsPlan', { name })))} />
       )}
       {dialog?.kind === 'copy' && (
-        <DateDialog title="Copy to another day" initial={today()} confirmLabel="Copy" onClose={close}
-          onSubmit={(date) => void copyWorkoutTo(repos, workout.id, date).then(() => toast(`Copied to ${relativeDay(date)}`))} />
+        <DateDialog title={t('training.copy')} initial={today()} confirmLabel={t('training.copyConfirm')} onClose={close}
+          onSubmit={(date) => void copyWorkoutTo(repos, workout.id, date).then(() => toast(t('training.copied', { day: relativeDay(date) })))} />
       )}
       {dialog?.kind === 'editExercise' && (
         <ExerciseDialog exercise={dialog.exercise} onClose={close} onSave={(details) => save(updateExercise(workout, dialog.exercise.id, details))} />
       )}
       {dialog?.kind === 'deleteExercise' && (
-        <ConfirmDialog title="Delete exercise?" message={`“${dialog.exercise.name}” and its sets will be removed.`} onClose={close}
+        <ConfirmDialog title={t('training.deleteExercise')} message={t('training.deleteExerciseAbout', { name: dialog.exercise.name })} onClose={close}
           onConfirm={() => save(deleteExercise(workout, dialog.exercise.id))} />
       )}
       {dialog?.kind === 'editSet' && (

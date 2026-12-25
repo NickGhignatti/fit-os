@@ -9,8 +9,9 @@ import { addExercise, addPlannedExercise } from '../domain/edit';
 import { newId } from '../domain/id';
 import type { PlanDay } from '../domain/plan';
 import { restAfterOf, restOf, type ExercisePlan } from '../domain/workout';
+import { t } from '../i18n';
 import {
-  CATEGORY_LABEL, EQUIPMENT_LABEL, KIND_LABEL, LEVEL_LABEL, MUSCLE_LABEL, parseNumber,
+  categoryLabel, equipmentLabel, kindLabel, levelLabel, muscleLabel, parseNumber,
 } from './format';
 import { useAsync, useToast } from './hooks';
 import { ConfirmDialog, Empty, Icons, Loading, Modal, PageHeader, RoundActions, RestWheel, Segmented, useDebounced } from './kit';
@@ -62,48 +63,48 @@ const CustomExerciseDialog = ({ initialName = '', exercise, onSaved, onClose }: 
   };
 
   return (
-    <Modal title={exercise ? 'Edit your exercise' : 'New exercise'} onClose={onClose}>
+    <Modal title={t(exercise ? 'exercises.editOwn' : 'exercises.newOwn')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <p className="small muted">Saved on this device, so you can pick it again next time.</p>
-        <label className="stack"><span className="small muted">Name</span>
+        <p className="small muted">{t('exercises.savedHere')}</p>
+        <label className="stack"><span className="small muted">{t('exercises.name')}</span>
           <input className="field" value={name} maxLength={120} autoFocus onChange={(e) => setName(e.target.value)} /></label>
-        <p className="small muted">Tap the muscles it works: the main one first, then those that help. Tap again to remove.</p>
-        <MuscleMap label="Tap the muscles this exercise works" onPick={tap}
+        <p className="small muted">{t('exercises.tapMuscles')}</p>
+        <MuscleMap label={t('exercises.tapMusclesMap')} onPick={tap}
           levels={levelsOf([{ primaryMuscles: muscle ? [muscle] : [], secondaryMuscles: helping }])} />
-        <label className="stack"><span className="small muted">Main muscle (optional)</span>
+        <label className="stack"><span className="small muted">{t('exercises.mainMuscle')}</span>
           <select className="field" value={muscle} onChange={(e) => chooseMain(e.target.value as Muscle | '')}>
-            <option value="">Not set</option>
-            {MUSCLES.map((m) => <option key={m} value={m}>{MUSCLE_LABEL[m]}</option>)}
+            <option value="">{t('exercises.notSet')}</option>
+            {MUSCLES.map((m) => <option key={m} value={m}>{muscleLabel(m)}</option>)}
           </select></label>
-        <label className="stack"><span className="small muted">Also works (optional)</span>
+        <label className="stack"><span className="small muted">{t('exercises.alsoWorksOptional')}</span>
           <select className="field" value="" onChange={(e) => setHelping([...helping, e.target.value as Muscle])}>
-            <option value="" disabled>Add a muscle</option>
-            {MUSCLES.filter((m) => m !== muscle && !helping.includes(m)).map((m) => <option key={m} value={m}>{MUSCLE_LABEL[m]}</option>)}
+            <option value="" disabled>{t('exercises.addMuscle')}</option>
+            {MUSCLES.filter((m) => m !== muscle && !helping.includes(m)).map((m) => <option key={m} value={m}>{muscleLabel(m)}</option>)}
           </select></label>
         {helping.length > 0 && (
-          <div className="active-filters" role="group" aria-label="Muscles that help">
+          <div className="active-filters" role="group" aria-label={t('exercises.musclesThatHelp')}>
             {helping.map((m) => (
-              <button key={m} type="button" className="filter-chip" aria-label={`Remove ${MUSCLE_LABEL[m]}`} onClick={() => removeHelping(m)}>{MUSCLE_LABEL[m]}{Icons.close}</button>
+              <button key={m} type="button" className="filter-chip" aria-label={t('exercises.removeMuscle', { muscle: muscleLabel(m) })} onClick={() => removeHelping(m)}>{muscleLabel(m)}{Icons.close}</button>
             ))}
           </div>
         )}
-        <label className="stack"><span className="small muted">Equipment (optional)</span>
+        <label className="stack"><span className="small muted">{t('exercises.equipmentOptional')}</span>
           <select className="field" value={equipment} onChange={(e) => setEquipment(e.target.value as Equipment | '')}>
-            <option value="">Not set</option>
-            {EQUIPMENT.map((q) => <option key={q} value={q}>{EQUIPMENT_LABEL[q]}</option>)}
+            <option value="">{t('exercises.notSet')}</option>
+            {EQUIPMENT.map((q) => <option key={q} value={q}>{equipmentLabel(q)}</option>)}
           </select></label>
-        <label className="stack"><span className="small muted">Notes (optional)</span>
+        <label className="stack"><span className="small muted">{t('exercises.notesOptional')}</span>
           <textarea className="field" rows={3} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} /></label>
         {asksToShare && (
           <>
             <label className="row">
-              <span className="grow">Share the exercises I add</span>
+              <span className="grow">{t('exercises.share')}</span>
               <input type="checkbox" className="switch" checked={sharing} onChange={(e) => { setSharing(e.target.checked); writeSharing('exercises', e.target.checked ? 'yes' : 'no'); }} />
             </label>
-            <p className="small muted">Sends us the name, muscles and equipment, not your notes or who you are. We may add it to the catalogue for everyone. Change this at any time in Settings.</p>
+            <p className="small muted">{t('exercises.shareAbout')}</p>
           </>
         )}
-        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
+        <RoundActions label={t('common.save')} disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -127,17 +128,17 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
 
   const [showFilters, setShowFilters] = useState(false);
   const active = [
-    ...(filter.muscle ? [{ name: MUSCLE_LABEL[filter.muscle], clear: () => setFilter({ ...filter, muscle: null }) }] : []),
-    ...(filter.equipment ? [{ name: EQUIPMENT_LABEL[filter.equipment], clear: () => setFilter({ ...filter, equipment: null }) }] : []),
+    ...(filter.muscle ? [{ name: muscleLabel(filter.muscle), clear: () => setFilter({ ...filter, muscle: null }) }] : []),
+    ...(filter.equipment ? [{ name: equipmentLabel(filter.equipment), clear: () => setFilter({ ...filter, equipment: null }) }] : []),
   ];
 
-  const pills = <T extends string>(label: string, options: readonly T[], names: Record<T, string>, value: T | null, set: (v: T | null) => void) => (
+  const pills = <T extends string>(label: string, options: readonly T[], names: (value: T) => string, value: T | null, set: (v: T | null) => void) => (
     <div className="filter-group">
       <div className="filter-title">{label}</div>
       <div className="pills wrap" role="group" aria-label={label}>
         {options.map((o) => (
           <button key={o} className={`pill ${value === o ? 'on' : ''}`} aria-pressed={value === o} onClick={() => set(value === o ? null : o)}>
-            {names[o]}
+            {names(o)}
           </button>
         ))}
       </div>
@@ -149,32 +150,32 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
       <div className="search-row">
         <label className="search-field">
           {Icons.search}
-          <input type="search" value={query} placeholder="Search exercises" aria-label="Search exercises" enterKeyHint="done"
+          <input type="search" value={query} placeholder={t('exercises.search')} aria-label={t('exercises.search')} enterKeyHint="done"
             onChange={(e) => setQuery(e.target.value)} />
-          {query && <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setQuery('')}>{Icons.close}</button>}
+          {query && <button type="button" className="search-clear" aria-label={t('exercises.clearSearch')} onClick={() => setQuery('')}>{Icons.close}</button>}
         </label>
-        <button className={`icon-btn filter-btn ${showFilters ? 'on' : ''}`} aria-label="Filters" aria-expanded={showFilters}
+        <button className={`icon-btn filter-btn ${showFilters ? 'on' : ''}`} aria-label={t('exercises.filters')} aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>
           {Icons.filter}{active.length > 0 && <span className="count" aria-hidden="true">{active.length}</span>}
         </button>
       </div>
       {showFilters && (
-        <div className="filter-panel" role="region" aria-label="Filter exercises">
-          <MuscleMap label="Tap a muscle to see its exercises" levels={new Map(filter.muscle ? [[filter.muscle, 1]] : [])}
+        <div className="filter-panel" role="region" aria-label={t('exercises.filterExercises')}>
+          <MuscleMap label={t('exercises.tapToFilter')} levels={new Map(filter.muscle ? [[filter.muscle, 1]] : [])}
             onPick={(muscle) => setFilter({ ...filter, muscle: filter.muscle === muscle ? null : muscle })} />
-          {pills<Muscle>('Muscle', MUSCLES, MUSCLE_LABEL, filter.muscle, (muscle) => setFilter({ ...filter, muscle }))}
-          {pills<Equipment>('Equipment', EQUIPMENT, EQUIPMENT_LABEL, filter.equipment, (equipment) => setFilter({ ...filter, equipment }))}
+          {pills<Muscle>(t('exercises.muscle'), MUSCLES, muscleLabel, filter.muscle, (muscle) => setFilter({ ...filter, muscle }))}
+          {pills<Equipment>(t('exercises.equipment'), EQUIPMENT, equipmentLabel, filter.equipment, (equipment) => setFilter({ ...filter, equipment }))}
         </div>
       )}
       {active.length > 0 && (
-        <div className="active-filters" aria-label="Active filters" role="group">
+        <div className="active-filters" aria-label={t('exercises.activeFilters')} role="group">
           {active.map((f) => (
-            <button key={f.name} className="filter-chip" aria-label={`Remove filter ${f.name}`} onClick={f.clear}>{f.name}{Icons.close}</button>
+            <button key={f.name} className="filter-chip" aria-label={t('exercises.removeFilter', { filter: f.name })} onClick={f.clear}>{f.name}{Icons.close}</button>
           ))}
-          <button className="link" onClick={() => setFilter(noFilter)}>Clear filters</button>
+          <button className="link" onClick={() => setFilter(noFilter)}>{t('exercises.clearFilters')}</button>
         </div>
       )}
-      <button className="add-row" onClick={() => setCreating(true)}>{Icons.plus}Add your own exercise</button>
+      <button className="add-row" onClick={() => setCreating(true)}>{Icons.plus}{t('exercises.addOwn')}</button>
       {creating && (
         <CustomExerciseDialog
           initialName={query.trim()}
@@ -182,13 +183,13 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
           onSaved={(saved) => {
             setVersion((v) => v + 1);
             if (onPick) onPick(customToInfo(saved)); // carry on to adding it
-            else toast(`Saved “${saved.name}” to your exercises`);
+            else toast(t('exercises.savedOwn', { name: saved.name }));
           }}
         />
       )}
       {result.state === 'loading' && rows.length === 0 && <Loading />}
-      {result.state === 'failed' && <Empty>Could not load the exercise catalogue. Check your connection and reload.</Empty>}
-      {result.state === 'ready' && result.value.length === 0 && <Empty>No exercises match. Try fewer words or clear a filter.</Empty>}
+      {result.state === 'failed' && <Empty>{t('exercises.loadFailedReload')}</Empty>}
+      {result.state === 'ready' && result.value.length === 0 && <Empty>{t('exercises.noMatch')}</Empty>}
       <div className="exercise-grid">
         {rows.slice(0, 100).map((e) => {
           const body = (
@@ -199,8 +200,8 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
               </span>
               <span className="exercise-name">{e.name}</span>
               <span className="exercise-about">
-                {e.custom && <><span className="badge">Yours</span> </>}
-                {[e.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ') || CATEGORY_LABEL[e.category], e.equipment && EQUIPMENT_LABEL[e.equipment]].filter(Boolean).join(' · ')}
+                {e.custom && <><span className="badge">{t('exercises.yours')}</span> </>}
+                {[e.primaryMuscles.map((m) => muscleLabel(m)).join(', ') || categoryLabel(e.category), e.equipment && equipmentLabel(e.equipment)].filter(Boolean).join(' · ')}
               </span>
             </>
           );
@@ -209,7 +210,7 @@ export const ExerciseBrowser = ({ onPick }: { onPick?: (exercise: ExerciseInfo) 
             : <Link key={e.id} className="exercise-box" to={`/exercises/${encodeURIComponent(e.id)}`}>{body}</Link>;
         })}
       </div>
-      {rows.length > 100 && <p className="small muted">Showing 100 of {rows.length}. Refine your search to see others.</p>}
+      {rows.length > 100 && <p className="small muted">{t('exercises.showing', { shown: 100, total: rows.length })}</p>}
     </>
   );
 };
@@ -248,7 +249,7 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
     setAmounts(perSet ? Array.from({ length: count }, (_, j) => (j === i ? amount : amountOf(j))) : [amount]);
   const planned = Array.from({ length: count }, (_, i) => parseAmount(amountOf(i))).filter((s) => s !== null);
   const valid = title.trim() !== '' && count > 0 && planned.length === count && parsedProgression !== undefined;
-  const names = (muscles: readonly Muscle[]) => muscles.map((m) => MUSCLE_LABEL[m]).join(', ');
+  const names = (muscles: readonly Muscle[]) => muscles.map((m) => muscleLabel(m)).join(', ');
 
   const submit = () => {
     if (!valid) return;
@@ -263,33 +264,33 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
     setRenaming(false);
   };
   return (
-    <Modal title={current ? 'Edit exercise' : 'Add exercise'} onClose={onClose}>
-      {current && exercise && <Link className="icon-btn sheet-close" aria-label="How to do it" to={`/exercises/${encodeURIComponent(exercise.id)}`}>{Icons.help}</Link>}
+    <Modal title={t(current ? 'exercises.editExercise' : 'exercises.addExercise')} onClose={onClose}>
+      {current && exercise && <Link className="icon-btn sheet-close" aria-label={t('exercises.howTo')} to={`/exercises/${encodeURIComponent(exercise.id)}`}>{Icons.help}</Link>}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="add-head">
-          {exercise && exercise.primaryMuscles.length > 0 && <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />}
+          {exercise && exercise.primaryMuscles.length > 0 && <MuscleMap label={t('exercises.musclesWorked')} levels={levelsOf([exercise])} />}
           <div className="grow">
             {renaming ? (
-              <input className="field" aria-label="Exercise name" autoFocus maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
+              <input className="field" aria-label={t('exercises.exerciseName')} autoFocus maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={endRenaming}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); endRenaming(); } }} />
             ) : (
               <div className="add-title"><span className="title">{title}</span>
-                <button type="button" className="icon-btn small-icon" aria-label="Change the name" onClick={() => setRenaming(true)}>{Icons.pencil}</button></div>
+                <button type="button" className="icon-btn small-icon" aria-label={t('exercises.changeName')} onClick={() => setRenaming(true)}>{Icons.pencil}</button></div>
             )}
             {exercise && exercise.primaryMuscles.length > 0 && <div className="small"><i className="swatch" />{names(exercise.primaryMuscles)}</div>}
             {exercise && exercise.secondaryMuscles.length > 0 && <div className="small muted"><i className="swatch light" />{names(exercise.secondaryMuscles)}</div>}
           </div>
         </div>
-        <Segmented<'sets' | 'rest' | 'more'> label="Set up" value={tab} onChange={setTab}
-          options={[{ value: 'sets', label: 'Sets' }, { value: 'rest', label: 'Rest' }, ...(current ? [{ value: 'more', label: 'More' } as const] : [])]} />
+        <Segmented<'sets' | 'rest' | 'more'> label={t('exercises.setUp')} value={tab} onChange={setTab}
+          options={[{ value: 'sets', label: t('exercises.sets') }, { value: 'rest', label: t('exercises.rest') }, ...(current ? [{ value: 'more', label: t('exercises.more') } as const] : [])]} />
         {tab === 'sets' ? (
           <>
             <div className="sets-row">
-              <Stepper label="Sets" value={sets} onChange={setSets} />
-              <button type="button" className={`icon-btn ${perSet ? 'on' : ''}`} aria-label="Edit each set on its own" aria-pressed={perSet} onClick={() => setPerSet(!perSet)}>{Icons.pencil}</button>
+              <Stepper label={t('exercises.sets')} value={sets} onChange={setSets} />
+              <button type="button" className={`icon-btn ${perSet ? 'on' : ''}`} aria-label={t('exercises.eachSet')} aria-pressed={perSet} onClick={() => setPerSet(!perSet)}>{Icons.pencil}</button>
             </div>
             <div className="two-way">
-              <Segmented<'reps' | 'time'> label="Counted in" value={timed ? 'time' : 'reps'} options={[{ value: 'reps', label: 'Reps' }, { value: 'time', label: 'Time' }]}
+              <Segmented<'reps' | 'time'> label={t('exercises.countedIn')} value={timed ? 'time' : 'reps'} options={[{ value: 'reps', label: t('metric.reps') }, { value: 'time', label: t('metric.time') }]}
                 onChange={(mode) => { if ((mode === 'time') !== timed) setAmounts(amounts.map((a) => ({ ...a, seconds: timed ? null : a.seconds ?? DEFAULT_HOLD }))); }} />
             </div>
             {perSet ? (
@@ -299,34 +300,34 @@ export const ExerciseSetupDialog = ({ exercise, current, onSubmit, onDelete, onC
                     const amount = amountOf(i);
                     return (
                       <li key={i}>
-                        <button type="button" className={`set-kind ${amount.kind ?? ''}`} aria-label={`Kind of set ${i + 1}: ${amount.kind ? KIND_LABEL[amount.kind] : 'Working'}`}
+                        <button type="button" className={`set-kind ${amount.kind ?? ''}`} aria-label={t('exercises.kindOfSet', { n: i + 1, kind: amount.kind ? kindLabel(amount.kind) : t('exercises.working') })}
                           onClick={() => changeAmount(i, { ...amount, kind: NEXT_KIND[amount.kind ?? 'working'] })}>
-                          {amount.kind ? KIND_LABEL[amount.kind][0] : i + 1}
+                          {amount.kind ? kindLabel(amount.kind)[0] : i + 1}
                         </button>
-                        <RepsAndLoad of={`, set ${i + 1}`} value={amount} onChange={(a) => changeAmount(i, a)} />
+                        <RepsAndLoad of={t('exercises.ofSet', { n: i + 1 })} value={amount} onChange={(a) => changeAmount(i, a)} />
                       </li>
                     );
                   })}
                 </ol>
-                <p className="small muted">Tap a set's number to make it a warm-up (W) or a drop set (D).</p>
+                <p className="small muted">{t('exercises.kindHint')}</p>
               </>
             ) : <RepsAndLoad value={amountOf(0)} onChange={(a) => changeAmount(0, a)} />}
           </>
         ) : tab === 'more' ? (
           <>
-            <label className="row"><span className="grow">Superset with the next exercise</span>
+            <label className="row"><span className="grow">{t('exercises.superset')}</span>
               <input type="checkbox" className="switch" checked={superset} onChange={(e) => setSuperset(e.target.checked)} /></label>
             <ProgressionFields value={progression} onChange={setProgression} />
-            {timed && <Stepper label="Holds in each set" value={shared.holds} onChange={(holds) => setAmounts(amounts.map((a) => ({ ...a, holds })))} />}
+            {timed && <Stepper label={t('exercises.holds')} value={shared.holds} onChange={(holds) => setAmounts(amounts.map((a) => ({ ...a, holds })))} />}
           </>
         ) : (
           <>
-            <RestWheel label="Rest between sets" value={rest} onChange={setRest} />
-            <RestWheel label="Rest after the exercise" value={restAfter} onChange={setRestAfter} />
+            <RestWheel label={t('exercises.restBetween')} value={rest} onChange={setRest} />
+            <RestWheel label={t('exercises.restAfter')} value={restAfter} onChange={setRestAfter} />
           </>
         )}
-        <input className="field" aria-label="Notes" placeholder="Notes (optional)" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <RoundActions label={current ? 'Save' : 'Add'} disabled={!valid} onDelete={onDelete} deleteLabel="Delete exercise" onClose={onClose} />
+        <input className="field" aria-label={t('exercises.notes')} placeholder={t('exercises.notesOptional')} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <RoundActions label={t(current ? 'common.save' : 'exercises.add')} disabled={!valid} onDelete={onDelete} deleteLabel={t('exercises.deleteExercise')} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -357,11 +358,11 @@ export const ExercisePicker = () => {
     navigate(-1);
   };
 
-  if (!workoutId && !planId) return <Empty>Choose where to add exercises from a workout or a plan.</Empty>;
+  if (!workoutId && !planId) return <Empty>{t('exercises.chooseWhere')}</Empty>;
 
   return (
     <>
-      <PageHeader back title="Add exercise" />
+      <PageHeader back title={t('exercises.addExercise')} />
       <ExerciseBrowser onPick={setChosen} />
       {chosen && <ExerciseSetupDialog exercise={chosen} onClose={() => setChosen(null)} onSubmit={(p) => void add(p)} />}
     </>
@@ -386,37 +387,37 @@ export const ExerciseDetail = () => {
 
   return (
     <>
-      <PageHeader back title={exercise ? exercise.name : 'Exercise'} />
+      <PageHeader back title={exercise ? exercise.name : t('exercises.exercise')} />
       {result.state === 'loading' && <Loading />}
-      {result.state === 'failed' && <Empty>Could not load the exercise catalogue.</Empty>}
-      {result.state === 'ready' && !exercise && <Empty>This exercise is no longer in the catalogue.</Empty>}
+      {result.state === 'failed' && <Empty>{t('exercises.loadFailed')}</Empty>}
+      {result.state === 'ready' && !exercise && <Empty>{t('exercises.gone')}</Empty>}
       {exercise && (
         <>
           {exercise.imageUrls.length > 0 && (
             <div className="photos">
               {exercise.imageUrls.map((url, i) => (
-                <img key={url} className="photo" src={url} loading="lazy" alt={`${exercise.name}, photo ${i + 1}`} />
+                <img key={url} className="photo" src={url} loading="lazy" alt={t('exercises.photo', { name: exercise.name, n: i + 1 })} />
               ))}
             </div>
           )}
           <p className="row" style={{ flexWrap: 'wrap' }}>
             {exercise.custom ? (
-              <span className="chip">Your exercise</span>
+              <span className="chip">{t('exercises.yourExercise')}</span>
             ) : (
               <>
-                <span className="chip">{CATEGORY_LABEL[exercise.category]}</span>
-                <span className="chip">{LEVEL_LABEL[exercise.level]}</span>
+                <span className="chip">{categoryLabel(exercise.category)}</span>
+                <span className="chip">{levelLabel(exercise.level)}</span>
               </>
             )}
-            {exercise.equipment && <span className="chip">{EQUIPMENT_LABEL[exercise.equipment]}</span>}
+            {exercise.equipment && <span className="chip">{equipmentLabel(exercise.equipment)}</span>}
           </p>
           {exercise.primaryMuscles.length > 0 && (
-            <section className="card" aria-label="Muscles">
-              <MuscleMap label="Muscles worked" levels={levelsOf([exercise])} />
+            <section className="card" aria-label={t('exercises.muscles')}>
+              <MuscleMap label={t('exercises.musclesWorked')} levels={levelsOf([exercise])} />
               <div className="muscle-legend">
-                <p><span className="small muted"><i className="swatch" />Main muscles</span><br />{exercise.primaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
+                <p><span className="small muted"><i className="swatch" />{t('exercises.mainMuscles')}</span><br />{exercise.primaryMuscles.map((m) => muscleLabel(m)).join(', ')}</p>
                 {exercise.secondaryMuscles.length > 0 && (
-                  <p><span className="small muted"><i className="swatch light" />Also works</span><br />{exercise.secondaryMuscles.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>
+                  <p><span className="small muted"><i className="swatch light" />{t('exercises.alsoWorks')}</span><br />{exercise.secondaryMuscles.map((m) => muscleLabel(m)).join(', ')}</p>
                 )}
               </div>
             </section>
@@ -424,35 +425,35 @@ export const ExerciseDetail = () => {
           {exercise.instructions.length > 0 && (
             exercise.custom ? (
               <>
-                <h2>Notes</h2>
+                <h2>{t('exercises.notes')}</h2>
                 <p style={{ whiteSpace: 'pre-wrap' }}>{exercise.instructions[0]}</p>
               </>
             ) : (
               <>
-                <h2>How to do it</h2>
+                <h2>{t('exercises.howTo')}</h2>
                 <ol style={{ paddingLeft: 20 }}>{exercise.instructions.map((step, i) => <li key={i} style={{ marginBottom: 8 }}>{step}</li>)}</ol>
               </>
             )
           )}
           {found?.own && (
             <div className="row" style={{ margin: '12px 0' }}>
-              <button className="btn secondary" onClick={() => setDialog('edit')}>Edit</button>
-              <button className="btn danger" onClick={() => setDialog('delete')}>Delete</button>
+              <button className="btn secondary" onClick={() => setDialog('edit')}>{t('common.edit')}</button>
+              <button className="btn danger" onClick={() => setDialog('delete')}>{t('common.delete')}</button>
             </div>
           )}
           <ExerciseProgressSection name={exercise.name} catalogId={exercise.id} />
           {exercise.custom
-            ? <p className="small muted">Saved on this device only.</p>
-            : <p className="small muted">Exercises and photos: free-exercise-db (public domain).</p>}
+            ? <p className="small muted">{t('exercises.savedOnly')}</p>
+            : <p className="small muted">{t('exercises.source')}</p>}
         </>
       )}
       {dialog === 'edit' && found?.own && (
-        <CustomExerciseDialog exercise={found.own} onClose={() => setDialog(null)} onSaved={() => { setVersion((v) => v + 1); toast('Exercise updated'); }} />
+        <CustomExerciseDialog exercise={found.own} onClose={() => setDialog(null)} onSaved={() => { setVersion((v) => v + 1); toast(t('exercises.updated')); }} />
       )}
       {dialog === 'delete' && found?.own && (
         <ConfirmDialog
-          title="Delete exercise?"
-          message={`“${found.own.name}” will be removed from your exercises. Plans and workouts that used it keep its name, and its progress stays.`}
+          title={t('exercises.deleteTitle')}
+          message={t('exercises.deleteMessage', { name: found.own.name })}
           onClose={() => setDialog(null)}
           onConfirm={() => void repos.customExercises.delete(found.own!.id).then(() => navigate('/workouts?tab=library', { replace: true }))}
         />

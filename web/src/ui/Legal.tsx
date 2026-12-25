@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { Trans } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { language, t } from '../i18n';
 import { PageHeader } from './kit';
 
 /** Who runs the service, for the legal texts below. Change here, and every page follows. */
@@ -11,6 +13,7 @@ export const MIN_AGE = 16;
 const Doc = ({ title, children }: { title: string; children: ReactNode }) => (
   <article className="legal">
     <PageHeader back title={title} subtitle={`Last updated ${LEGAL_UPDATED}`} />
+    {language() !== 'en' && <p className="small muted">{t('legal.englishOnly')}</p>}
     {children}
     <p className="small muted" style={{ marginTop: 32 }}>
       <Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Service</Link>
@@ -23,7 +26,7 @@ const Contact = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 /** Links to both documents, for footers and sign-in prompts. */
 export const LegalLinks = () => (
   <span>
-    <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>
+    <Trans i18nKey="legal.links" t={t} components={{ terms: <Link to="/terms" />, privacy: <Link to="/privacy" /> }} />
   </span>
 );
 

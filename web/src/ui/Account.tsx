@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react';
+import { Trans } from 'react-i18next';
 import { useContainer, useStream } from '../app/hooks';
 import type { AuthState } from '../account/ports';
 import type { Stream } from '../domain/repositories';
+import { t } from '../i18n';
 import { useToast } from './hooks';
 import { ConfirmDialog, Icons, Modal, Tiles } from './kit';
 import { LegalLinks, MIN_AGE } from './Legal';
@@ -27,7 +29,7 @@ const GoogleMark = () => (
 );
 
 const GoogleButton = ({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) => (
-  <button className="btn google" disabled={disabled} onClick={onClick}><GoogleMark /> Sign in with Google</button>
+  <button className="btn google" disabled={disabled} onClick={onClick}><GoogleMark /> {t('account.signInWithGoogle')}</button>
 );
 
 /** Asks for explicit agreement before sending the user to Google. */
@@ -56,21 +58,20 @@ const SignInDialog = ({ onClose }: { onClose: () => void }) => {
   };
 
   return (
-    <Modal title="Sign in" onClose={onClose}>
+    <Modal title={t('account.signIn')} onClose={onClose}>
       <p className="muted">
-        An account lets you keep your devices in sync. You do not need one to use the app. Your workouts, food and weight
-        stay on your device unless you turn on Sync.
+        {t('account.about')}
       </p>
       <p className="small muted">
-        Google tells us who you are. We never show your name, email or photo to other people.
+        {t('account.googleAbout')}
       </p>
       <label className="row" style={{ alignItems: 'flex-start', margin: '12px 0' }}>
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ marginTop: 4 }} />
-        <span className="small">I am at least {MIN_AGE} years old and agree to the <LegalLinks />.</span>
+        <span className="small"><Trans i18nKey="account.agree" t={t} values={{ age: MIN_AGE }} components={{ legal: <LegalLinks /> }} /></span>
       </label>
-      {failed && <p className="danger-text" role="alert">Could not start sign-in. Check your connection and try again.</p>}
+      {failed && <p className="danger-text" role="alert">{t('account.signInFailed')}</p>}
       <div className="actions">
-        <button className="btn secondary" onClick={onClose}>Cancel</button>
+        <button className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>
         <GoogleButton disabled={!agreed || busy} onClick={() => void go()} />
       </div>
     </Modal>
@@ -93,16 +94,16 @@ export const AccountSection = () => {
 
   return (
     <>
-      <h2>Account</h2>
-      <section className="card" aria-label="Account">
-        {auth.status === 'loading' && <p className="muted" role="status">Checking sign-in…</p>}
+      <h2>{t('account.title')}</h2>
+      <section className="card" aria-label={t('account.title')}>
+        {auth.status === 'loading' && <p className="muted" role="status">{t('account.checking')}</p>}
         {auth.status === 'signedOut' && (
           <div className="stack">
             <div className="profile-hero">
               <span className="avatar small" aria-hidden="true">{Icons.person}</span>
               <span className="grow">
-                <span className="hero-title">Not signed in</span>
-                <span className="hero-line muted">Sign in to sync your devices. Not needed to use the app.</span>
+                <span className="hero-title">{t('account.notSignedIn')}</span>
+                <span className="hero-line muted">{t('account.notSignedInAbout')}</span>
               </span>
             </div>
             <GoogleButton onClick={() => setDialog('signIn')} />
@@ -110,21 +111,21 @@ export const AccountSection = () => {
         )}
         {auth.status === 'signedIn' && (
           <div className="stack">
-            <button className="account-hero" aria-expanded={open} aria-controls={panel} aria-label="Account options" onClick={() => setOpen(!open)}>
+            <button className="account-hero" aria-expanded={open} aria-controls={panel} aria-label={t('account.options')} onClick={() => setOpen(!open)}>
               <span className="avatar small" aria-hidden="true">{auth.account.email.charAt(0).toUpperCase()}</span>
               <span className="grow">
                 <span className="hero-title">{auth.account.email}</span>
-                <span className="hero-line muted">Signed in with Google</span>
+                <span className="hero-line muted">{t('account.signedInWithGoogle')}</span>
               </span>
               <span className="chevron" aria-hidden="true">{Icons.chevron}</span>
             </button>
             {open && (
               <div id={panel} className="stack">
                 <Tiles actions={[
-                  { label: 'Sync', line: syncLine(syncState), icon: Icons.sync, onSelect: () => setDialog('sync') },
-                  { label: 'Sign out', line: 'Your data stays on this device', icon: Icons.signOut, onSelect: () => void accounts.auth.signOut() },
+                  { label: t('sync.title'), line: syncLine(syncState), icon: Icons.sync, onSelect: () => setDialog('sync') },
+                  { label: t('account.signOut'), line: t('account.signOutAbout'), icon: Icons.signOut, onSelect: () => void accounts.auth.signOut() },
                 ]} />
-                <button className="link danger-text account-delete" onClick={() => setDialog('delete')}>Delete account</button>
+                <button className="link danger-text account-delete" onClick={() => setDialog('delete')}>{t('account.delete')}</button>
               </div>
             )}
           </div>
@@ -135,13 +136,13 @@ export const AccountSection = () => {
       {dialog === 'sync' && <SyncDialog onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title="Delete your account?"
-          message="This permanently removes your account and the synced copy of your data. Your workouts, food and weight on this device are not touched. This cannot be undone."
-          confirmLabel="Delete account"
+          title={t('account.deleteTitle')}
+          message={t('account.deleteMessage')}
+          confirmLabel={t('account.delete')}
           onClose={() => setDialog(null)}
           onConfirm={() => void accounts.auth.deleteAccount().then(async (r) => {
             if (r === 'ok') await sync?.turnOff();
-            toast(r === 'ok' ? 'Account deleted' : 'Could not delete the account. Try again.');
+            toast(r === 'ok' ? t('account.deleted') : t('account.deleteFailed'));
           })}
         />
       )}

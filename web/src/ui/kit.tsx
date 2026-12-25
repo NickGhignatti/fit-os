@@ -2,6 +2,7 @@ import { Children, useEffect, useId, useLayoutEffect, useRef, useState, type CSS
 import { useNavigate } from 'react-router-dom';
 import type { Nutrients } from '../domain/nutrition';
 import { DEFAULT_REST } from '../domain/workout';
+import { t } from '../i18n';
 import { formatRest } from './format';
 import { TimeWheel } from './TimeWheel';
 
@@ -35,14 +36,14 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
 };
 
 export const ConfirmDialog = ({
-  title, message, confirmLabel = 'Delete', danger = true, onConfirm, onClose,
+  title, message, confirmLabel = t('common.delete'), danger = true, onConfirm, onClose,
 }: {
   title: string; message?: string; confirmLabel?: string; danger?: boolean; onConfirm: () => void; onClose: () => void;
 }) => (
   <Modal title={title} onClose={onClose}>
     {message && <p className="muted">{message}</p>}
     <div className="actions">
-      <button className="btn secondary" onClick={onClose}>Cancel</button>
+      <button className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>
       <button className={`btn ${danger ? 'danger' : ''}`} onClick={() => { onConfirm(); onClose(); }}>{confirmLabel}</button>
     </div>
   </Modal>
@@ -50,7 +51,7 @@ export const ConfirmDialog = ({
 
 /** Asks for a line of text (a name, a weight), which cannot be empty. */
 export const PromptDialog = ({
-  title, label, initial = '', confirmLabel = 'Save', inputMode, onSubmit, onClose,
+  title, label, initial = '', confirmLabel = t('common.save'), inputMode, onSubmit, onClose,
 }: {
   title: string; label: string; initial?: string; confirmLabel?: string;
   inputMode?: 'text' | 'decimal' | 'numeric';
@@ -85,7 +86,7 @@ export interface MenuAction {
 }
 
 /** The ⋮ button, or any [icon] in its place: opens a list of actions. */
-export const ActionMenu = ({ actions, label = 'More options', icon = '⋮', className = 'icon-btn' }: {
+export const ActionMenu = ({ actions, label = t('common.moreOptions'), icon = '⋮', className = 'icon-btn' }: {
   actions: readonly MenuAction[]; label?: string; icon?: string; className?: string;
 }) => {
   const [open, setOpen] = useState(false);
@@ -306,7 +307,7 @@ export const PageHeader = ({
     <header className="page-header">
       {back && (
         <div className="page-nav">
-          <button className="icon-btn nav-btn" aria-label="Back" onClick={() => navigate(-1)}><BackIcon /></button>
+          <button className="icon-btn nav-btn" aria-label={t('common.back')} onClick={() => navigate(-1)}><BackIcon /></button>
           {actions && <div className="page-actions">{actions}</div>}
         </div>
       )}
@@ -334,14 +335,14 @@ export const Segmented = <T extends string>({
 );
 
 const MACRO_DOTS = [
-  { key: 'protein', label: 'P', color: 'var(--protein)' },
-  { key: 'carbs', label: 'C', color: 'var(--carbs)' },
-  { key: 'fat', label: 'F', color: 'var(--fat)' },
+  { key: 'protein', label: 'macro.proteinShort', color: 'var(--protein)' },
+  { key: 'carbs', label: 'macro.carbsShort', color: 'var(--carbs)' },
+  { key: 'fat', label: 'macro.fatShort', color: 'var(--fat)' },
 ] as const;
 
 export const MacroLine = ({ n }: { n: Nutrients }) => (
   <div className="meal-macros small muted">
-    {MACRO_DOTS.map((m) => <span key={m.key}><i style={{ background: m.color }} />{m.label} {Math.round(n[m.key])} g</span>)}
+    {MACRO_DOTS.map((m) => <span key={m.key}><i style={{ background: m.color }} />{t(m.label)} {Math.round(n[m.key])} g</span>)}
   </div>
 );
 
@@ -389,9 +390,9 @@ export const ProgressRing = ({ value, max }: { value: number; max: number }) => 
 };
 
 const ENERGY_MACROS = [
-  { key: 'protein', label: 'Protein', color: 'var(--protein)' },
-  { key: 'carbs', label: 'Carbs', color: 'var(--carbs)' },
-  { key: 'fat', label: 'Fat', color: 'var(--fat)' },
+  { key: 'protein', color: 'var(--protein)' },
+  { key: 'carbs', color: 'var(--carbs)' },
+  { key: 'fat', color: 'var(--fat)' },
 ] as const;
 
 /**
@@ -399,7 +400,7 @@ const ENERGY_MACROS = [
  * each against [macroGoals] when there are some. Without a goal the ring stays empty and the
  * middle shows what was eaten; [children] then goes in the footer, to say how to get one.
  */
-export const EnergyCard = ({ label, eaten, goal, goalLabel = 'goal', macroGoals, action, children }: {
+export const EnergyCard = ({ label, eaten, goal, goalLabel = t('energy.goal'), macroGoals, action, children }: {
   label: string; eaten: Nutrients; goal: number | undefined; goalLabel?: string; macroGoals?: Nutrients;
   action?: ReactNode; children?: ReactNode;
 }) => {
@@ -411,7 +412,7 @@ export const EnergyCard = ({ label, eaten, goal, goalLabel = 'goal', macroGoals,
   return (
     <section className="card energy" aria-label={label}>
       <div className="energy-body">
-        <div className="energy-ring" role="progressbar" aria-label="Energy consumed"
+        <div className="energy-ring" role="progressbar" aria-label={t('energy.consumed')}
           aria-valuenow={Math.round(eaten.kcal)} aria-valuemax={goal !== undefined ? Math.round(goal) : undefined}>
           <svg viewBox="0 0 128 128" aria-hidden="true">
             <circle className="energy-track" cx="64" cy="64" r={r} />
@@ -422,25 +423,25 @@ export const EnergyCard = ({ label, eaten, goal, goalLabel = 'goal', macroGoals,
           </svg>
           <div className="energy-center">
             <span className="energy-number">{goal !== undefined ? Math.abs(left) : Math.round(eaten.kcal)}</span>{' '}
-            <span className="energy-unit">{goal !== undefined ? (over ? 'kcal over' : 'kcal left') : 'kcal eaten'}</span>
+            <span className="energy-unit">{goal !== undefined ? t(over ? 'energy.kcalOver' : 'energy.kcalLeft') : t('energy.kcalEaten')}</span>
           </div>
         </div>
         <div className="energy-macros">
           {ENERGY_MACROS.map((m) => (
             <div key={m.key} className="macro">
               <div className="row between">
-                <span className="macro-label"><i style={{ background: m.color }} />{m.label}</span>
+                <span className="macro-label"><i style={{ background: m.color }} />{t(`macro.${m.key}`)}</span>
                 <span className="macro-value">
                   {Math.round(eaten[m.key])}{macroGoals && <span className="muted"> / {Math.round(macroGoals[m.key])}</span>} g
                 </span>
               </div>
-              {macroGoals && <ProgressBar value={eaten[m.key]} max={macroGoals[m.key]} label={`${m.label} eaten`} color={m.color} />}
+              {macroGoals && <ProgressBar value={eaten[m.key]} max={macroGoals[m.key]} label={t('macro.eaten', { macro: t(`macro.${m.key}`) })} color={m.color} />}
             </div>
           ))}
         </div>
       </div>
       <div className="energy-foot small muted">
-        {goal !== undefined ? <><span>{Math.round(eaten.kcal)} eaten</span><span className="grow">of {Math.round(goal)} {goalLabel}</span></> : <span className="grow">{children}</span>}
+        {goal !== undefined ? <><span>{t('energy.eaten', { kcal: Math.round(eaten.kcal) })}</span><span className="grow">{t('energy.of', { kcal: Math.round(goal), goal: goalLabel })}</span></> : <span className="grow">{children}</span>}
         {action}
       </div>
     </section>
@@ -448,18 +449,18 @@ export const EnergyCard = ({ label, eaten, goal, goalLabel = 'goal', macroGoals,
 };
 
 /** The two round buttons that end a form: on the left cancel, or delete when there is something to delete; on the right [label]. */
-export const RoundActions = ({ label, disabled, onDelete, deleteLabel = 'Delete', onClose }: {
+export const RoundActions = ({ label, disabled, onDelete, deleteLabel = t('common.delete'), onClose }: {
   label: string; disabled?: boolean; onDelete?: () => void; deleteLabel?: string; onClose: () => void;
 }) => (
   <div className="row between">
     {onDelete
       ? <button type="button" className="round-btn no" aria-label={deleteLabel} onClick={onDelete}>{Icons.trash}</button>
-      : <button type="button" className="round-btn no" aria-label="Cancel" onClick={onClose}>{Icons.close}</button>}
+      : <button type="button" className="round-btn no" aria-label={t('common.cancel')} onClick={onClose}>{Icons.close}</button>}
     <button type="submit" className="round-btn yes" aria-label={label} disabled={disabled}>{Icons.check}</button>
   </div>
 );
 
-export const Loading = () => <p className="muted" role="status">Loading…</p>;
+export const Loading = () => <p className="muted" role="status">{t('common.loading')}</p>;
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
 
@@ -480,8 +481,8 @@ const SWIPE_DONE_PX = 96;
  * [onComplete] runs; short of that it springs back. Up-and-down drags still scroll the page, and
  * a swipe never counts as a tap on what is inside.
  */
-export const SwipeToComplete = ({ label, under = 'Done', onComplete, children }: {
-  label: string; under?: string; onComplete: () => void; children: ReactNode;
+export const SwipeToComplete = ({ label, undo = false, onComplete, children }: {
+  label: string; /** The row is done already: swiping takes it back. */ undo?: boolean; onComplete: () => void; children: ReactNode;
 }) => {
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState(false);
@@ -522,7 +523,7 @@ export const SwipeToComplete = ({ label, under = 'Done', onComplete, children }:
   const ready = Math.abs(dx) >= SWIPE_DONE_PX && !leaving;
   return (
     <div className={`swipe ${dx !== 0 ? 'moving' : ''} ${ready ? 'ready' : ''}`} aria-label={label} role="group">
-      <div className={`swipe-under ${dx < 0 ? 'right' : ''}`} aria-hidden="true">{under === 'Done' ? Icons.check : Icons.reset}<span>{under}</span></div>
+      <div className={`swipe-under ${dx < 0 ? 'right' : ''}`} aria-hidden="true">{undo ? Icons.reset : Icons.check}<span>{t(undo ? 'common.undo' : 'common.done')}</span></div>
       <div className={`swipe-body ${leaving || dx === 0 ? 'settle' : ''}`} style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(e) => { if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false; } }}>
@@ -547,8 +548,8 @@ export const RestWheel = ({ label, value, onChange }: { label: string; value: nu
     <div className="rest-wheel">
       <div className="title" aria-hidden="true">{label}</div>
       <div className="rest-wheel-row">
-        <button type="button" className={`off-btn ${value === 0 ? 'on' : ''}`} aria-label={`${label}: off`} aria-pressed={value === 0}
-          onClick={() => onChange(value === 0 ? lastOn.current : 0)}>Off</button>
+        <button type="button" className={`off-btn ${value === 0 ? 'on' : ''}`} aria-label={t('kit.off', { label })} aria-pressed={value === 0}
+          onClick={() => onChange(value === 0 ? lastOn.current : 0)}>{t('common.off')}</button>
         <TimeWheel label={label} value={value ?? DEFAULT_REST} step={5} onChange={onChange} />
       </div>
     </div>
@@ -561,7 +562,7 @@ export const RestPicker = ({ label, value, onChange }: { label: string; value: n
   return (
     <div className="stack">
       <button type="button" className={`more-toggle ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="grow">{label}</span><span className="small">{value === null ? 'Mixed' : formatRest(value)}</span>{Icons.chevron}
+        <span className="grow">{label}</span><span className="small">{value === null ? t('common.mixed') : formatRest(value)}</span>{Icons.chevron}
       </button>
       {open && <RestWheel label={label} value={value} onChange={onChange} />}
     </div>

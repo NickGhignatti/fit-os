@@ -45,7 +45,6 @@ export type BodyMeasure = 'fatPct' | 'leanKg' | 'muscleKg' | 'proteinPct' | 'wat
 
 export interface BodyMeasureInfo {
   readonly key: BodyMeasure;
-  readonly label: string;
   /** Shown beside the value; empty for a plain rating. */
   readonly unit: '%' | 'kg' | '';
   readonly min: number;
@@ -54,13 +53,13 @@ export interface BodyMeasureInfo {
 
 /** Every measure that can go with a weigh-in, in the order a scale usually lists them. */
 export const BODY_MEASURES: readonly BodyMeasureInfo[] = [
-  { key: 'fatPct', label: 'Body fat', unit: '%', min: 1, max: 75 },
-  { key: 'leanKg', label: 'Lean mass', unit: 'kg', min: 10, max: 300 },
-  { key: 'muscleKg', label: 'Muscle mass', unit: 'kg', min: 5, max: 250 },
-  { key: 'proteinPct', label: 'Protein', unit: '%', min: 1, max: 50 },
-  { key: 'waterPct', label: 'Body water', unit: '%', min: 10, max: 90 },
-  { key: 'boneKg', label: 'Bone mass', unit: 'kg', min: 0.5, max: 15 },
-  { key: 'visceralFat', label: 'Visceral fat', unit: '', min: 1, max: 60 },
+  { key: 'fatPct', unit: '%', min: 1, max: 75 },
+  { key: 'leanKg', unit: 'kg', min: 10, max: 300 },
+  { key: 'muscleKg', unit: 'kg', min: 5, max: 250 },
+  { key: 'proteinPct', unit: '%', min: 1, max: 50 },
+  { key: 'waterPct', unit: '%', min: 10, max: 90 },
+  { key: 'boneKg', unit: 'kg', min: 0.5, max: 15 },
+  { key: 'visceralFat', unit: '', min: 1, max: 60 },
 ];
 
 export type BodyComposition = { readonly [K in BodyMeasure]?: number };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CHANGELOG } from '../app/changelog';
 import { emojiOf, hasUnseen, headlineOf, type ChangelogEntry } from '../domain/changelog';
+import { language, t } from '../i18n';
 import { Icons, Modal } from './kit';
 
 const SEEN_KEY = 'fit-os.changelog-seen';
@@ -22,7 +23,7 @@ const writeSeen = (id: string) => {
 };
 
 const dateText = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(iso).toLocaleDateString(language(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** The description in paragraphs, with the names of buttons and pages (written in quotes) in bold. */
 const ReleaseBody = ({ body }: { body: string }) => (
@@ -56,12 +57,12 @@ export const WhatsNew = ({ entries = CHANGELOG }: { entries?: readonly Changelog
   };
   return (
     <>
-      <button className="icon-btn whats-new" aria-label={unseen ? "What's new, unread" : "What's new"} onClick={show}>
+      <button className="icon-btn whats-new" aria-label={unseen ? t('whatsNew.titleUnread') : t('whatsNew.title')} onClick={show}>
         {Icons.megaphone}
         {unseen && <span className="whats-new-dot" aria-hidden="true" />}
       </button>
       {open && (
-        <Modal title="What's new" onClose={() => setOpen(false)}>
+        <Modal title={t('whatsNew.title')} onClose={() => setOpen(false)}>
           {days.map((day) => (
             <section key={day} className="release-day" aria-label={day}>
               <h3 className="eyebrow">{day}</h3>
@@ -70,7 +71,7 @@ export const WhatsNew = ({ entries = CHANGELOG }: { entries?: readonly Changelog
                   <summary>
                     <span className="release-icon" aria-hidden="true">{emojiOf(entry)}</span>
                     <span className="grow title">{headlineOf(entry)}</span>
-                    {i < unread && <span className="badge">New</span>}
+                    {i < unread && <span className="badge">{t('whatsNew.new')}</span>}
                   </summary>
                   <ReleaseBody body={entry.body} />
                 </details>

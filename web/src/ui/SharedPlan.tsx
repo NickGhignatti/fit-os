@@ -5,8 +5,9 @@ import { copyDietPlan, copyTrainingPlan } from '../domain/copy';
 import { daysOf } from '../domain/plan';
 import { dietPlanSchema, trainingPlanSchema } from '../domain/schemas';
 import { sessionOnDay, type TrainingPlan } from '../domain/trainingPlan';
+import { t } from '../i18n';
 import { readPlanLink, type LinkedPlan } from '../transfer/planLink';
-import { dayName, formatKcal, setSummary } from './format';
+import { dayName, formatKcal, mealLabel, setSummary } from './format';
 import { useAsync, useToast } from './hooks';
 import { Empty, Loading, PageHeader } from './kit';
 import { LegalLinks } from './Legal';
@@ -42,8 +43,8 @@ const DietPreview = ({ plan }: { plan: DietPlan }) => (
             const n = mealNutrients(m);
             return (
               <div key={m.id} style={{ margin: '8px 0' }}>
-                <div className="title">{m.name} {n && <span className="muted">· {formatKcal(n.kcal)}</span>}</div>
-                <div className="small muted">{m.foods.map((f) => f.name).join(', ') || 'No foods listed'}</div>
+                <div className="title">{mealLabel(m.name)} {n && <span className="muted">· {formatKcal(n.kcal)}</span>}</div>
+                <div className="small muted">{m.foods.map((f) => f.name).join(', ') || t('sharedPlan.noFoods')}</div>
               </div>
             );
           })}
@@ -77,12 +78,12 @@ const useCopyPlan = () => {
     if (parsed.kind === 'training') {
       const copyOf = copyTrainingPlan(parsed.plan);
       await repos.trainingPlans.save(copyOf);
-      toast(`Copied “${copyOf.name}” to your workouts`);
+      toast(t('sharedPlan.copiedTraining', { name: copyOf.name }));
       navigate(`/workouts/plan/${copyOf.id}`);
     } else {
       const copyOf = copyDietPlan(parsed.plan);
       await repos.dietPlans.save(copyOf);
-      toast(`Copied “${copyOf.name}” to your diets`);
+      toast(t('sharedPlan.copiedDiet', { name: copyOf.name }));
       navigate(`/food/plan/${copyOf.id}`);
     }
   };
@@ -96,23 +97,23 @@ export const SharedPlanScreen = () => {
   const result = useAsync(() => readPlanLink(hash), [hash]);
   if (result.state === 'loading') return <Loading />;
   const parsed = result.state === 'ready' && result.value ? parse(result.value) : null;
-  const home = <button className="btn secondary" onClick={() => navigate('/', { replace: true })}>Go to Today</button>;
-  if (!parsed) return <><PageHeader title="Shared plan" /><Empty>This link is broken or incomplete. Ask for it again, or for the plan as a file.</Empty>{home}</>;
-  const mine = parsed.kind === 'training' ? 'workouts' : 'diets';
+  const home = <button className="btn secondary" onClick={() => navigate('/', { replace: true })}>{t('sharedPlan.goToToday')}</button>;
+  if (!parsed) return <><PageHeader title={t('sharedPlan.title')} /><Empty>{t('sharedPlan.broken')}</Empty>{home}</>;
+  const training = parsed.kind === 'training';
   return (
     <>
-      <PageHeader title={parsed.plan.name} subtitle={parsed.kind === 'training' ? 'Shared workout' : 'Shared diet'} />
+      <PageHeader title={parsed.plan.name} subtitle={training ? t('sharedPlan.training') : t('sharedPlan.diet')} />
       {/* On an iPhone, links open in Safari, whose data is separate from the app on the Home Screen. */}
       {(navigator as { standalone?: boolean }).standalone === false && (
-        <p className="small muted">Is Tracker on your Home Screen? Copy the link instead, then open the app and paste it in “Open a link”, under + in {mine === 'diets' ? 'Diet' : 'Workouts'}.</p>
+        <p className="small muted">{t('sharedPlan.homeScreen', { page: training ? t('app.workouts') : t('app.diet') })}</p>
       )}
       <Preview parsed={parsed} />
       <div className="stack">
         {/* The list goes under the copy, so that Back from there has somewhere to go. */}
-        <button className="btn" onClick={() => { navigate(parsed.kind === 'training' ? '/workouts' : '/food', { replace: true }); void copy(parsed); }}>Copy to my {mine}</button>
+        <button className="btn" onClick={() => { navigate(training ? '/workouts' : '/food', { replace: true }); void copy(parsed); }}>{training ? t('sharedPlan.copyTraining') : t('sharedPlan.copyDiet')}</button>
         {home}
       </div>
-      <p className="small muted">Made by another user, not by professionals. Not medical advice. <LegalLinks />.</p>
+      <p className="small muted">{t('sharedPlan.disclaimer')} <LegalLinks />.</p>
     </>
   );
 };

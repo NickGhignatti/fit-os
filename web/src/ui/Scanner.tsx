@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 import { Modal } from './kit';
 
 /**
@@ -32,7 +33,7 @@ export const ScannerDialog = ({ title, onResult, onClose }: { title: string; onR
         if (stopped) found.stop();
       } catch (error) {
         const denied = error instanceof DOMException && error.name === 'NotAllowedError';
-        setProblem(denied ? 'Camera access was denied. Allow it in your browser settings.' : "The scanner isn't available on this device.");
+        setProblem(t(denied ? 'food.cameraDenied' : 'food.scannerUnavailable'));
       }
     })();
     return () => {
@@ -45,7 +46,7 @@ export const ScannerDialog = ({ title, onResult, onClose }: { title: string; onR
     <Modal title={title} onClose={onClose}>
       {problem ? <p className="muted">{problem}</p> : <video ref={video} className="scanner" playsInline muted />}
       <div className="actions">
-        <button className="btn secondary" onClick={onClose}>Cancel</button>
+        <button className="btn secondary" onClick={onClose}>{t('common.cancel')}</button>
       </div>
     </Modal>
   );

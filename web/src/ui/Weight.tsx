@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { Trans } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useContainer } from '../app/hooks';
 import {
   BODY_MEASURES, type BodyComposition, type BodyMeasure, type BodyMeasureInfo, type WeightEntry, type WidgetSize,
 } from '../domain/profile';
+import { t } from '../i18n';
 import { formatKg, formatWeight, parseNumber } from './format';
 import { useToast } from './hooks';
 import { Icons, LineChart, Modal, RoundActions, ProgressBar } from './kit';
@@ -14,13 +16,13 @@ type Metric = 'weight' | BodyMeasure;
 
 interface MetricInfo {
   readonly key: Metric;
-  readonly label: string;
   readonly unit: BodyMeasureInfo['unit'];
 }
 
 /** Weight first, then every measure a body-composition scale adds. */
-export const METRICS: readonly MetricInfo[] = [{ key: 'weight', label: 'Weight', unit: 'kg' }, ...BODY_MEASURES];
+export const METRICS: readonly MetricInfo[] = [{ key: 'weight', unit: 'kg' }, ...BODY_MEASURES];
 
+const nameOf = (m: MetricInfo): string => t(`body.measure.${m.key}`);
 const valueText = (m: MetricInfo, value: number) => `${formatWeight(value)}${m.unit === '%' ? '%' : m.unit ? ` ${m.unit}` : ''}`;
 
 interface Point { readonly id: string; readonly date: string; readonly value: number }
@@ -34,7 +36,7 @@ const pointsOf = (entries: readonly WeightEntry[], key: Metric): Point[] =>
 /** A measure over time. Text alternatives carry the same numbers for screen readers. */
 const MetricChart = ({ metric, points, height }: { metric: MetricInfo; points: readonly Point[]; height: number }) => (
   <LineChart height={height} points={points.map((p) => ({ ...p, title: `${p.date}: ${valueText(metric, p.value)}` }))}
-    label={`${metric.label} trend, from ${valueText(metric, points[0]?.value ?? 0)} to ${valueText(metric, points.at(-1)?.value ?? 0)} over ${points.length} readings`} />
+    label={t('body.trend', { measure: nameOf(metric), from: valueText(metric, points[0]?.value ?? 0), to: valueText(metric, points.at(-1)?.value ?? 0), n: points.length })} />
 );
 
 /** One measure: its latest reading, the change since the first, and the trend; smaller when half-width. */
@@ -43,63 +45,64 @@ export const MetricCard = ({ metric, entries, size }: { metric: MetricInfo; entr
   const latest = points.at(-1);
   const first = points[0];
   const change = latest && first && first.id !== latest.id ? latest.value - first.value : null;
+  const changeText = change === null ? null : `${change >= 0 ? '+' : '−'}${valueText(metric, Math.abs(change))}`;
   return (
-    <section className={`card metric ${size}`} aria-label={metric.label}>
-      <div className="metric-label">{metric.label}</div>
+    <section className={`card metric ${size}`} aria-label={nameOf(metric)}>
+      <div className="metric-label">{nameOf(metric)}</div>
       {latest ? (
         <>
           <div className="metric-value">{valueText(metric, latest.value)}</div>
-          {change !== null && (
-            <div className="small muted">{`${change >= 0 ? '+' : '−'}${valueText(metric, Math.abs(change))}`}{size === 'full' ? ` since ${first!.date}` : ''}</div>
+          {changeText !== null && (
+            <div className="small muted">{size === 'full' ? t('body.since', { change: changeText, date: first!.date }) : changeText}</div>
           )}
           <MetricChart metric={metric} points={points} height={size === 'full' ? 120 : 70} />
         </>
       ) : (
-        <p className="small muted">{metric.key === 'weight' ? 'No weigh-ins yet. Log one with the round button below.' : 'No readings yet. Add one under “More measurements” when you log your weight.'}</p>
+        <p className="small muted">{t(metric.key === 'weight' ? 'body.noWeighIns' : 'body.noReadings')}</p>
       )}
     </section>
   );
 };
 
 /** What part of the body's weight a measure is, 0 to 100; undefined when it was not measured. */
-const PARTS: readonly { readonly label: string; readonly percentOf: (e: WeightEntry) => number | undefined }[] = [
-  { label: 'Lean mass', percentOf: ({ kg, body }) => (body?.leanKg !== undefined ? (body.leanKg / kg) * 100 : body?.fatPct !== undefined ? 100 - body.fatPct : undefined) },
-  { label: 'Muscle mass', percentOf: ({ kg, body }) => (body?.muscleKg !== undefined ? (body.muscleKg / kg) * 100 : undefined) },
-  { label: 'Body water', percentOf: ({ body }) => body?.waterPct },
-  { label: 'Body fat', percentOf: ({ body }) => body?.fatPct },
+const PARTS: readonly { readonly key: BodyMeasure; readonly percentOf: (e: WeightEntry) => number | undefined }[] = [
+  { key: 'leanKg', percentOf: ({ kg, body }) => (body?.leanKg !== undefined ? (body.leanKg / kg) * 100 : body?.fatPct !== undefined ? 100 - body.fatPct : undefined) },
+  { key: 'muscleKg', percentOf: ({ kg, body }) => (body?.muscleKg !== undefined ? (body.muscleKg / kg) * 100 : undefined) },
+  { key: 'waterPct', percentOf: ({ body }) => body?.waterPct },
+  { key: 'fatPct', percentOf: ({ body }) => body?.fatPct },
 ];
 
 /** What the body is made of: each part with its trend, and the chosen one filling the figure. */
 export const CompositionCard = ({ entries, onLog }: { entries: readonly WeightEntry[]; onLog: () => void }) => {
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Metric | null>(null);
   const parts = PARTS.flatMap((part) => {
     const points = entries.flatMap((e): Point[] => { const value = part.percentOf(e); return value === undefined ? [] : [{ id: e.id, date: e.date, value: Math.min(value, 100) }]; });
     const latest = points.at(-1);
-    return latest ? [{ metric: { key: 'fatPct', label: part.label, unit: '%' } as const, points, latest }] : [];
+    return latest ? [{ metric: { key: part.key, unit: '%' } as const, points, latest }] : [];
   });
-  const shown = parts.find((p) => p.metric.label === picked) ?? parts[0];
+  const shown = parts.find((p) => p.metric.key === picked) ?? parts[0];
   return (
-    <section className="card" aria-label="Body composition">
+    <section className="card" aria-label={t('body.composition')}>
       <div className="row between">
-        <span className="title composition-title">Body composition</span>
-        <Link className="chip" to="/food?tab=stats">Stats</Link>
+        <span className="title composition-title">{t('body.composition')}</span>
+        <Link className="chip" to="/food?tab=stats">{t('body.stats')}</Link>
       </div>
       <div className="composition">
         <figure className="composition-body">
-          <BodyGauge percent={shown?.latest.value ?? 0} label={shown ? `${shown.metric.label}: ${Math.round(shown.latest.value)}% of the body` : 'Body'} />
-          {shown && <figcaption className="small muted">{shown.metric.label}</figcaption>}
+          <BodyGauge percent={shown?.latest.value ?? 0} label={shown ? t('body.partOfBody', { measure: nameOf(shown.metric), percent: Math.round(shown.latest.value) }) : t('body.body')} />
+          {shown && <figcaption className="small muted">{nameOf(shown.metric)}</figcaption>}
         </figure>
         <div className="grow stack">
           {parts.map((p) => (
-            <button key={p.metric.label} className={`body-part ${p === shown ? 'on' : ''}`} aria-pressed={p === shown} onClick={() => setPicked(p.metric.label)}>
-              <span className="row between"><span className="small">{p.metric.label}</span><b>{Math.round(p.latest.value * 10) / 10}%</b></span>
+            <button key={p.metric.key} className={`body-part ${p === shown ? 'on' : ''}`} aria-pressed={p === shown} onClick={() => setPicked(p.metric.key)}>
+              <span className="row between"><span className="small">{nameOf(p.metric)}</span><b>{formatWeight(Math.round(p.latest.value * 10) / 10)}%</b></span>
               {p.points.length > 1
                 ? <MetricChart metric={p.metric} points={p.points} height={70} />
-                : <ProgressBar value={p.latest.value} max={100} label={p.metric.label} />}
+                : <ProgressBar value={p.latest.value} max={100} label={nameOf(p.metric)} />}
             </button>
           ))}
           {parts.length === 0 && (
-            <p className="muted">Add body fat, water or muscle when you <button className="link" onClick={onLog}>log your weight</button> to see them here.</p>
+            <p className="muted"><Trans i18nKey="body.compositionEmpty" t={t} components={{ log: <button className="link" onClick={onLog} /> }} /></p>
           )}
         </div>
       </div>
@@ -111,9 +114,9 @@ export const CompositionCard = ({ entries, onLog }: { entries: readonly WeightEn
 export const metricWidgets = (entries: readonly WeightEntry[]): WidgetKind[] =>
   METRICS.map((m) => ({
     id: m.key,
-    title: m.label,
+    title: nameOf(m),
     group: 'Body',
-    description: m.key === 'weight' ? 'Your weight and its trend' : `${m.label} from your scale, over time`,
+    description: m.key === 'weight' ? t('body.weightAbout') : t('body.measureAbout', { measure: nameOf(m) }),
     sizes: m.key === 'weight' ? ['full', 'half'] : ['half', 'full'],
     render: (size) => <MetricCard metric={m} entries={entries} size={size} />,
   }));
@@ -144,31 +147,31 @@ export const WeightDialog = ({ date, onClose }: { date: string; onClose: () => v
     const body: BodyComposition = Object.fromEntries(parsed.filter((p) => p.value !== null).map((p) => [p.m.key, p.value]));
     const extra = Object.keys(body).length;
     void repos.profile.setWeight(date, weight, body)
-      .then(() => toast(`Logged ${formatKg(weight)}${extra > 0 ? ` and ${extra} more ${extra === 1 ? 'measure' : 'measures'}` : ''}`));
+      .then(() => toast(extra > 0 ? t('body.loggedMore', { weight: formatKg(weight), count: extra }) : t('body.logged', { weight: formatKg(weight) })));
     onClose();
   };
   return (
-    <Modal title="Weight" onClose={onClose}>
+    <Modal title={t('body.measure.weight')} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <label className="stack"><span className="small muted">Weight (kg)</span>
+        <label className="stack"><span className="small muted">{t('body.weightKg')}</span>
           <input className="field" inputMode="decimal" autoFocus value={kg} onChange={(e) => setKg(e.target.value)} /></label>
         <button type="button" className={`more-toggle ${more ? 'open' : ''}`} aria-expanded={more} onClick={() => setMore(!more)}>
-          <span className="grow">More measurements</span>
-          <span className="small muted">Body fat, lean mass, muscle…</span>
+          <span className="grow">{t('body.more')}</span>
+          <span className="small muted">{t('body.moreAbout')}</span>
           {Icons.chevron}
         </button>
         {more && (
           <div className="measure-grid">
             {parsed.map(({ m, text }) => (
               <label key={m.key} className={`measure ${wrong.some((w) => w.m.key === m.key) ? 'wrong' : ''}`}>
-                <span className="small muted">{m.label}{m.unit ? ` (${m.unit})` : ''}</span>
-                <input className="field" inputMode="decimal" value={text} placeholder={`${m.min}–${m.max}`}
+                <span className="small muted">{nameOf(m)}{m.unit ? ` (${m.unit})` : ''}</span>
+                <input className="field" inputMode="decimal" value={text} placeholder={`${formatWeight(m.min)}–${formatWeight(m.max)}`}
                   onChange={(e) => setMeasures({ ...measures, [m.key]: e.target.value })} />
               </label>
             ))}
           </div>
         )}
-        <RoundActions label="Save" disabled={!valid} onClose={onClose} />
+        <RoundActions label={t('common.save')} disabled={!valid} onClose={onClose} />
       </form>
     </Modal>
   );

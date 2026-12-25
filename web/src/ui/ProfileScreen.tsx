@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useStream } from '../app/hooks';
+import { t } from '../i18n';
 import { useAuth } from './Account';
 import { Icons, Loading, PageHeader } from './kit';
 import { TrainingOverview } from './TrainingOverview';
@@ -13,10 +14,10 @@ export const ProfileScreen = () => {
 
   return (
     <>
-      <PageHeader title="Profile" actions={<Link className="icon-btn" aria-label="Settings" to="/settings">{Icons.settings}</Link>} />
+      <PageHeader title={t('app.profile')} actions={<Link className="icon-btn" aria-label={t('settings.title')} to="/settings">{Icons.settings}</Link>} />
 
       {auth?.status === 'signedIn' && (
-        <section className="card profile-hero" aria-label="You">
+        <section className="card profile-hero" aria-label={t('profile.you')}>
           <span className="avatar" aria-hidden="true">{auth.account.email.charAt(0).toUpperCase()}</span>
           <span className="grow">
             <span className="hero-title">{auth.account.email}</span>
@@ -24,7 +25,7 @@ export const ProfileScreen = () => {
         </section>
       )}
 
-      <h2>Stats</h2>
+      <h2>{t('profile.stats')}</h2>
       <TrainingOverview weights={weights} />
     </>
   );
