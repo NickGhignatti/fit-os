@@ -2,14 +2,18 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newTrainingPlan, newWorkout } from '../domain/edit';
 import { addDays } from '../domain/plan';
 import type { ExercisePlan } from '../domain/workout';
+import { workoutPath } from './Day';
 import { today } from './format';
 import { makeDevice, renderApp } from './testing';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const lift = (name: string, over: Partial<ExercisePlan> = {}): ExercisePlan => ({ name, notes: '', catalogId: null, sets: [{ reps: 5, weight: 50 }, { reps: 5, weight: 50 }], ...over });
 const activePlan = (...exercises: ExercisePlan[]) => ({ ...newTrainingPlan('Arms', 'daily', { 0: exercises }), isActive: true });
@@ -156,4 +160,38 @@ describe('a session', () => {
     expect(curl).toHaveTextContent('2 × 5 × 52.5 kg');
     expect(await within(curl).findByText('+2.5 kg')).toBeInTheDocument();
   });
+});
+
+it('keeps the screen on during a workout, and beeps when a rest is over', async () => {
+  const beeps = vi.fn();
+  const node = { connect: () => node, frequency: {}, gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, start: beeps, stop: vi.fn() };
+  vi.stubGlobal('AudioContext', class {
+    state = 'running';
+    currentTime = 0;
+    createOscillator = () => node;
+    createGain = () => node;
+  });
+  const release = vi.fn(async () => undefined);
+  const request = vi.fn(async () => ({ release }));
+  Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+
+  const user = userEvent.setup();
+  const device = makeDevice();
+  const workout = newWorkout(today(), 'Arms', [lift('Curl', { restSeconds: 1 })]);
+  await device.repos.workouts.save(workout);
+  const { unmount } = renderApp(workoutPath(today(), workout.id), device);
+
+  await screen.findByRole('timer', { name: 'Workout time' });
+  expect(request).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Start stopwatch' }));
+  await waitFor(() => expect(request).toHaveBeenCalledWith('screen'));
+
+  await user.click(screen.getByRole('button', { name: 'Set 1 not done' }));
+  await screen.findByRole('timer', { name: 'Rest' });
+  expect(beeps).not.toHaveBeenCalled();
+  await waitFor(() => expect(beeps).toHaveBeenCalledTimes(2), { timeout: 3000 });
+
+  unmount();
+  await waitFor(() => expect(release).toHaveBeenCalled());
+  Reflect.deleteProperty(navigator, 'wakeLock');
 });

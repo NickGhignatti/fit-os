@@ -12,8 +12,9 @@ import {
 } from '../domain/useCases';
 import {
   actualSecondsOf, deviatesFromPlan, doneSets, doneSetsOf, exerciseToPlan, isExerciseDone, isWorkingSet, kindOf, markedDone, plannedSecondsOf,
-  restAfterOf, restOf, totalSetsOf, type Exercise, type ExerciseSet, type Workout,
+  restAfterOf, restOf, stopwatchOf, totalSetsOf, type Exercise, type ExerciseSet, type Workout,
 } from '../domain/workout';
+import { useScreenOn, useSound } from './alerts';
 import { formatKg, formatRest, formatVolume, formatWeight, parseNumber, relativeDay, setSummary, setWork, today } from './format';
 import { useAsync, useToast } from './hooks';
 import { ActionMenu, ConfirmDialog, Icons, Modal, RoundActions, ProgressBar, PromptDialog, RestPicker, SwipeToComplete } from './kit';
@@ -190,6 +191,8 @@ export const WorkoutCard = ({ workout }: { workout: Workout }) => {
   const save = (w: Workout) => void repos.workouts.save(w);
   const [newBest, setNewBest] = useState<ProgressEntry | null>(null);
   const [rest, setRest] = useRest(workout.id);
+  useSound();
+  useScreenOn(rest !== null || stopwatchOf(workout).runningSince !== null);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [shownDone, setShownDone] = useState<ReadonlySet<string>>(new Set());
   const toggleShownDone = (id: string) =>

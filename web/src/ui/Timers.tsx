@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useContainer } from '../app/hooks';
 import { setStopwatch } from '../domain/useCases';
 import { doneSetsOf, elapsedOn, stopwatchOf, totalSetsOf, type Workout } from '../domain/workout';
+import { beep } from './alerts';
 import { clockTime, elapsedTime } from './format';
 import { Icons, PlayIcon } from './kit';
 
@@ -34,14 +35,14 @@ export const useRest = (workoutId: string): [Rest | null, (rest: Rest | null) =>
 const SHOW_OVER_MS = 6000;
 
 /**
- * A rest counting down. When it runs out the phone buzzes, the timer says so for a few seconds,
+ * A rest counting down. When it runs out the phone beeps and buzzes, the timer says so for a few seconds,
  * then folds away.
  */
 export const RestTimer = ({ rest, label, onChange }: { rest: Rest; label: string; onChange: (rest: Rest | null) => void }) => {
   const [now, setNow] = useState(Date.now);
   const change = useRef(onChange);
   change.current = onChange;
-  const running = useRef(rest.endsAt > Date.now()); // came back after it ended: no buzz
+  const running = useRef(rest.endsAt > Date.now()); // came back after it ended: no alert
   const left = Math.max(0, rest.endsAt - now);
   const over = left === 0;
   useEffect(() => {
@@ -50,7 +51,10 @@ export const RestTimer = ({ rest, label, onChange }: { rest: Rest; label: string
   }, []);
   useEffect(() => {
     if (!over) return;
-    if (running.current) navigator.vibrate?.([200, 100, 200]);
+    if (running.current) {
+      beep();
+      navigator.vibrate?.([200, 100, 200]);
+    }
     const end = setTimeout(() => change.current(null), SHOW_OVER_MS);
     return () => clearTimeout(end);
   }, [over]);
