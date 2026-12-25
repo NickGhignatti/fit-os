@@ -4,14 +4,14 @@ import { useContainer, useStream } from '../app/hooks';
 import { lookUpBarcode, searchFoods, type ProductSearch } from '../domain/catalog';
 import { asWeek, mealsOfWeek, packWeek, type PlannedFood } from '../domain/diet';
 import { addFood } from '../domain/edit';
-import { withEntry } from '../domain/foodLog';
-import { newId } from '../domain/id';
-import { isPackagedProduct, portionNutrients, portionOf, type FoodItem, type Portion } from '../domain/nutrition';
+import { eaten, emptyDay, mealsToRepeat } from '../domain/foodLog';
+import { isPackagedProduct, portionNutrients, portionOf, sum, type FoodItem, type Portion } from '../domain/nutrition';
+import { addDays } from '../domain/plan';
 import { nutrientsSchema } from '../domain/schemas';
-import { observeCalorieDay } from '../domain/useCases';
+import { logPortions, observeCalorieDay } from '../domain/useCases';
 import { t } from '../i18n';
-import { DEFAULT_MEALS, formatGrams, formatKcal, formatWeight, mealLabel, mealNamesOf, parseNumber } from './format';
-import { useAsync } from './hooks';
+import { DEFAULT_MEALS, formatGrams, formatKcal, formatWeight, mealLabel, mealNamesOf, parseNumber, relativeDay, today } from './format';
+import { useAsync, useToast } from './hooks';
 import { Empty, Loading, MacroLine, Modal, PageHeader, RoundActions, useDebounced } from './kit';
 import { ScannerDialog } from './Scanner';
 import { Stepper } from './SetFields';
@@ -35,11 +35,11 @@ const FoodRow = ({ food, favorite, onPick, onToggleFavorite }: {
   </div>
 );
 
-/** How much of a food: grams, or a serving, with the nutrition shown live. With [grams] it changes a food already there. */
-export const AmountDialog = ({ food, grams: current, onSubmit, onDelete, onClose }: {
-  food: FoodItem; grams?: number; onSubmit: (portion: Portion) => void; onDelete?: () => void; onClose: () => void;
+/** How much of a food: grams, or a serving, with the nutrition shown live. With [grams] it changes a food already there; [usual] is where a new one starts. */
+export const AmountDialog = ({ food, grams: current, usual, onSubmit, onDelete, onClose }: {
+  food: FoodItem; grams?: number; usual?: number; onSubmit: (portion: Portion) => void; onDelete?: () => void; onClose: () => void;
 }) => {
-  const [text, setText] = useState(formatWeight(current ?? food.servingGrams ?? 100));
+  const [text, setText] = useState(formatWeight(current ?? usual ?? food.servingGrams ?? 100));
   const grams = parseNumber(text);
   const valid = grams !== null && grams > 0 && grams <= 100_000;
   const nutrients = valid ? portionNutrients(portionOf(food, grams)) : null;
@@ -114,16 +114,21 @@ export const TextFoodDialog = ({ food, onSubmit, onDelete, onClose }: {
   );
 };
 
+/** How far back a meal can be repeated from. */
+const REPEAT_DAYS = 30;
+const RECENT_FOODS = 10;
+
 type Dialog =
   | { kind: 'amount'; food: FoodItem } | { kind: 'custom' } | { kind: 'text' } | { kind: 'scan' };
 
 /**
- * Picks a food. `?date=…&meal=…` logs it as eaten; `?plan=ID&meal=MEALID` adds it to a diet plan's meal.
+ * Picks a food. `?date=…&meal=…` logs it as eaten, and stays for the next one; `?plan=ID&meal=MEALID` adds it to a diet plan's meal.
  */
 export const FoodPicker = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { repos } = useContainer();
+  const toast = useToast();
   const date = params.get('date');
   const planId = params.get('plan');
   const meal = params.get('meal') ?? '';
@@ -143,7 +148,8 @@ export const FoodPicker = () => {
   const planned = useAsync(async () => (planId ? await repos.dietPlans.getPlan(planId) : undefined), [planId]);
   const plannedMeal = planned.state === 'ready' && planned.value ? mealsOfWeek(asWeek(planned.value)).find((m) => m.id === meal)?.name : undefined;
   const favorites = useStream((c) => c.repos.favorites.observeFavorites());
-  const recent = useStream((c) => c.repos.foodLog.observeRecentFoods(10));
+  const recent = useStream((c) => c.repos.foodLog.observeRecentPortions());
+  const pastDays = useStream((c) => c.repos.foodLog.observeDays(addDays(date ?? '1970-01-01', -REPEAT_DAYS), addDays(date ?? '1970-01-01', -1)), [date]);
   const offline = useAsync(() => (debounced ? searchFoods(repos, debounced) : Promise.resolve([])), [debounced]);
   const online = useAsync<ProductSearch | null>(
     () => (debounced.length >= 3 ? repos.products.search(debounced) : Promise.resolve(null)),
@@ -176,16 +182,25 @@ export const FoodPicker = () => {
 
   const pick = async (portion: Portion) => {
     if (isPackagedProduct(portion.food)) await repos.savedProducts.save(portion.food);
-    await repos.transaction.run(async () => {
-      if (forPlan) {
+    if (forPlan) {
+      await repos.transaction.run(async () => {
         const plan = await repos.dietPlans.getPlan(planId);
         if (plan) await repos.dietPlans.save(packWeek(addFood(asWeek(plan), meal, portion.food.name, '', portion)));
-      } else if (date) {
-        const day = await repos.foodLog.getDay(date);
-        await repos.foodLog.saveDay(withEntry(day, { id: newId(), meal, portion }));
-      }
-    });
-    navigate(-1);
+      });
+      navigate(-1);
+    } else if (date) {
+      await logPortions(repos, date, meal, [portion]);
+      setQuery('');
+      setNotFound(null);
+      setMissing(null);
+      toast(t('food.added', { food: portion.food.name }));
+    }
+  };
+
+  const repeat = async (portions: readonly Portion[]) => {
+    if (!date) return;
+    const count = await logPortions(repos, date, meal, portions);
+    toast(t('dietPlan.loggedFoods', { count, meal: mealLabel(meal) }));
   };
 
   const addText = async (name: string, quantity: string) => {
@@ -199,6 +214,8 @@ export const FoodPicker = () => {
       onToggleFavorite={() => void repos.favorites.setFavorite(food, !favoriteIds.has(food.id))} />
   );
 
+  const logged = !forPlan && day ? day.entries.filter((e) => e.meal === meal) : [];
+  const repeatable = date && !forPlan && day && pastDays ? mealsToRepeat(pastDays, { ...emptyDay(date), entries: day.entries }, meal) : [];
   const target = forPlan ? plannedMeal : meal;
   return (
     <>
@@ -212,6 +229,15 @@ export const FoodPicker = () => {
             </button>
           ))}
         </div>
+      )}
+      {logged.length > 0 && (
+        <section className="card row" aria-label={mealLabel(meal)}>
+          <div className="grow">
+            <div className="title">{formatKcal(eaten(logged).kcal)}</div>
+            <div className="small muted">{logged.map((e) => `${e.portion.food.name} ${formatGrams(e.portion.grams)}`).join(', ')}</div>
+          </div>
+          <button className="btn" onClick={() => navigate(-1)}>{t('common.done')}</button>
+        </section>
       )}
       <div className="row">
         <input className="field grow" type="search" value={query} placeholder={t('food.searchHint')}
@@ -231,8 +257,24 @@ export const FoodPicker = () => {
 
       {debounced === '' ? (
         <>
+          {repeatable.length > 0 && (
+            <>
+              <h2>{t('food.repeat')}</h2>
+              <section className="card" aria-label={t('food.repeat')}>
+                {repeatable.map(({ date: on, portions }) => (
+                  <button key={on} className="list-item" onClick={() => void repeat(portions)}>
+                    <span className="grow">
+                      <span className="title">{relativeDay(on, today())}</span>{' '}
+                      <span className="small muted log-line">{portions.map((p) => `${p.food.name} ${formatGrams(p.grams)}`).join(', ')}</span>
+                    </span>{' '}
+                    <b>{formatKcal(sum(portions.map(portionNutrients)).kcal)}</b>
+                  </button>
+                ))}
+              </section>
+            </>
+          )}
           {favorites && favorites.length > 0 && (<><h2>{t('food.favourites')}</h2><section className="card">{favorites.map(row)}</section></>)}
-          {recent && recent.length > 0 && (<><h2>{t('food.recent')}</h2><section className="card">{recent.map(row)}</section></>)}
+          {recent && recent.length > 0 && (<><h2>{t('food.recent')}</h2><section className="card">{recent.slice(0, RECENT_FOODS).map((p) => row(p.food))}</section></>)}
           {favorites?.length === 0 && recent?.length === 0 && (
             <Empty>{t('food.startHint')}</Empty>
           )}
@@ -262,7 +304,7 @@ export const FoodPicker = () => {
       </div>
       <p className="small muted">{t('food.sources')}</p>
 
-      {dialog?.kind === 'amount' && <AmountDialog food={dialog.food} onClose={() => setDialog(null)} onSubmit={(p) => void pick(p)} />}
+      {dialog?.kind === 'amount' && <AmountDialog food={dialog.food} usual={recent?.find((p) => p.food.id === dialog.food.id)?.grams} onClose={() => setDialog(null)} onSubmit={(p) => void pick(p)} />}
       {dialog?.kind === 'text' && <TextFoodDialog onClose={() => setDialog(null)} onSubmit={(n, q) => void addText(n, q)} />}
       {dialog?.kind === 'custom' && (
         <CustomFoodDialog initialName={missing ? missing.name : query.trim()} onClose={() => setDialog(null)}

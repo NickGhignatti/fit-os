@@ -32,6 +32,30 @@ export const usualFoods = (days: readonly FoodLogDay[]): ReadonlySet<string> => 
   return new Set([...daysWith].filter(([, count]) => count >= USUAL_FROM_DAYS).map(([id]) => id));
 };
 
+/** What was eaten at one meal of a past day. */
+export interface PastMeal {
+  readonly date: LocalDate;
+  readonly portions: readonly Portion[];
+}
+
+const MEALS_TO_REPEAT = 3;
+const portionKey = (p: Portion) => `${p.food.id} ${p.grams}`;
+
+/** The last different ways [meal] was eaten on [days] (oldest first), newest first, without what [now] already has. */
+export const mealsToRepeat = (days: readonly FoodLogDay[], now: FoodLogDay, meal: string): PastMeal[] => {
+  const portionsOf = (day: FoodLogDay) => day.entries.filter((e) => e.meal === meal).map((e) => e.portion);
+  const logged = new Set(portionsOf(now).map(portionKey));
+  const found = new Map<string, PastMeal>();
+  for (const day of [...days].reverse()) {
+    const portions = portionsOf(day);
+    if (portions.every((p) => logged.has(portionKey(p)))) continue; // nothing eaten, or repeated already
+    const key = portions.map(portionKey).sort().join('|');
+    if (!found.has(key)) found.set(key, { date: day.date, portions });
+    if (found.size === MEALS_TO_REPEAT) break;
+  }
+  return [...found.values()];
+};
+
 export const withEntry = (day: FoodLogDay, entry: FoodLogEntry): FoodLogDay => ({ ...day, entries: [...day.entries, entry] });
 
 /** The day with [ml] more water, or less when negative. */

@@ -2,7 +2,7 @@ import { mealNutrients, mealsOn, type DietPlan, type Meal } from './diet';
 import { addSet, newTrainingPlan, newWorkout, updateSet } from './edit';
 import { eaten, withWater, withoutMeal, type FoodLogDay, type FoodLogEntry } from './foodLog';
 import { newId } from './id';
-import { sum, type Nutrients } from './nutrition';
+import { sum, type Nutrients, type Portion } from './nutrition';
 import { targetsForProfile } from './nutritionTargets';
 import { addDays, mondayOnOrBefore, type LocalDate } from './plan';
 import type {
@@ -283,22 +283,29 @@ export const saveWorkoutAsPlan = (
 export const logWater = (deps: { foodLog: FoodLogRepository; transaction: TransactionRunner }, date: LocalDate, ml: number): Promise<void> =>
   deps.transaction.run(async () => deps.foodLog.saveDay(withWater(await deps.foodLog.getDay(date), ml)));
 
+/** Logs [portions] as eaten at [meal]; returns how many. */
+export const logPortions = (
+  deps: { foodLog: FoodLogRepository; transaction: TransactionRunner },
+  date: LocalDate,
+  meal: string,
+  portions: readonly Portion[],
+): Promise<number> =>
+  deps.transaction.run(async () => {
+    if (portions.length === 0) return 0;
+    const day: FoodLogDay = await deps.foodLog.getDay(date);
+    await deps.foodLog.saveDay({
+      ...day,
+      entries: [...day.entries, ...portions.map((portion) => ({ id: newId(), meal, portion }))],
+    });
+    return portions.length;
+  });
+
 /** Logs every food of a planned meal that has nutrition data, under the meal's name; returns how many. */
 export const logPlannedMeal = (
   deps: { foodLog: FoodLogRepository; transaction: TransactionRunner },
   date: LocalDate,
   meal: Meal,
-): Promise<number> =>
-  deps.transaction.run(async () => {
-    const portions = meal.foods.flatMap((f) => (f.portion ? [f.portion] : []));
-    if (portions.length === 0) return 0;
-    const day: FoodLogDay = await deps.foodLog.getDay(date);
-    await deps.foodLog.saveDay({
-      ...day,
-      entries: [...day.entries, ...portions.map((portion) => ({ id: newId(), meal: meal.name, portion }))],
-    });
-    return portions.length;
-  });
+): Promise<number> => logPortions(deps, date, meal.name, meal.foods.flatMap((f) => (f.portion ? [f.portion] : [])));
 
 /** Takes back everything logged under [meal] that day. */
 export const unlogMeal = (deps: { foodLog: FoodLogRepository; transaction: TransactionRunner }, date: LocalDate, meal: string): Promise<void> =>

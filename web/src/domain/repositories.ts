@@ -1,6 +1,6 @@
 import type { DietPlan } from './diet';
 import type { FoodLogDay } from './foodLog';
-import type { FoodItem, Nutrients } from './nutrition';
+import type { FoodItem, Nutrients, Portion } from './nutrition';
 import type { LocalDate } from './plan';
 import type { BodyComposition, Profile, WeightEntry } from './profile';
 import type { ProgressEntry } from './progress';
@@ -66,8 +66,8 @@ export interface FoodLogRepository {
   getDay(date: LocalDate): Promise<FoodLogDay>;
   /** Stores the day; a day without entries is removed. */
   saveDay(day: FoodLogDay): Promise<void>;
-  /** Distinct foods, most recently logged first. */
-  observeRecentFoods(limit: number): Stream<FoodItem[]>;
+  /** Distinct foods with the amount last eaten of each, most recently logged first. */
+  observeRecentPortions(): Stream<Portion[]>;
 }
 
 /** Foods the user created. */

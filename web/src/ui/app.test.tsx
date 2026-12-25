@@ -343,6 +343,7 @@ describe('the calorie tracker', () => {
     await user.click(await firstFoodResult());
     const amount = await screen.findByRole('dialog');
     await user.click(within(amount).getByRole('button', { name: 'Add' }));
+    await user.click(await screen.findByRole('button', { name: 'Done' }));
 
     const entry = await screen.findByRole('button', { name: /g \d+ kcal/ });
     await user.click(entry);
@@ -390,6 +391,35 @@ describe('the calorie tracker', () => {
     renderApp('/food/pick?date=2026-10-14&meal=Snack', device);
     await user.type(await screen.findByLabelText('Search foods'), '8076800195057');
     expect(await dialog('Spaghetti')).toHaveTextContent('359 kcal per 100 g');
+  });
+
+  it('logs several foods in a row, each starting from the amount last eaten, and repeats a past meal', async () => {
+    const user = userEvent.setup();
+    const device = makeDevice();
+    const food = (id: `crea:${string}`, name: string) => ({ id, name, brand: null, per100g: { kcal: 100, protein: 1, carbs: 1, fat: 1 }, servingGrams: null });
+    const [pasta, oil] = [food('crea:1', 'Pasta test'), food('crea:2', 'Olio test')];
+    await device.repos.foodLog.saveDay({ date: '2026-10-13', entries: [
+      { id: 'a', meal: 'Lunch', portion: { food: pasta, grams: 85 } }, { id: 'b', meal: 'Lunch', portion: { food: oil, grams: 12 } },
+    ] });
+    const stored = async (date: string) => (await device.repos.foodLog.getDay(date)).entries.map((e) => [e.meal, e.portion.food.name, e.portion.grams]);
+
+    renderApp('/food/pick?date=2026-10-14&meal=Lunch', device);
+    for (const [name, grams] of [['Pasta test', '85'], ['Olio test', '12']] as const) {
+      await user.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+      const amount = await dialog(name);
+      expect(within(amount).getByLabelText('Grams')).toHaveValue(grams);
+      await user.click(within(amount).getByRole('button', { name: 'Add' }));
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Lunch' })).toHaveTextContent(name)); // still on the page
+    }
+    expect(await stored('2026-10-14')).toEqual([['Lunch', 'Pasta test', 85], ['Lunch', 'Olio test', 12]]);
+    expect(screen.queryByRole('region', { name: 'Repeat a meal' })).not.toBeInTheDocument(); // all of it is there already
+
+    cleanup();
+    renderApp('/food/pick?date=2026-10-15&meal=Lunch', device);
+    const again = within(await screen.findByRole('region', { name: 'Repeat a meal' })).getAllByRole('button');
+    expect(again).toHaveLength(1); // the same meal on two days is offered once
+    await user.click(again[0]!);
+    await waitFor(async () => expect(await stored('2026-10-15')).toEqual([['Lunch', 'Pasta test', 85], ['Lunch', 'Olio test', 12]]));
   });
 
   it('lists each food with its macros by meal, and opens another day from the week', async () => {

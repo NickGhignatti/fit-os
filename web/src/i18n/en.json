@@ -782,6 +782,8 @@
     "addFromLabel": "Add it from the label…",
     "favourites": "Favourites",
     "recent": "Recent",
+    "repeat": "Repeat a meal",
+    "added": "{{food}} added",
     "startHint": "Type a food's name, scan a barcode, or type the barcode's digits.",
     "foods": "Foods",
     "tablesFailed": "Could not load the food tables. Check your connection and reload.",

@@ -193,9 +193,10 @@ describe('food log', () => {
       repo.saveDay({ date, entries: foods.map((f) => ({ id: newId(), meal: 'Snack', portion: portionOf(f, 100) })) });
     await log('2026-10-12', [chicken]);
     await log('2026-10-13', [apple, chicken]);
+    await repo.saveDay({ date: '2026-10-14', entries: [{ id: newId(), meal: 'Lunch', portion: portionOf(chicken, 180) }] });
 
-    const recent = await nextWhere(repo.observeRecentFoods(10), (f) => f.length === 2);
-    expect(recent.map((f) => f.id)).toEqual(['crea:1', 'crea:2']); // chicken was logged last
+    const recent = await nextWhere(repo.observeRecentPortions(), (f) => f.length === 2);
+    expect(recent.map((p) => [p.food.id, p.grams])).toEqual([['crea:1', 180], ['crea:2', 100]]); // each with its last amount
   });
 });
 

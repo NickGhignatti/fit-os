@@ -2,7 +2,7 @@ import type { DietPlan } from '../domain/diet';
 import type { CustomExercise, CustomExerciseRepository } from '../domain/catalog';
 import { emptyDay, type FoodLogDay } from '../domain/foodLog';
 import { newId } from '../domain/id';
-import type { FoodItem, Nutrients } from '../domain/nutrition';
+import type { FoodItem, Nutrients, Portion } from '../domain/nutrition';
 import type { LocalDate } from '../domain/plan';
 import { defaultProfile, type BodyComposition, type Profile, type WeightEntry } from '../domain/profile';
 import type {
@@ -185,17 +185,16 @@ export class SqlFoodLogRepository implements FoodLogRepository {
     else await this.store.docs.put(Tables.foodLogDays, day);
   }
 
-  observeRecentFoods(limit: number): Stream<FoodItem[]> {
+  observeRecentPortions(): Stream<Portion[]> {
     return this.store.live(['food_log_days'], async (docs) => {
       const days = await docs.list(Tables.foodLogDays, '', [], `date DESC LIMIT ${RECENT_DAYS}`);
-      const seen = new Map<string, FoodItem>();
+      const seen = new Map<string, Portion>();
       for (const day of days) {
         for (const entry of [...day.entries].reverse()) {
-          if (!seen.has(entry.portion.food.id)) seen.set(entry.portion.food.id, entry.portion.food);
+          if (!seen.has(entry.portion.food.id)) seen.set(entry.portion.food.id, entry.portion);
         }
-        if (seen.size >= limit) break;
       }
-      return [...seen.values()].slice(0, limit);
+      return [...seen.values()];
     });
   }
 }

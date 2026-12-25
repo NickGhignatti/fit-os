@@ -782,6 +782,8 @@
     "addFromLabel": "Aggiungilo dall’etichetta…",
     "favourites": "Preferiti",
     "recent": "Recenti",
+    "repeat": "Ripeti un pasto",
+    "added": "Aggiunto: {{food}}",
     "startHint": "Scrivi il nome di un alimento, scansiona un codice a barre o scrivine le cifre.",
     "foods": "Alimenti",
     "tablesFailed": "Impossibile caricare le tabelle degli alimenti. Controlla la connessione e ricarica.",
